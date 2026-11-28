@@ -8,6 +8,14 @@
     "wfcore:standard_concrete",
     "wfcore:reinforced_concrete",
     "wfcore:deeprock",
-    "wfcore:cobbled_deeprock"
+    "wfcore:cobbled_deeprock",
+    "wfcore:connector",
+    "wfcore:connector_super",
+    "wfcore:pylon_steel",
+    "wfcore:pylon_medium_steel",
+    "wfcore:pylon_medium_steel_transformer",
+    "wfcore:pylon_large",
+    "wfcore:substation",
+    "wfcore:pipe_anchor"
   ]
 }

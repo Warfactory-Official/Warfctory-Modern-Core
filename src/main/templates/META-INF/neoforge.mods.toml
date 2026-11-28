@@ -18,6 +18,9 @@ license = "${mod_license}"
 [[mixins]]
     config = "wfcore-tessellate.mixins.json"
 
+[[mixins]]
+    config = "wfcore-jei.mixins.json"
+
 [[dependencies.${mod_id}]]
     modId = "neoforge"
     type = "required"

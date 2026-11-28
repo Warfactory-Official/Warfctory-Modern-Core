@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "wfcore:pylon_medium_steel"
+    },
+    {
+      "item": "gtceu:lv_transformer_1a"
+    }
+  ],
+  "result": {
+    "id": "wfcore:pylon_medium_steel_transformer",
+    "count": 1
+  }
+}

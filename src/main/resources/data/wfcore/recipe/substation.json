@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "SSS",
+    "PTP",
+    "PPP"
+  ],
+  "key": {
+    "S": {
+      "item": "wfcore:connector_super"
+    },
+    "P": {
+      "tag": "c:plates/steel"
+    },
+    "T": {
+      "item": "gtceu:mv_transformer_1a"
+    }
+  },
+  "result": {
+    "id": "wfcore:substation",
+    "count": 1
+  }
+}

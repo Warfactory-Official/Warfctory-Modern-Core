@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "C",
+    "L",
+    "L"
+  ],
+  "key": {
+    "C": {
+      "item": "wfcore:connector"
+    },
+    "L": {
+      "tag": "minecraft:logs"
+    }
+  },
+  "result": {
+    "id": "wfcore:pylon_wood",
+    "count": 1
+  }
+}

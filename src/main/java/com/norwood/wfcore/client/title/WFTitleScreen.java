@@ -13,7 +13,6 @@ public final class WFTitleScreen extends TitleScreen {
     private static final int LOGO_TOP = 6;
     private static Runnable pending;
 
-    private final TitleBackground background = new TitleBackground();
     private final long start = System.nanoTime();
     private final LogoRenderer logo = new LogoRenderer(false);
 
@@ -42,7 +41,7 @@ public final class WFTitleScreen extends TitleScreen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        background.render(graphics, width, height);
+        TitleBackground.render(graphics, width, height);
         float time = (System.nanoTime() - start) * 1e-9f;
         TitlePda.render(graphics, width, height, mouseX, mouseY, time);
         graphics.pose().pushPose();

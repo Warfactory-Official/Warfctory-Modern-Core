@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "CCC",
+    "R  ",
+    "R  "
+  ],
+  "key": {
+    "C": {
+      "item": "wfcore:connector"
+    },
+    "R": {
+      "tag": "c:rods/steel"
+    }
+  },
+  "result": {
+    "id": "wfcore:pylon_medium_steel",
+    "count": 1
+  }
+}

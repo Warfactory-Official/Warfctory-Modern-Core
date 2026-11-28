@@ -1,0 +1,14 @@
+{
+  "minVersion": "0.8",
+  "required": true,
+  "package": "com.norwood.wfcore.integration.jei.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "com.norwood.wfcore.integration.jei.JeiMuiMixinPlugin",
+  "client": [
+    "JeiRecipeViewerSlotMixin",
+    "RecipeSlotMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

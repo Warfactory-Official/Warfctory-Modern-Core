@@ -1,11 +1,11 @@
 package com.norwood.wfcore.common.data;
 
+import com.norwood.wfcore.pipeline.Pipelines;
+import com.norwood.wfcore.powerline.PowerLines;
+
 import static com.norwood.wfcore.WFCore.WF_MACHINES;
 
-/**
- * Creates the registrate-backed content (creative tab, blocks, items) during mod construction, before
- * the registry events fire. Materials and machines are created from their dedicated GT events.
- */
+/** Runs at mod construction, before registry events. Materials/machines: GT events instead. */
 public final class WFContent {
 
     private WFContent() {}
@@ -17,5 +17,7 @@ public final class WFContent {
         WFItems.init();
         WFMissiles.init();
         WFMolds.init();
+        PowerLines.init();
+        Pipelines.init();
     }
 }

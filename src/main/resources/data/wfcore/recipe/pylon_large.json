@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "SPS",
+    "RPR",
+    "RPR"
+  ],
+  "key": {
+    "S": {
+      "item": "wfcore:connector_super"
+    },
+    "P": {
+      "tag": "c:plates/steel"
+    },
+    "R": {
+      "tag": "c:rods/steel"
+    }
+  },
+  "result": {
+    "id": "wfcore:pylon_large",
+    "count": 1
+  }
+}

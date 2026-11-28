@@ -29,7 +29,8 @@
     "GuiDebugRemover",
     "JadeReplayHideMixin",
     "NamePlateMixin",
-    "PlayerTabRankMixin"
+    "PlayerTabRankMixin",
+    "ScreenPanoramaMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -1,5 +1,6 @@
 package com.norwood.wfcore.client.title;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
@@ -9,8 +10,8 @@ import net.minecraft.util.Mth;
 
 import com.norwood.wfcore.WFCore;
 
-/** Crossfading slideshow with a slow rigid shake, stretched over the window. */
-final class TitleBackground {
+/** Crossfading slideshow with a slow rigid shake, stretched over the window; replaces the panorama on every menu screen. */
+public final class TitleBackground {
     private static final ResourceLocation[] IMAGES = {
             WFCore.id("textures/gui/title/trench.png"),
             WFCore.id("textures/gui/title/mountain.png"),
@@ -22,15 +23,18 @@ final class TitleBackground {
     private static final float SHAKE_SPEED = 0.4f;
     private static final float ZOOM = 0.90f;
 
-    private final long start = System.nanoTime();
+    private static final long START = System.nanoTime();
+
+    private TitleBackground() {
+    }
 
     private static float jitter(float t, float seed) {
         return Mth.sin(t * 0.9f + seed) * 0.5f + Mth.sin(t * 2.3f + seed * 1.7f) * 0.3f
                 + Mth.sin(t * 5.1f + seed * 0.4f) * 0.2f;
     }
 
-    void render(GuiGraphics graphics, int width, int height) {
-        float time = (System.nanoTime() - start) * 1e-9f;
+    public static void render(GuiGraphics graphics, int width, int height) {
+        float time = (System.nanoTime() - START) * 1e-9f;
         float cycle = HOLD + FADE;
         float t = time % (cycle * IMAGES.length);
         int index = (int) (t / cycle);
@@ -59,7 +63,11 @@ final class TitleBackground {
     private static void draw(GuiGraphics graphics, ResourceLocation image, int width, int height, float alpha) {
         Minecraft.getInstance().getTextureManager().getTexture(image).setFilter(true, false);
         RenderSystem.enableBlend();
+        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA,
+                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ZERO,
+                GlStateManager.DestFactor.ONE);
         graphics.setColor(1, 1, 1, alpha);
         graphics.blit(image, -width / 2, -height / 2, width, height, 0, 0, 1, 1, 1, 1);
+        RenderSystem.defaultBlendFunc();
     }
 }
