@@ -5,7 +5,7 @@ import net.minecraft.world.item.ItemStack;
 
 import net.neoforged.fml.ModList;
 
-import com.warfactory.ultimateweight.v1211.WeightViews1211;
+import com.wf.wfweight.v1211.WeightViews1211;
 
 /** Soft gate on Ultimate Weight: every call is a no-op when wfweight is absent. */
 public final class WeightGate {

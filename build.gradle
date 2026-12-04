@@ -70,7 +70,7 @@ repositories {
     maven {
         name = 'Warfactory Snapshots'
         url = 'https://repo.warfactory.co/snapshots'
-        content { includeGroup 'com.wf.wflib'; includeGroup 'com.norwood'; includeGroup 'com.wf.gemrender'; includeGroup 'com.wf.combinedassault'; includeGroup 'com.flansmod.warforge' }
+        content { includeGroup 'com.wf.wflib'; includeGroup 'com.wf.ahf'; includeGroup 'com.wf.gemrender'; includeGroup 'com.wf.combinedassault'; includeGroup 'com.flansmod.warforge' }
     }
     flatDir { dirs 'libs' }
     mavenCentral()
@@ -210,8 +210,8 @@ dependencies {
     compileOnly "com.wf.wflib:wflib:${wflib_version}-SNAPSHOT"
     localRuntime "com.wf.wflib:wflib:${wflib_version}-SNAPSHOT"
     // AHF: WFLib's required hit-geometry dep; compileOnly for WFLib supertypes (RoundDamageSource).
-    compileOnly "com.norwood:ahf-1.21.1-neoforge:${ahf_version}-SNAPSHOT"
-    localRuntime "com.norwood:ahf-1.21.1-neoforge:${ahf_version}-SNAPSHOT"
+    compileOnly "com.wf.ahf:ahf-1.21.1-neoforge:${ahf_version}-SNAPSHOT"
+    localRuntime "com.wf.ahf:ahf-1.21.1-neoforge:${ahf_version}-SNAPSHOT"
     compileOnly("com.flansmod.warforge:warforge-remaintained-1.21.1-neoforge:${warforge_version}-SNAPSHOT") { transitive = false }
     localRuntime("com.flansmod.warforge:warforge-remaintained-1.21.1-neoforge:${warforge_version}-SNAPSHOT") { transitive = false }
     // Built from ~/projects/wf2-21/GemRender.
