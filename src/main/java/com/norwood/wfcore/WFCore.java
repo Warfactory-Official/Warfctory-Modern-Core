@@ -97,7 +97,7 @@ public class WFCore {
         VehicleGate.install();
         WFSystems.require(MOD_ID, "wflib:nvg");
         WFLibContent.nvg(MOD_ID, "nvg_gen1", "nvg_pvs7", "nvg_pvs14", "nvg_pvs31", "nvg_gpnvg18");
-        WFLibContent.armor(WFCore.MOD_ID, "plate_carrier", "steel_plate", "ceramic_plate", "hazmat_suit", "combat_helmet");
+        WFLibContent.armor(WFCore.MOD_ID, "plate_carrier", "hazmat_suit", "combat_helmet");
         WFSystems.require(MOD_ID, "wflib:armor");
         WFSystems.require(MOD_ID, "wflib:mine");
         WFSystems.require(MOD_ID, "wflib:mist");

@@ -281,6 +281,7 @@
   "wfcore.subtitle.detonator_arm": "Charge armed",
   "wfcore.subtitle.detonator_detonate": "Detonator triggered",
   "wfcore.subtitle.bolt_tool_fire": "Bolt gun fires",
+  "wfcore.subtitle.missile_drone": "Missile drones",
   "wfcore.subtitle.missile_gas_drone": "Drone whirring",
   "block.wfcore.mining_charge": "Mining Charge",
   "block.wfcore.deep_mining_charge": "Deep Mining Charge",
