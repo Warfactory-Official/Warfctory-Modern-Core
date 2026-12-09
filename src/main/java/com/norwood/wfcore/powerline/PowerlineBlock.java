@@ -131,7 +131,7 @@ public abstract class PowerlineBlock extends Block implements EntityBlock {
                                 TooltipFlag flag) {
         tooltip.add(Component.translatable("wfcore.powerline.tooltip.nodes", kind.nodes())
                 .withStyle(ChatFormatting.GOLD));
-        tooltip.add(Component.translatable("wfcore.powerline.tooltip.range", kind.maxLength)
+        tooltip.add(Component.translatable("wfcore.powerline.tooltip.height", (int) kind.height())
                 .withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.translatable(kind.grounded() ? "wfcore.powerline.tooltip.grounded"
                 : "wfcore.powerline.tooltip.relay").withStyle(ChatFormatting.GRAY));

@@ -1,5 +1,8 @@
 package com.norwood.wfcore.common.deposit;
 
+import com.gregtechceu.gtceu.api.data.chemical.material.Material;
+import com.gregtechceu.gtceu.api.registry.GTRegistries;
+
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 
@@ -88,7 +91,8 @@ public final class WFDeposits {
      */
     @Nullable
     public static DepositType weightedRandomFor(ResourceLocation dimension, RandomSource random) {
-        List<DepositType> eligible = REGISTRY.values().stream().filter(t -> t.generatesIn(dimension)).toList();
+        List<DepositType> eligible = REGISTRY.values().stream().filter(t -> t.stock() && t.generatesIn(dimension))
+                .toList();
         if (eligible.isEmpty()) {
             return null;
         }
@@ -134,5 +138,38 @@ public final class WFDeposits {
                 .dimension("minecraft:overworld")
                 .clusterSize(2, 3)
                 .register();
+
+        // gt-economy alloc_params "deposits": allocation-only (EV+ hotspots), stock scatter unchanged.
+        for (String[] d : ECONOMY) {
+            String path = d[0];
+            Material m = material(d[1]);
+            DepositType.builder(ResourceLocation.fromNamespaceAndPath("wfcore", path + "_deposit"))
+                    .name("wfcore.deposit." + path)
+                    .texture("minecraft:block/stone")
+                    .overlay("gtceu:block/material_sets/" + m.getMaterialIconSet().name + "/ore")
+                    .prospectorMaterial(m.getName())
+                    .weight(10)
+                    .dimension("minecraft:overworld")
+                    .clusterSize(2, 4)
+                    .stock(false)
+                    .register();
+        }
+    }
+
+    /** {deposit path, gtceu material}; drilled output = that material's raw ore. */
+    public static final String[][] ECONOMY = {
+            { "barite", "barite" }, { "beryllium", "beryllium" }, { "blue_topaz", "blue_topaz" },
+            { "ilmenite", "ilmenite" }, { "magnesite", "magnesite" }, { "molybdenite", "molybdenite" },
+            { "monazite", "monazite" }, { "naquadah", "naquadah" }, { "platinum_group", "cooperite" },
+            { "realgar", "realgar" }, { "scheelite", "scheelite" }, { "sphalerite", "sphalerite" },
+            { "stibnite", "stibnite" }, { "tantalite", "tantalite" }, { "uraninite", "uraninite" } };
+
+    /** GT 8 statics are Registrate entries at runtime => resolve through the registry. */
+    public static Material material(String name) {
+        Material m = GTRegistries.MATERIALS.get(ResourceLocation.fromNamespaceAndPath("gtceu", name));
+        if (m == null) {
+            throw new IllegalStateException("no gtceu material " + name);
+        }
+        return m;
     }
 }

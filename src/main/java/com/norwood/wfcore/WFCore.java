@@ -33,6 +33,7 @@ import com.norwood.wfcore.common.data.WFDataComponents;
 import com.norwood.wfcore.common.machine.ResearchUnitMachine;
 import com.norwood.wfcore.common.data.WFMachines;
 import com.norwood.wfcore.common.data.WFCovers;
+import com.norwood.wfcore.common.data.WFGunAlloys;
 import com.norwood.wfcore.common.data.WFMaterials;
 import com.norwood.wfcore.common.worldgen.transplant.VeinTransplant;
 import com.norwood.wfcore.common.data.WFRecipeTypes;
@@ -104,8 +105,8 @@ public class WFCore {
         WFLibContent.mines(WFCore.MOD_ID, "ap", "bounding", "claymore", "heat", "naval", "scatter_ap", "scatter_at", "dispenser_ap", "dispenser_at");
         // NeoForge-native TOML config. Registration + baking replace the old snakeyaml wfcore.yaml/radar.yaml.
         // ModLoadingContext is gone; the container is injected into the constructor instead.
-        container.registerConfig(ModConfig.Type.COMMON, WFCoreConfig.SPEC, "wfcore.toml");
-        container.registerConfig(ModConfig.Type.COMMON, RadarConfig.SPEC, "wfcore-radar.toml");
+        container.registerConfig(ModConfig.Type.COMMON, WFCoreConfig.SPEC, "wfcore/wfcore.toml");
+        container.registerConfig(ModConfig.Type.COMMON, RadarConfig.SPEC, "wfcore/radar.toml");
         modEventBus.addListener(this::onModConfig);
 
         modEventBus.addListener(RoadRegistries::register);
@@ -159,6 +160,7 @@ public class WFCore {
 
         // GT content declared at construction (ordering AFTER gtceu), like GT's own CommonProxy#init.
         WFMaterials.init();
+        WFGunAlloys.init();
         WFOres.init();
         WFRecipeConditions.init();
         VehicleFactoryRecipes.init();

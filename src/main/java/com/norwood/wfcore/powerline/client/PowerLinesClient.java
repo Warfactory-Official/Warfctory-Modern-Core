@@ -8,6 +8,7 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import com.norwood.wfcore.WFCore;
 import com.norwood.wfcore.powerline.PowerLines;
 import com.norwood.wfcore.powerline.PylonBlockEntity;
+import com.norwood.wfcore.powerline.PylonProbe;
 import dev.engine_room.flywheel.lib.visualization.SimpleBlockEntityVisualizer;
 import dev.engine_room.flywheel.lib.visualization.VisualizationHelper;
 
@@ -20,6 +21,7 @@ public final class PowerLinesClient {
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             PylonModels.declare();
+            PylonProbe.registerClient();
             SimpleBlockEntityVisualizer.builder(PowerLines.PYLON_BE.get())
                     .factory(PylonVisual::new)
                     .skipVanillaRender(be -> true)

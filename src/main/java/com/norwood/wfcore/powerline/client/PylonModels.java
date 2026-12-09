@@ -10,13 +10,14 @@ import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.rig.RigBuilder;
 import com.wf.gemrender.rig.RigGeometry;
 import com.wf.gemrender.rig.WavefrontObj;
+import dev.engine_room.flywheel.lib.material.CutoutShaders;
 import dev.engine_room.flywheel.lib.material.SimpleMaterial;
 
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-/** NTM pylon objs as static GemRender rigs (NPOT textures => own materials, not the block atlas). */
+/** NTM pylon objs as static GemRender rigs; per-model textures, not the block atlas. */
 public final class PylonModels {
 
     private record Spec(String obj, List<String> groups, String texture, boolean doubleSided) {}
@@ -58,6 +59,6 @@ public final class PylonModels {
         else for (String g : spec.groups) rig.attach(root, groups, g);
         ResourceLocation texture = WFCore.id("textures/powerline/" + spec.texture + ".png");
         return rig.build(SimpleMaterial.builder().texture(texture).mipmap(false)
-                .backfaceCulling(!spec.doubleSided).build(), Map.of());
+                .cutout(CutoutShaders.ONE_TENTH).backfaceCulling(!spec.doubleSided).build(), Map.of());
     }
 }

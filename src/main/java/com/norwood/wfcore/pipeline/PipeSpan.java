@@ -15,6 +15,9 @@ final class PipeSpan {
     final int length;
     @Nullable
     final PipeNode[] segments;
+    /** No-hub end only: virtual stub in the host face, slot 0 = host, 1 = run. Host thread. */
+    @Nullable
+    PipeNode face;
 
     PipeSpan(BlockPos other, int length, @Nullable PipeNode[] segments) {
         this.other = other;

@@ -194,7 +194,21 @@ public final class ResourceCommands {
 
     private static int catalog(CommandContext<CommandSourceStack> ctx) {
         ServerLevel level = ctx.getSource().getLevel();
-        var access = level.registryAccess();
+        JsonObject root = catalog(level.registryAccess(), level.getServer());
+        Path file = level.getServer().getServerDirectory().resolve("resource_catalog.json");
+        try {
+            Files.writeString(file, new GsonBuilder().setPrettyPrinting().create().toJson(root) + "\n");
+        } catch (IOException e) {
+            ctx.getSource().sendFailure(Component.literal("Could not write " + file + ": " + e));
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.literal("Wrote " + file.toAbsolutePath()), false);
+        return 1;
+    }
+
+    /** system id -> [{id, weight, dimensions, ...}]: every allocatable target. No server => warforge veins from veins.toml, absent file => unvalidated. */
+    public static JsonObject catalog(net.minecraft.core.RegistryAccess access,
+            @Nullable net.minecraft.server.MinecraftServer server) {
         JsonObject root = new JsonObject();
         root.add(ResourceSystem.DEPOSIT.id, list(WFDeposits.all(), t -> entry(t.id(), t.weight(),
                 t.dimensions().stream().map(ResourceLocation::toString).toList())));
@@ -212,18 +226,18 @@ public final class ResourceCommands {
                         .toList())));
         root.add(ResourceSystem.PLACED_FEATURE.id, registry(access.registryOrThrow(Registries.PLACED_FEATURE),
                 d -> new JsonObject()));
-        root.add(ResourceSystem.WARFORGE_VEIN.id,
-                WarforgeIntegration.isLoaded() ? WarforgeVeinAllocation.catalog() : new JsonArray());
-
-        Path file = level.getServer().getServerDirectory().resolve("resource_catalog.json");
-        try {
-            Files.writeString(file, new GsonBuilder().setPrettyPrinting().create().toJson(root) + "\n");
-        } catch (IOException e) {
-            ctx.getSource().sendFailure(Component.literal("Could not write " + file + ": " + e));
-            return 0;
+        if (!WarforgeIntegration.isLoaded()) {
+            root.add(ResourceSystem.WARFORGE_VEIN.id, new JsonArray());
+        } else if (server != null) {
+            root.add(ResourceSystem.WARFORGE_VEIN.id, server.isSameThread() ? WarforgeVeinAllocation.catalog()
+                    : server.submit(WarforgeVeinAllocation::catalog).join());
+        } else {
+            JsonArray file = WarforgeVeinAllocation.catalogFromConfig();
+            if (file != null) {
+                root.add(ResourceSystem.WARFORGE_VEIN.id, file);
+            }
         }
-        ctx.getSource().sendSuccess(() -> Component.literal("Wrote " + file.toAbsolutePath()), false);
-        return 1;
+        return root;
     }
 
     static JsonObject entry(ResourceLocation id, int weight, Collection<String> dimensions) {

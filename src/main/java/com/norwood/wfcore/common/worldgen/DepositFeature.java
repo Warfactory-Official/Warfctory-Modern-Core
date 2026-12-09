@@ -86,7 +86,8 @@ public class DepositFeature extends Feature<NoneFeatureConfiguration> {
      */
     private static boolean scatterAllocated(WorldGenLevel level, RandomSource random, ResourceLocation dimension,
                                             BlockPos origin, int rarity, AllocationIndex allocation) {
-        List<DepositType> types = WFDeposits.all().stream().filter(t -> t.generatesIn(dimension)).toList();
+        List<DepositType> types = WFDeposits.all().stream().filter(t -> t.stock() && t.generatesIn(dimension))
+                .toList();
         double cx = origin.getX() + 8.0;
         double cz = origin.getZ() + 8.0;
         double[] weights = new double[types.size()];

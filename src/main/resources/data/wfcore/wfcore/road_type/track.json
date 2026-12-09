@@ -4,7 +4,7 @@
     "priority": 10
   },
   "deck": {
-    "width": 5,
+    "width": 8,
     "shoulder": 1,
     "clearance": 4,
     "surface": {
@@ -74,14 +74,369 @@
   "themes": [
     {
       "biomes": [
-        "minecraft:desert",
-        "minecraft:badlands",
-        "minecraft:eroded_badlands",
-        "minecraft:wooded_badlands"
+        "minecraft:snowy_plains",
+        "minecraft:ice_spikes",
+        "minecraft:snowy_taiga",
+        "minecraft:snowy_slopes",
+        "minecraft:grove",
+        "minecraft:frozen_peaks",
+        "minecraft:jagged_peaks",
+        "minecraft:snowy_beach",
+        "minecraft:frozen_river"
       ],
+      "surface": {
+        "type": "minecraft:weighted_state_provider",
+        "entries": [
+          {
+            "weight": 5,
+            "data": {
+              "Name": "minecraft:gravel"
+            }
+          },
+          {
+            "weight": 3,
+            "data": {
+              "Name": "minecraft:coarse_dirt"
+            }
+          },
+          {
+            "weight": 2,
+            "data": {
+              "Name": "minecraft:cobblestone"
+            }
+          }
+        ]
+      },
+      "edge": "minecraft:cobblestone",
+      "embankment": "minecraft:gravel"
+    },
+    {
+      "biomes": [
+        "minecraft:desert"
+      ],
+      "surface": {
+        "type": "minecraft:weighted_state_provider",
+        "entries": [
+          {
+            "weight": 5,
+            "data": {
+              "Name": "minecraft:sandstone"
+            }
+          },
+          {
+            "weight": 3,
+            "data": {
+              "Name": "minecraft:smooth_sandstone"
+            }
+          },
+          {
+            "weight": 2,
+            "data": {
+              "Name": "minecraft:sand"
+            }
+          }
+        ]
+      },
+      "edge": "minecraft:cut_sandstone",
+      "embankment": "minecraft:sandstone",
       "structure": "minecraft:sandstone",
       "accent": "minecraft:cut_sandstone",
       "wall": "minecraft:sandstone"
+    },
+    {
+      "biomes": "#minecraft:is_badlands",
+      "surface": {
+        "type": "minecraft:weighted_state_provider",
+        "entries": [
+          {
+            "weight": 5,
+            "data": {
+              "Name": "minecraft:terracotta"
+            }
+          },
+          {
+            "weight": 3,
+            "data": {
+              "Name": "minecraft:red_sand"
+            }
+          },
+          {
+            "weight": 2,
+            "data": {
+              "Name": "minecraft:brown_terracotta"
+            }
+          }
+        ]
+      },
+      "edge": "minecraft:red_sandstone",
+      "embankment": "minecraft:terracotta",
+      "structure": "minecraft:red_sandstone",
+      "accent": "minecraft:cut_red_sandstone",
+      "wall": "minecraft:red_sandstone"
+    },
+    {
+      "biomes": [
+        "minecraft:beach",
+        "minecraft:stony_shore"
+      ],
+      "surface": {
+        "type": "minecraft:weighted_state_provider",
+        "entries": [
+          {
+            "weight": 4,
+            "data": {
+              "Name": "minecraft:sandstone"
+            }
+          },
+          {
+            "weight": 3,
+            "data": {
+              "Name": "minecraft:gravel"
+            }
+          },
+          {
+            "weight": 3,
+            "data": {
+              "Name": "minecraft:sand"
+            }
+          }
+        ]
+      },
+      "edge": "minecraft:sandstone",
+      "embankment": "minecraft:sandstone"
+    },
+    {
+      "biomes": "#minecraft:is_savanna",
+      "surface": {
+        "type": "minecraft:weighted_state_provider",
+        "entries": [
+          {
+            "weight": 5,
+            "data": {
+              "Name": "minecraft:coarse_dirt"
+            }
+          },
+          {
+            "weight": 3,
+            "data": {
+              "Name": "minecraft:dirt_path"
+            }
+          },
+          {
+            "weight": 2,
+            "data": {
+              "Name": "minecraft:packed_mud"
+            }
+          }
+        ]
+      },
+      "edge": "minecraft:packed_mud"
+    },
+    {
+      "biomes": "#minecraft:is_jungle",
+      "surface": {
+        "type": "minecraft:weighted_state_provider",
+        "entries": [
+          {
+            "weight": 4,
+            "data": {
+              "Name": "minecraft:dirt_path"
+            }
+          },
+          {
+            "weight": 3,
+            "data": {
+              "Name": "minecraft:rooted_dirt"
+            }
+          },
+          {
+            "weight": 2,
+            "data": {
+              "Name": "minecraft:coarse_dirt"
+            }
+          },
+          {
+            "weight": 1,
+            "data": {
+              "Name": "minecraft:moss_block"
+            }
+          }
+        ]
+      },
+      "edge": "minecraft:moss_block",
+      "embankment": "minecraft:rooted_dirt",
+      "structure": "minecraft:jungle_planks",
+      "accent": "minecraft:stripped_jungle_log",
+      "wall": "minecraft:mossy_cobblestone"
+    },
+    {
+      "biomes": [
+        "minecraft:swamp",
+        "minecraft:mangrove_swamp"
+      ],
+      "surface": {
+        "type": "minecraft:weighted_state_provider",
+        "entries": [
+          {
+            "weight": 5,
+            "data": {
+              "Name": "minecraft:packed_mud"
+            }
+          },
+          {
+            "weight": 3,
+            "data": {
+              "Name": "minecraft:dirt_path"
+            }
+          },
+          {
+            "weight": 2,
+            "data": {
+              "Name": "minecraft:rooted_dirt"
+            }
+          }
+        ]
+      },
+      "edge": "minecraft:mud_bricks",
+      "embankment": "minecraft:packed_mud",
+      "structure": "minecraft:mangrove_planks",
+      "accent": "minecraft:stripped_mangrove_log"
+    },
+    {
+      "biomes": [
+        "minecraft:cherry_grove",
+        "minecraft:meadow",
+        "minecraft:flower_forest",
+        "minecraft:sunflower_plains"
+      ],
+      "surface": {
+        "type": "minecraft:weighted_state_provider",
+        "entries": [
+          {
+            "weight": 6,
+            "data": {
+              "Name": "minecraft:dirt_path"
+            }
+          },
+          {
+            "weight": 2,
+            "data": {
+              "Name": "minecraft:moss_block"
+            }
+          },
+          {
+            "weight": 2,
+            "data": {
+              "Name": "minecraft:coarse_dirt"
+            }
+          }
+        ]
+      },
+      "edge": "minecraft:moss_block"
+    },
+    {
+      "biomes": [
+        "minecraft:dark_forest"
+      ],
+      "surface": {
+        "type": "minecraft:weighted_state_provider",
+        "entries": [
+          {
+            "weight": 4,
+            "data": {
+              "Name": "minecraft:dirt_path"
+            }
+          },
+          {
+            "weight": 3,
+            "data": {
+              "Name": "minecraft:podzol"
+            }
+          },
+          {
+            "weight": 3,
+            "data": {
+              "Name": "minecraft:rooted_dirt"
+            }
+          }
+        ]
+      },
+      "edge": "minecraft:podzol",
+      "structure": "minecraft:dark_oak_planks",
+      "accent": "minecraft:stripped_dark_oak_log"
+    },
+    {
+      "biomes": "#minecraft:is_taiga",
+      "surface": {
+        "type": "minecraft:weighted_state_provider",
+        "entries": [
+          {
+            "weight": 4,
+            "data": {
+              "Name": "minecraft:podzol"
+            }
+          },
+          {
+            "weight": 3,
+            "data": {
+              "Name": "minecraft:dirt_path"
+            }
+          },
+          {
+            "weight": 2,
+            "data": {
+              "Name": "minecraft:coarse_dirt"
+            }
+          },
+          {
+            "weight": 1,
+            "data": {
+              "Name": "minecraft:gravel"
+            }
+          }
+        ]
+      },
+      "edge": "minecraft:podzol"
+    },
+    {
+      "biomes": [
+        "minecraft:windswept_hills",
+        "minecraft:windswept_gravelly_hills",
+        "minecraft:windswept_forest",
+        "minecraft:stony_peaks"
+      ],
+      "surface": {
+        "type": "minecraft:weighted_state_provider",
+        "entries": [
+          {
+            "weight": 4,
+            "data": {
+              "Name": "minecraft:cobblestone"
+            }
+          },
+          {
+            "weight": 3,
+            "data": {
+              "Name": "minecraft:gravel"
+            }
+          },
+          {
+            "weight": 2,
+            "data": {
+              "Name": "minecraft:andesite"
+            }
+          },
+          {
+            "weight": 1,
+            "data": {
+              "Name": "minecraft:tuff"
+            }
+          }
+        ]
+      },
+      "edge": "minecraft:andesite",
+      "embankment": "minecraft:gravel",
+      "wall": "minecraft:stone_bricks"
     }
   ],
   "junction": {

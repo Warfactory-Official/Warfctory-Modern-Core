@@ -273,7 +273,7 @@ final class RoadWorld implements RoadProfile.Terrain, RoadRasterizer.Canvas {
     static final class Spec {
 
         int priority = 20;
-        int width = 7;
+        int width = 11;
         int shoulder = 1;
         int clearance = 5;
         int vegetationMargin = 6;
@@ -429,12 +429,12 @@ final class RoadWorld implements RoadProfile.Terrain, RoadRasterizer.Canvas {
     }
 
     static RoadSpec highway() {
-        return spec().priority(30).width(11).shoulder(2).clearance(6).markings(1, 6, 6).grade(0.07).margin(14)
+        return spec().priority(30).width(17).shoulder(2).clearance(6).markings(1, 6, 6).grade(0.07).margin(14)
                 .tunnel(7, 10).tunnelMinLength(48).piers(16, 3).bridge(7, 6, 96).gradeSeparated().corner(6).build();
     }
 
     static RoadSpec track() {
-        return spec().priority(10).width(5).shoulder(1).clearance(4).grade(0.14).margin(8).batter(1.0, 1.2)
+        return spec().priority(10).width(8).shoulder(1).clearance(4).grade(0.14).margin(8).batter(1.0, 1.2)
                 .tunnel(5, 8).tunnelMinLength(32).piers(8, 1).bridge(6, 0, 0).water(3, 256, 16).corner(3).build();
     }
 }

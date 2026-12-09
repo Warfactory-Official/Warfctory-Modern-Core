@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "tag": "c:ingots/aluminium"
+    },
+    {
+      "item": "gtceu:carbon_fibers"
+    },
+    {
+      "item": "gtceu:carbon_fibers"
+    }
+  ],
+  "result": {
+    "id": "wfcore:ac_conductor_accc",
+    "count": 16
+  }
+}

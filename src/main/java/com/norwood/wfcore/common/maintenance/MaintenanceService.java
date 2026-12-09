@@ -23,7 +23,7 @@ import java.util.List;
  * Maintenance mode. While active only server operators may be connected: a non-operator is kicked the
  * moment it finishes logging in, and every non-operator already online is kicked when an operator switches
  * it on. Toggle it live with {@code /wfcore maintenance on|off|status} (op level 2). The on/off state is
- * written back to {@code wfcore.toml} (see {@link WFCoreConfig#setMaintenanceEnabled(boolean)}) so the lock
+ * written back to {@code wfcore/wfcore.toml} (see {@link WFCoreConfig#setMaintenanceEnabled(boolean)}) so the lock
  * survives a restart - the server stays locked until an operator turns it off.
  */
 public final class MaintenanceService {

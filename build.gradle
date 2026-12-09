@@ -70,7 +70,7 @@ repositories {
     maven {
         name = 'Warfactory Snapshots'
         url = 'https://repo.warfactory.co/snapshots'
-        content { includeGroup 'com.wf.wflib'; includeGroup 'com.wf.ahf'; includeGroup 'com.wf.gemrender'; includeGroup 'com.wf.combinedassault'; includeGroup 'com.flansmod.warforge' }
+        content { includeGroup 'com.wf.wflib'; includeGroup 'com.wf.ahf'; includeGroup 'com.wf.gemrender'; includeGroup 'com.wf.tessellate'; includeGroup 'com.wf.combinedassault'; includeGroup 'com.flansmod.warforge' }
     }
     flatDir { dirs 'libs' }
     mavenCentral()
@@ -196,9 +196,9 @@ dependencies {
     annotationProcessor 'org.projectlombok:lombok:1.18.34'
 
     // --- GregTech CE Modern 8.0.0 -----------------------------------------------------------
-    // Pinned = pre-release `latest-1.21`; JiJs Registrate / Configuration / ModularUI.
-    compileOnly("com.gregtechceu.gtceu:gtceu-1.21.1:${gtceu_build}") { transitive = false }
-    localRuntime("com.gregtechceu.gtceu:gtceu-1.21.1:${gtceu_build}") { transitive = false }
+    // JiJs Registrate / Configuration / ModularUI.
+    compileOnly("com.wf.tessellate:gtceu-tessellate:${gtceu_build}") { transitive = false }
+    localRuntime("com.wf.tessellate:gtceu-tessellate:${gtceu_build}") { transitive = false }
 
     // Leaked by GT's API.
     compileOnly "com.tterrag.registrate:Registrate:${registrate_version}"
@@ -248,7 +248,7 @@ dependencies {
     localRuntime("mezz.jei:jei-1.21.1-neoforge:${jei_version}") { transitive = false }
 
     // --- Compile-only integrations (mixin targets / optional API surfaces) -------------------
-    compileOnly("org.appliedenergistics:appliedenergistics2:${ae2_version}") { transitive = false }
+    compileOnly("com.wf.tessellate:appliedenergistics2-tessellate:${ae2_build}") { transitive = false }
     compileOnly("dev.latvian.mods:kubejs-neoforge:${kubejs_version}") { transitive = false }
     compileOnly("dev.latvian.mods:rhino:${rhino_version}") { transitive = false }
     compileOnly("org.embeddedt:embeddium-1.21:${embeddium_version}") { transitive = false }
@@ -275,8 +275,16 @@ tasks.register('copyWorldgenPack', Sync) {
     onlyIf { rootProject.file('../worldgen-workspace/dist/wf_worldgen').exists() }
 }
 
+tasks.register('copyWf2Veins', Copy) {
+    group = 'wfcore'
+    description = 'Stage the WF2 pack WarForge veins.toml (econ claim veins) into run/ for the dev launches.'
+    from rootProject.file('../Warfactory-2/config/warforge/veins.toml')
+    into project.file('run/config/warforge')
+    onlyIf { rootProject.file('../Warfactory-2/config/warforge/veins.toml').exists() }
+}
+
 tasks.matching { it.name in ['runClient', 'runClient2', 'runServer'] }.configureEach {
-    dependsOn 'copyWorldgenPack'
+    dependsOn 'copyWorldgenPack', 'copyWf2Veins'
 }
 
 var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {

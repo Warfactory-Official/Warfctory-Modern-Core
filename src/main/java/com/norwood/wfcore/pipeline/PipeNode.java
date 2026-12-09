@@ -28,6 +28,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
+import com.norwood.wfcore.span.SpanEnds;
 import com.wf.wflib.core.api.HitRouter;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -39,6 +40,8 @@ import java.util.List;
 /**
  * One GT fluid pipe block's tanks + {@code FluidPipeBlockEntity#update} over abstract neighbour slots.
  * Slot bits replace GT's 6 face bits; reset-on-all-received only when {@code slots >= 6}.
+ * {@link #shared}: filled across a span boundary, possibly from another region thread => tank writes under its
+ * monitor, never held while filling a target. Divergence: GT {@code checkAndDestroy} on fill -> next own tick.
  */
 final class PipeNode {
 
@@ -66,11 +69,14 @@ final class PipeNode {
     private final int offset = GTValues.RNG.nextInt(20);
     @Nullable
     private Site site;
-    boolean removed;
+    volatile boolean removed;
     private boolean dirty;
+    private final boolean shared;
+    private int hazard;
 
-    PipeNode(FluidPipeProperties props) {
+    PipeNode(FluidPipeProperties props, boolean shared) {
         this.props = props;
+        this.shared = shared;
         this.tanks = new FluidStack[props.getChannels()];
         Arrays.fill(tanks, FluidStack.EMPTY);
     }
@@ -89,6 +95,8 @@ final class PipeNode {
 
     void tick(Level level) {
         timer++;
+        int h = takeHazard();
+        for (int c = 0; h != 0 && !removed; c++, h >>>= 1) if ((h & 1) != 0) checkAndDestroy(c);
         if (offsetTimer() % FluidPipeBlockEntity.FREQUENCY != 0 || site == null || site.shut()) return;
         int slots = site.slots();
         if (slots >= 6 && Long.bitCount(received) == slots) received = 0;
@@ -98,7 +106,7 @@ final class PipeNode {
             FluidStack fluid = tanks[index];
             if (fluid.isEmpty()) continue;
             if (fluid.getAmount() <= 0) {
-                tanks[index] = FluidStack.EMPTY;
+                take(index, 0);
                 continue;
             }
             if (distribute) {
@@ -145,10 +153,33 @@ final class PipeNode {
     }
 
     private void take(int channel, int amount) {
+        if (shared) {
+            synchronized (this) {
+                take0(channel, amount);
+            }
+        } else {
+            take0(channel, amount);
+        }
+    }
+
+    private void take0(int channel, int amount) {
         dirty = true;
         FluidStack t = tanks[channel];
         int left = t.getAmount() - amount;
         tanks[channel] = left <= 0 ? FluidStack.EMPTY : t.copyWithAmount(left);
+    }
+
+    private int takeHazard() {
+        if (!shared) {
+            int h = hazard;
+            hazard = 0;
+            return h;
+        }
+        synchronized (this) {
+            int h = hazard;
+            hazard = 0;
+            return h;
+        }
     }
 
     private IFluidHandler[] handlers = new IFluidHandler[0];
@@ -214,6 +245,13 @@ final class PipeNode {
 
         @Override
         public int fill(FluidStack resource, FluidAction action) {
+            if (!shared) return fill0(resource, action);
+            synchronized (PipeNode.this) {
+                return fill0(resource, action);
+            }
+        }
+
+        private int fill0(FluidStack resource, FluidAction action) {
             int channel;
             if (closed() || resource.isEmpty() || (channel = findChannel(resource)) < 0) return 0;
             FluidStack current = tanks[channel];
@@ -223,7 +261,7 @@ final class PipeNode {
                     dirty = true;
                     tanks[channel] = fresh;
                     received |= 1L << from;
-                    checkAndDestroy(channel);
+                    hazard |= 1 << channel;
                 }
                 return fresh.getAmount();
             }
@@ -233,18 +271,25 @@ final class PipeNode {
                 dirty = true;
                 tanks[channel] = current.copyWithAmount(current.getAmount() + add);
                 received |= 1L << from;
-                checkAndDestroy(channel);
+                hazard |= 1 << channel;
             }
             return add;
         }
 
         @Override
         public @NotNull FluidStack drain(int maxDrain, FluidAction action) {
+            if (!shared) return drain0(maxDrain, action);
+            synchronized (PipeNode.this) {
+                return drain0(maxDrain, action);
+            }
+        }
+
+        private FluidStack drain0(int maxDrain, FluidAction action) {
             if (closed() || maxDrain <= 0) return FluidStack.EMPTY;
             for (int i = 0; i < tanks.length; i++) {
                 if (tanks[i].isEmpty()) continue;
                 FluidStack out = tanks[i].copyWithAmount(Math.min(maxDrain, tanks[i].getAmount()));
-                if (action.execute()) take(i, out.getAmount());
+                if (action.execute()) take0(i, out.getAmount());
                 return out;
             }
             return FluidStack.EMPTY;
@@ -252,11 +297,18 @@ final class PipeNode {
 
         @Override
         public @NotNull FluidStack drain(FluidStack resource, FluidAction action) {
+            if (!shared) return drain0(resource, action);
+            synchronized (PipeNode.this) {
+                return drain0(resource, action);
+            }
+        }
+
+        private FluidStack drain0(FluidStack resource, FluidAction action) {
             if (closed() || resource.isEmpty()) return FluidStack.EMPTY;
             for (int i = 0; i < tanks.length; i++) {
                 if (!FluidStack.isSameFluidSameComponents(tanks[i], resource)) continue;
                 FluidStack out = tanks[i].copyWithAmount(Math.min(resource.getAmount(), tanks[i].getAmount()));
-                if (action.execute()) take(i, out.getAmount());
+                if (action.execute()) take0(i, out.getAmount());
                 return out;
             }
             return FluidStack.EMPTY;
@@ -266,6 +318,7 @@ final class PipeNode {
     /** GT {@code checkAndDestroy}. */
     private void checkAndDestroy(int channel) {
         FluidStack stack = tanks[channel];
+        if (stack.isEmpty()) return;
         Fluid fluid = stack.getFluid();
         int temperature = fluid.getFluidType().getTemperature(stack);
         boolean burning = props.getMaxFluidTemperature() < temperature;
@@ -294,28 +347,31 @@ final class PipeNode {
         if (!(site.level() instanceof ServerLevel level)) return;
         Vec3 at = site.at();
         BlockPos pos = BlockPos.containing(at);
+        boolean loaded = SpanEnds.full(level, pos);
         if (offsetTimer() % 10 == 0) {
             level.playSound(null, at.x, at.y, at.z, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 1.0F, 1.0F);
         }
         if (leaking) {
             particles(level, at, ParticleTypes.SMOKE, 7 + GTValues.RNG.nextInt(2));
             scale(channel, 9, 10);
-            if (offsetTimer() % 20 == 0) temperatureDamage(level, at, 2, temperature);
+            if (loaded && offsetTimer() % 20 == 0) temperatureDamage(level, at, 2, temperature);
             if (GTValues.RNG.nextInt(burning ? 3 : 7) == 0) {
-                explode(level, at, 1.0f + GTValues.RNG.nextFloat());
+                explode(level, at, 1.0f + GTValues.RNG.nextFloat(), loaded);
                 return;
             }
         }
         if (corroding) {
             particles(level, at, ParticleTypes.CRIT, 3 + GTValues.RNG.nextInt(2));
             scale(channel, 3, 4);
-            if (offsetTimer() % 20 == 0) {
-                for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(pos).inflate(1))) {
-                    HitRouter.apply(level, e, () -> EntityDamageUtil.applyChemicalDamage(e, 2));
-                }
+            if (loaded && offsetTimer() % 20 == 0) {
+                SpanEnds.atOwner(level, pos, () -> {
+                    for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(pos).inflate(1))) {
+                        HitRouter.apply(level, e, () -> EntityDamageUtil.applyChemicalDamage(e, 2));
+                    }
+                });
             }
             if (GTValues.RNG.nextInt(10) == 0) {
-                tanks[channel] = FluidStack.EMPTY;
+                take(channel, Integer.MAX_VALUE);
                 remove();
                 return;
             }
@@ -323,21 +379,25 @@ final class PipeNode {
         if (burning || melting) {
             particles(level, at, ParticleTypes.FLAME, (melting ? 7 : 3) + GTValues.RNG.nextInt(2));
             scale(channel, 1, 4);
-            if (GTValues.RNG.nextInt(4) == 0) FluidPipeBlockEntity.setNeighboursToFire(level, pos);
-            if (melting && offsetTimer() % 20 == 0) temperatureDamage(level, at, 2, temperature);
+            if (loaded && GTValues.RNG.nextInt(4) == 0) {
+                SpanEnds.atOwner(level, pos, () -> FluidPipeBlockEntity.setNeighboursToFire(level, pos));
+            }
+            if (loaded && melting && offsetTimer() % 20 == 0) temperatureDamage(level, at, 2, temperature);
             if (GTValues.RNG.nextInt(10) == 0) {
-                tanks[channel] = FluidStack.EMPTY;
+                take(channel, Integer.MAX_VALUE);
                 remove();
-                if (level.isEmptyBlock(pos)) level.setBlockAndUpdate(pos, Blocks.FIRE.defaultBlockState());
+                if (loaded) SpanEnds.atOwner(level, pos, () -> {
+                    if (level.isEmptyBlock(pos)) level.setBlockAndUpdate(pos, Blocks.FIRE.defaultBlockState());
+                });
                 return;
             }
         }
         if (shattering) {
             particles(level, at, ParticleTypes.CLOUD, 3 + GTValues.RNG.nextInt(2));
             scale(channel, 1, 4);
-            if (offsetTimer() % 20 == 0) temperatureDamage(level, at, 2, temperature);
+            if (loaded && offsetTimer() % 20 == 0) temperatureDamage(level, at, 2, temperature);
             if (GTValues.RNG.nextInt(10) == 0) {
-                tanks[channel] = FluidStack.EMPTY;
+                take(channel, Integer.MAX_VALUE);
                 remove();
             }
         }
@@ -351,21 +411,24 @@ final class PipeNode {
 
     private void scale(int channel, int num, int den) {
         FluidStack t = tanks[channel];
-        int left = Math.max(0, t.getAmount() * num / den);
-        tanks[channel] = left <= 0 ? FluidStack.EMPTY : t.copyWithAmount(left);
+        take(channel, t.getAmount() - Math.max(0, t.getAmount() * num / den));
     }
 
-    private void explode(ServerLevel level, Vec3 at, float power) {
+    /** Segment cells lie along the span: world effects on the cell's owner, none in unloaded chunks. */
+    private void explode(ServerLevel level, Vec3 at, float power, boolean loaded) {
         remove();
         level.sendParticles(ParticleTypes.LARGE_SMOKE, at.x, at.y, at.z, 10, 0.2, 0.2, 0.2, 0.0);
-        level.explode(null, at.x, at.y, at.z, power, Level.ExplosionInteraction.NONE);
+        if (loaded) SpanEnds.atOwner(level, BlockPos.containing(at),
+                () -> level.explode(null, at.x, at.y, at.z, power, Level.ExplosionInteraction.NONE));
     }
 
     private static void temperatureDamage(ServerLevel level, Vec3 at, double reach, int temperature) {
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class,
-                new AABB(BlockPos.containing(at)).inflate(reach))) {
-            HitRouter.apply(level, e, () -> EntityDamageUtil.applyTemperatureDamage(e, temperature, 2.0F, 10));
-        }
+        BlockPos pos = BlockPos.containing(at);
+        SpanEnds.atOwner(level, pos, () -> {
+            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(pos).inflate(reach))) {
+                HitRouter.apply(level, e, () -> EntityDamageUtil.applyTemperatureDamage(e, temperature, 2.0F, 10));
+            }
+        });
     }
 
     /** GT {@code FluidPipeBlockEntity#spawnParticles} with UP direction. */

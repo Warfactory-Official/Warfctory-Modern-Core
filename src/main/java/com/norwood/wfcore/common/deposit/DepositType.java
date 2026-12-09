@@ -34,6 +34,7 @@ public final class DepositType {
     private final String prospectorMaterial;
     private final ResourceLocation overlayTexture;
     private final int overlayColor;
+    private final boolean stock;
 
     private DepositType(Builder b) {
         this.id = b.id;
@@ -43,6 +44,7 @@ public final class DepositType {
         this.prospectorMaterial = b.prospectorMaterial;
         this.overlayTexture = b.overlayTexture;
         this.overlayColor = b.overlayColor;
+        this.stock = b.stock;
         int defMin = WFCoreConfig.getDefaultYieldMin();
         int defMax = WFCoreConfig.getDefaultYieldMax();
         this.yieldMin = b.yieldMin >= 0 ? b.yieldMin : defMin;
@@ -96,7 +98,8 @@ public final class DepositType {
             return overlayColor & 0xFFFFFF;
         }
         if (prospectorMaterial != null) {
-            Material material = GTRegistries.MATERIALS.get(ResourceLocation.parse(prospectorMaterial));
+            Material material = GTRegistries.MATERIALS.get(ResourceLocation.fromNamespaceAndPath("gtceu",
+                    prospectorMaterial));
             if (material != null) {
                 return material.getMaterialRGB() & 0xFFFFFF;
             }
@@ -106,6 +109,11 @@ public final class DepositType {
 
     public int weight() {
         return weight;
+    }
+
+    /** false => never rolled by stock scatter; placed only by allocation assign/paint/nodes/regions. */
+    public boolean stock() {
+        return stock;
     }
 
     public Set<ResourceLocation> dimensions() {
@@ -160,6 +168,7 @@ public final class DepositType {
         private String prospectorMaterial;
         private ResourceLocation overlayTexture;
         private int overlayColor = -1;
+        private boolean stock = true;
 
         private Builder(ResourceLocation id) {
             this.id = id;
@@ -205,6 +214,11 @@ public final class DepositType {
                     this.dimensions.add(rl);
                 }
             }
+            return this;
+        }
+
+        public Builder stock(boolean stock) {
+            this.stock = stock;
             return this;
         }
 

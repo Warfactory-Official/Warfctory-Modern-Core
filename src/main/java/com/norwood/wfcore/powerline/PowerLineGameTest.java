@@ -5,6 +5,7 @@ import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.api.capability.IEnergyContainer;
 import com.gregtechceu.gtceu.common.block.CableBlock;
 
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -38,13 +39,13 @@ public class PowerLineGameTest {
     private static final int LV = 32;
     private static final int MV = 128;
 
-    private static Block gt(String id) {
+    static Block gt(String id) {
         Block b = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gtceu", id));
         if (b == Blocks.AIR) throw new IllegalStateException("missing gtceu:" + id);
         return b;
     }
 
-    private static PylonBlockEntity pylon(GameTestHelper h, int x, int y, int z, PylonKind kind) {
+    static PylonBlockEntity pylon(GameTestHelper h, int x, int y, int z, PylonKind kind) {
         BlockState state = PowerLines.PYLONS.get(kind).get().defaultBlockState();
         BlockPos rel = new BlockPos(x, y, z);
         h.setBlock(rel, state);
@@ -53,20 +54,20 @@ public class PowerLineGameTest {
         return (PylonBlockEntity) h.getLevel().getBlockEntity(abs);
     }
 
-    private static void cable(GameTestHelper h, int x, int y, int z, String id, Direction... sides) {
+    static void cable(GameTestHelper h, int x, int y, int z, String id, Direction... sides) {
         BlockPos rel = new BlockPos(x, y, z);
         h.setBlock(rel, gt(id));
         PipeBlockEntity<?, ?> pipe = (PipeBlockEntity<?, ?>) h.getLevel().getBlockEntity(h.absolutePos(rel));
         for (Direction d : sides) pipe.setConnection(d, true, false);
     }
 
-    private static BlockPos furnace(GameTestHelper h, int x, int y, int z) {
+    static BlockPos furnace(GameTestHelper h, int x, int y, int z) {
         BlockPos rel = new BlockPos(x, y, z);
         h.setBlock(rel, gt("lv_electric_furnace"));
         return h.absolutePos(rel);
     }
 
-    private static IEnergyContainer energy(GameTestHelper h, BlockPos abs, Direction side) {
+    static IEnergyContainer energy(GameTestHelper h, BlockPos abs, Direction side) {
         IEnergyContainer c = GTCapabilityHelper.getEnergyContainer(h.getLevel(), abs, side);
         if (c == null) throw new IllegalStateException("no energy container at " + abs + " " + side);
         return c;
@@ -78,7 +79,7 @@ public class PowerLineGameTest {
 
     private static void link(PylonBlockEntity a, int na, PylonBlockEntity b, int nb, String wire) {
         int length = (int) Math.ceil(a.mounts()[na].distanceTo(b.mounts()[nb]));
-        PylonWiring.link(a, na, b, nb, (CableBlock) gt(wire), length);
+        PylonWiring.link(a, na, b, nb, new Wire.Dc((CableBlock) gt(wire)), length);
     }
 
     private static Span span(PylonBlockEntity a, PylonBlockEntity b) {
@@ -166,7 +167,7 @@ public class PowerLineGameTest {
             Span far = span(line[1], line[0]);
             h.assertTrue(near != null && far != null, "span burned before insulation melted");
             h.assertTrue(!near.insulated() && !far.insulated(), "still insulated");
-            h.assertTrue(near.wire == gt("tin_single_wire"), "wrong bare wire " + near.wire);
+            h.assertTrue(near.wire.equals(new Wire.Dc((CableBlock) gt("tin_single_wire"))), "wrong bare wire " + near.wire);
         });
     }
 
@@ -332,6 +333,37 @@ public class PowerLineGameTest {
         PylonWiring.use(retry.getMainHandItem(), h.getLevel(), b.getBlockPos(), retry);
         PylonWiring.use(retry.getMainHandItem(), h.getLevel(), c.getBlockPos(), retry);
         h.assertTrue(span(b, c) != null, "same wire refused");
+        h.succeed();
+    }
+
+    @GameTest(template = ARENA)
+    public static void cutterCutsAimedSpanOnly(GameTestHelper h) {
+        PylonBlockEntity a = pylon(h, 2, 1, 2, PylonKind.PYLON_WOOD);
+        PylonBlockEntity b = pylon(h, 12, 1, 2, PylonKind.PYLON_WOOD);
+        PylonBlockEntity c = pylon(h, 2, 1, 10, PylonKind.PYLON_WOOD);
+        link(a, b, "tin_single_cable");
+        link(a, c, "tin_single_cable");
+        Span s = span(a, b);
+        BlockPos holder = Span.owner(a.getBlockPos(), b.getBlockPos()) ? a.getBlockPos() : b.getBlockPos();
+        Vec3 mid = (holder.equals(a.getBlockPos()) ? s : span(b, a)).point(holder, 0.5f);
+        Player player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.moveTo(mid.x, mid.y - player.getEyeHeight(), mid.z + 3);
+        player.lookAt(EntityAnchorArgument.Anchor.EYES, mid);
+        PylonWiring.Aim picked = PylonWiring.aim(h.getLevel(), player.getEyePosition(), player.getLookAngle(),
+                player.blockInteractionRange());
+        h.assertTrue(picked != null, "wire not aimed");
+        PylonWiring.Aim aim = PylonWiring.atCell(h.getLevel(), BlockPos.containing(picked.point()),
+                PylonWiring.key(picked.holder(), picked.span()));
+        h.assertTrue(aim != null, "cell/key not resolved");
+        PylonWiring.cutSpan(h.getLevel(), aim, player);
+        h.assertTrue(span(a, b) == null && span(b, a) == null, "span kept");
+        h.assertTrue(span(a, c) != null, "other span cut");
+        Item tin = gt("tin_single_cable").asItem();
+        int n = 0;
+        for (ItemEntity e : h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(BlockPos.containing(mid)).inflate(2))) {
+            if (e.getItem().is(tin)) n += e.getItem().getCount();
+        }
+        h.assertTrue(n == s.length, "wire returned " + n + " != " + s.length);
         h.succeed();
     }
 }

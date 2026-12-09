@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "tag": "c:ingots/zinc"
+    },
+    {
+      "tag": "c:ingots/zinc"
+    },
+    {
+      "item": "wfcore:insulator_porcelain"
+    }
+  ],
+  "result": {
+    "id": "wfcore:surge_arrester",
+    "count": 1
+  }
+}

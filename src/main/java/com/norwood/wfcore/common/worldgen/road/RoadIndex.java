@@ -525,7 +525,7 @@ public final class RoadIndex {
             if (k > 0 && dx * dx + dz * dz > limit * limit) {
                 break;
             }
-            pins.add(s, other.deck(at), k == 0 ? Pins.HARD : Pins.SPAN);
+            pins.add(s, other.deck(at), k == 0 ? Pins.HARD : Pins.SPAN, station);
             inner = s;
         }
         return inner;
@@ -595,10 +595,10 @@ public final class RoadIndex {
                 }
             }
             for (int k = 1; k <= startSpan; k++) {
-                pins.add(k, pins.valueAt(0), Pins.PAD);
+                pins.add(k, pins.valueAt(0), Pins.PAD, 0);
             }
             for (int k = 1; k <= endSpan; k++) {
-                pins.add(last - k, pins.valueAt(last), Pins.PAD);
+                pins.add(last - k, pins.valueAt(last), Pins.PAD, last);
             }
             IntArrayList forced = new IntArrayList();
             int count = piece.crossings.size() / 3;
@@ -643,7 +643,7 @@ public final class RoadIndex {
                     int reach = overpassReach(geometry, stations[c], other, partnerStation);
                     pins.add(stations[c], chosen[c]);
                     for (int at = Math.max(0, stations[c] - reach); at <= Math.min(last, stations[c] + reach); at++) {
-                        pins.add(at, chosen[c], Pins.SPAN);
+                        pins.add(at, chosen[c], Pins.SPAN, stations[c]);
                     }
                     if (chosen[c] - other.deck(partnerStation) >= headroom(other.spec, other.mode(partnerStation)) + 2) {
                         forced.add(stations[c] - reach);
@@ -660,7 +660,8 @@ public final class RoadIndex {
      * Stations ascending, one pin each. Levels: {@link #HARD} (junction point, partner surface, crossing centre),
      * {@link #SPAN} (level stretch over / under a crossed road), {@link #PAD} (junction pad). A station keeps its
      * lowest-level pin, first-added among equals; {@link #yield} drops SPAN / PAD pins some HARD pin cannot reach
-     * within grade, so conflicts open a ramp instead of a step.
+     * within grade, then erodes neighbouring SPAN / PAD pins out of each other's reach (farther from its HARD
+     * origin dropped), so conflicts open a ramp instead of a step.
      */
     private static final class Pins {
 
@@ -671,6 +672,7 @@ public final class RoadIndex {
         private final IntArrayList at = new IntArrayList(4);
         private final IntArrayList value = new IntArrayList(4);
         private final ByteArrayList level = new ByteArrayList(4);
+        private final IntArrayList origin = new IntArrayList(4);
 
         private int slot(int station) {
             int i = 0;
@@ -686,21 +688,35 @@ public final class RoadIndex {
         }
 
         void add(int station, int height) {
-            add(station, height, HARD);
+            add(station, height, HARD, station);
         }
 
-        void add(int station, int height, byte rank) {
+        void add(int station, int height, byte rank, int from) {
             int i = slot(station);
             if (i < at.size() && at.getInt(i) == station) {
                 if (rank < level.getByte(i)) {
                     value.set(i, height);
                     level.set(i, rank);
+                    origin.set(i, from);
                 }
                 return;
             }
             at.add(i, station);
             value.add(i, height);
             level.add(i, rank);
+            origin.add(i, from);
+        }
+
+        private void remove(int i) {
+            at.removeInt(i);
+            value.removeInt(i);
+            level.removeByte(i);
+            origin.removeInt(i);
+        }
+
+        /** + 1: whole-block decks step by one between neighbours at any grade. */
+        private boolean conflict(int i, int j, double maxRise) {
+            return Math.abs(value.getInt(i) - value.getInt(j)) > maxRise * Math.abs(at.getInt(i) - at.getInt(j)) + 1.0;
         }
 
         void yield(double maxRise) {
@@ -709,15 +725,21 @@ public final class RoadIndex {
                     continue;
                 }
                 for (int h = 0; h < at.size(); h++) {
-                    // + 1: whole-block decks step by one between neighbours at any grade.
-                    if (level.getByte(h) == HARD && Math.abs(value.getInt(h) - value.getInt(i))
-                            > maxRise * Math.abs(at.getInt(h) - at.getInt(i)) + 1.0) {
-                        at.removeInt(i);
-                        value.removeInt(i);
-                        level.removeByte(i);
+                    if (level.getByte(h) == HARD && conflict(h, i, maxRise)) {
+                        remove(i);
                         break;
                     }
                 }
+            }
+            for (int i = 0; i + 1 < at.size(); ) {
+                if (level.getByte(i) == HARD || level.getByte(i + 1) == HARD || !conflict(i, i + 1, maxRise)) {
+                    i++;
+                    continue;
+                }
+                int a = Math.abs(at.getInt(i) - origin.getInt(i));
+                int b = Math.abs(at.getInt(i + 1) - origin.getInt(i + 1));
+                remove(a > b ? i : i + 1);
+                i = Math.max(0, i - 1);
             }
         }
 

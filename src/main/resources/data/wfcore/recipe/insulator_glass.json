@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:glass"
+    },
+    {
+      "item": "minecraft:glass"
+    },
+    {
+      "tag": "c:rods/steel"
+    }
+  ],
+  "result": {
+    "id": "wfcore:insulator_glass",
+    "count": 2
+  }
+}

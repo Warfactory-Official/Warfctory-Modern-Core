@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "tag": "c:plates/silicone_rubber"
+    },
+    {
+      "tag": "c:plates/silicone_rubber"
+    },
+    {
+      "tag": "c:rods/steel"
+    }
+  ],
+  "result": {
+    "id": "wfcore:insulator_composite",
+    "count": 2
+  }
+}

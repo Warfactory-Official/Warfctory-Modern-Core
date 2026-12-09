@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
@@ -49,6 +50,7 @@ public final class Pipelines {
         ANCHOR_BE = WF_MACHINES.blockEntity("pipe_anchor", PipeAnchorBlockEntity::new)
                 .validBlocks(ANCHOR)
                 .register();
+        PipeProbe.registerCommon();
     }
 
     @SubscribeEvent
@@ -78,7 +80,7 @@ public final class Pipelines {
 
         @SubscribeEvent
         public static void onLevelUnload(LevelEvent.Unload event) {
-            if (event.getLevel() instanceof ServerLevel level) PipeSpanIndex.forget(level);
+            if (event.getLevel() instanceof Level level) PipeSpanIndex.forget(level);
         }
     }
 }

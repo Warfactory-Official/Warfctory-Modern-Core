@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "tag": "c:ingots/aluminium"
+    },
+    {
+      "tag": "c:ingots/invar"
+    }
+  ],
+  "result": {
+    "id": "wfcore:ac_conductor_invar_core",
+    "count": 16
+  }
+}

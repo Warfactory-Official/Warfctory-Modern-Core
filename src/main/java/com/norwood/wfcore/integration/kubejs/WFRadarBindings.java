@@ -19,7 +19,7 @@ import java.util.function.Consumer;
 
 /**
  * KubeJS binding exposed as {@code WFRadar} in <b>startup scripts</b>. It lets a pack shape what the radar
- * detects — the target whitelist and the default DBSCAN tuning — without editing {@code wfcore-radar.toml}.
+ * detects — the target whitelist and the default DBSCAN tuning — without editing {@code wfcore/radar.toml}.
  *
  * <p>
  * Operations are recorded and replayed at common setup (after the block registry is frozen), then stored in
@@ -121,7 +121,7 @@ public class WFRadarBindings {
         return SEISMIC;
     }
 
-    /** Per-profile tunables; same semantics as the matching {@code wfcore-radar.toml} keys. */
+    /** Per-profile tunables; same semantics as the matching {@code wfcore/radar.toml} keys. */
     public static final class Profile {
 
         private final RadarProfile profile;

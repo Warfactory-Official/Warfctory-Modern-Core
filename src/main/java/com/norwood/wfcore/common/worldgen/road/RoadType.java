@@ -268,33 +268,40 @@ public record RoadType(
                 .apply(i, Sign::new));
     }
 
-    /** Biome swap of the structural slots only; the driving surface stays constant across biome edges. */
+    /**
+     * Biome swap. {@code structure accent wall}: chunk biome (bridge never changes mid-span); {@code surface edge
+     * embankment}: column biome.
+     */
     public record Theme(HolderSet<Biome> biomes, Optional<BlockStateProvider> structure,
-            Optional<BlockStateProvider> accent, Optional<BlockStateProvider> wall) {
+            Optional<BlockStateProvider> accent, Optional<BlockStateProvider> wall,
+            Optional<BlockStateProvider> surface, Optional<BlockStateProvider> edge,
+            Optional<BlockStateProvider> embankment) {
 
         public static final Codec<Theme> CODEC = RecordCodecBuilder.create(i -> i.group(
                 RegistryCodecs.homogeneousList(Registries.BIOME).fieldOf("biomes").forGetter(Theme::biomes),
                 RoadPalettes.CODEC.optionalFieldOf("structure").forGetter(Theme::structure),
                 RoadPalettes.CODEC.optionalFieldOf("accent").forGetter(Theme::accent),
-                RoadPalettes.CODEC.optionalFieldOf("wall").forGetter(Theme::wall))
+                RoadPalettes.CODEC.optionalFieldOf("wall").forGetter(Theme::wall),
+                RoadPalettes.CODEC.optionalFieldOf("surface").forGetter(Theme::surface),
+                RoadPalettes.CODEC.optionalFieldOf("edge").forGetter(Theme::edge),
+                RoadPalettes.CODEC.optionalFieldOf("embankment").forGetter(Theme::embankment))
                 .apply(i, Theme::new));
     }
 
     /** First {@link Theme} claiming the biome wins. */
     public Palettes palettesFor(Holder<Biome> biome) {
-        BlockStateProvider structure = bridge.structure();
-        BlockStateProvider accent = bridge.accent();
-        BlockStateProvider wall = tunnel.wall();
         for (Theme theme : themes) {
             if (theme.biomes().contains(biome)) {
-                structure = theme.structure().orElse(structure);
-                accent = theme.accent().orElse(accent);
-                wall = theme.wall().orElse(wall);
-                break;
+                return new Palettes(theme.structure().orElse(bridge.structure()),
+                        theme.accent().orElse(bridge.accent()), theme.wall().orElse(tunnel.wall()),
+                        theme.surface().orElse(deck.surface()), theme.edge().orElse(deck.edge()),
+                        theme.embankment().orElse(earthworks.embankment()));
             }
         }
-        return new Palettes(structure, accent, wall);
+        return new Palettes(bridge.structure(), bridge.accent(), tunnel.wall(), deck.surface(), deck.edge(),
+                earthworks.embankment());
     }
 
-    public record Palettes(BlockStateProvider structure, BlockStateProvider accent, BlockStateProvider wall) {}
+    public record Palettes(BlockStateProvider structure, BlockStateProvider accent, BlockStateProvider wall,
+            BlockStateProvider surface, BlockStateProvider edge, BlockStateProvider embankment) {}
 }

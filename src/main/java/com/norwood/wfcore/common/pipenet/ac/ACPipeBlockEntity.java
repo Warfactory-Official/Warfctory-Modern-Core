@@ -3,13 +3,14 @@ package com.norwood.wfcore.common.pipenet.ac;
 import com.gregtechceu.gtceu.api.block.property.GTBlockStateProperties;
 import com.gregtechceu.gtceu.api.blockentity.PipeBlockEntity;
 import com.gregtechceu.gtceu.api.item.tool.GTToolType;
-import com.gregtechceu.gtceu.api.pipenet.IPipeNode;
 import com.gregtechceu.gtceu.common.blockentity.LaserPipeBlockEntity;
+import com.gregtechceu.gtceu.common.pipelike.cable.PerTickLongCounter;
 import com.gregtechceu.gtceu.utils.GTUtil;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -90,6 +91,16 @@ public class ACPipeBlockEntity extends PipeBlockEntity<ACPipeType, ACPipePropert
         LaserPipeBlockEntity.setPipeActive(this, getBlockState(), active, duration);
     }
 
+    private final PerTickLongCounter acFlow = new PerTickLongCounter();
+
+    public synchronized long acHeadroom(Level level) {
+        return Math.max(0, getNodeData().throughput - acFlow.get(level));
+    }
+
+    public synchronized void acUse(Level level, long amount) {
+        acFlow.increment(level, amount);
+    }
+
     public boolean isActive() {
         return getBlockState().getValue(GTBlockStateProperties.ACTIVE);
     }
@@ -106,27 +117,6 @@ public class ACPipeBlockEntity extends PipeBlockEntity<ACPipeType, ACPipePropert
                             getBlockPos().relative(side), null, neighbour, side.getOpposite()) != null;
         }
         return false;
-    }
-
-    @Override
-    public void setConnection(Direction side, boolean connected, boolean fromNeighbor) {
-        // point-to-point: a cable may only connect along a single straight line (like laser pipes)
-        if (!getLevel().isClientSide && connected) {
-            int connections = getConnections();
-            connections &= ~(1 << side.ordinal());
-            connections &= ~(1 << side.getOpposite().ordinal());
-            if (connections != 0) return;
-
-            BlockEntity tile = getLevel().getBlockEntity(getBlockPos().relative(side));
-            if (tile instanceof IPipeNode<?, ?> pipeTile &&
-                    pipeTile.getPipeType().getClass() == this.getPipeType().getClass()) {
-                connections = pipeTile.getConnections();
-                connections &= ~(1 << side.ordinal());
-                connections &= ~(1 << side.getOpposite().ordinal());
-                if (connections != 0) return;
-            }
-        }
-        super.setConnection(side, connected, fromNeighbor);
     }
 
     @Override

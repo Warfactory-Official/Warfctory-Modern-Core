@@ -69,7 +69,12 @@ public class RoadFeature extends Feature<NoneFeatureConfiguration> {
         private final Holder<Biome> biome;
         private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         private final BlockPos.MutableBlockPos along = new BlockPos.MutableBlockPos();
+        private final BlockPos.MutableBlockPos columnPos = new BlockPos.MutableBlockPos();
         private final Map<RoadType, RoadType.Palettes> themed = new IdentityHashMap<>(2);
+        private final Map<Holder<Biome>, Map<RoadType, RoadType.Palettes>> columnThemed = new IdentityHashMap<>(4);
+        private int columnX = Integer.MIN_VALUE;
+        private int columnZ = Integer.MIN_VALUE;
+        private Holder<Biome> columnBiome;
 
         LevelCanvas(RoadIndex index, WorldGenLevel level, RandomSource random, Holder<Biome> biome) {
             this.index = index;
@@ -130,8 +135,20 @@ public class RoadFeature extends Feature<NoneFeatureConfiguration> {
             }
             boolean natural = source.isSolidRender(level, pos) && !source.hasBlockEntity()
                     && !source.is(Tags.Blocks.ORES);
-            level.setBlock(pos, natural ? source
-                    : index.type(link).earthworks().embankment().getState(random, pos), 2);
+            level.setBlock(pos, natural ? source : column(index.type(link), x, z).embankment().getState(random, pos),
+                    2);
+        }
+
+        /** Natural-ground biome ({@code *_WG}: pre-road), so cave biomes under a cut never theme the deck. */
+        private RoadType.Palettes column(RoadType type, int x, int z) {
+            if (x != columnX || z != columnZ) {
+                columnX = x;
+                columnZ = z;
+                columnBiome = level.getBiome(
+                        columnPos.set(x, level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z), z));
+            }
+            return columnThemed.computeIfAbsent(columnBiome, key -> new IdentityHashMap<>(2))
+                    .computeIfAbsent(type, key -> key.palettesFor(columnBiome));
         }
 
         @Override
@@ -139,16 +156,20 @@ public class RoadFeature extends Feature<NoneFeatureConfiguration> {
                 int connections) {
             RoadType type = index.type(link);
             RoadType.Palettes palettes = themed.computeIfAbsent(type, key -> key.palettesFor(biome));
+            RoadType.Palettes deck = switch (part) {
+                case SURFACE, EDGE, EMBANKMENT, BRIDGE_DECK, TUNNEL_FLOOR -> column(type, x, z);
+                default -> palettes;
+            };
             // Surface slots sample at the centreline station: noise providers keep their pattern along the road.
             along.set(link.x(station), 0, link.z(station));
             pos.set(x, y, z);
             BlockState state = switch (part) {
-                case SURFACE -> type.deck().surface().getState(random, along);
-                case EDGE -> type.deck().edge().getState(random, along);
+                case SURFACE -> deck.surface().getState(random, along);
+                case EDGE -> deck.edge().getState(random, along);
                 case MARKING -> type.deck().markings().orElseThrow().block().getState(random, along);
-                case BRIDGE_DECK -> type.bridge().deck().orElse(type.deck().surface()).getState(random, along);
+                case BRIDGE_DECK -> type.bridge().deck().orElse(deck.surface()).getState(random, along);
                 case BASE -> type.earthworks().base().getState(random, pos);
-                case EMBANKMENT -> type.earthworks().embankment().getState(random, pos);
+                case EMBANKMENT -> deck.embankment().getState(random, pos);
                 case STRUCTURE -> palettes.structure().getState(random, pos);
                 case ACCENT -> palettes.accent().getState(random, pos);
                 case WALL -> palettes.wall().getState(random, pos);
@@ -160,7 +181,7 @@ public class RoadFeature extends Feature<NoneFeatureConfiguration> {
                 case LAMP_LIGHT -> type.furniture().lamp().orElseThrow().light().getState(random, pos);
                 case SIGN -> rotate(type.furniture().sign().orElseThrow().block().getState(random, pos),
                         connections);
-                case TUNNEL_FLOOR -> type.tunnel().floor().orElse(type.deck().edge()).getState(random, pos);
+                case TUNNEL_FLOOR -> type.tunnel().floor().orElse(deck.edge()).getState(random, pos);
                 case CEILING -> type.tunnel().ceiling().orElse(palettes.wall()).getState(random, pos);
                 case LIGHT -> type.tunnel().light().orElseThrow().getState(random, pos);
             };

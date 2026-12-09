@@ -1,10 +1,8 @@
 package com.norwood.wfcore.powerline;
 
 import com.gregtechceu.gtceu.api.data.chemical.material.properties.WireProperties;
-import com.gregtechceu.gtceu.common.block.CableBlock;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
@@ -21,7 +19,7 @@ public final class Span {
     public final int node;
     public final BlockPos other;
     public final int otherNode;
-    public final CableBlock wire;
+    public final Wire wire;
     public final int length;
     public final float[] ends;
     @Nullable
@@ -31,8 +29,12 @@ public final class Span {
     public final long amperage;
     public final int lossPerBlock;
     public final long loss;
+    /** AC only, flat EU/t. */
+    public final long throughput;
+    /** Vertical drop at midspan. */
+    public final float sag;
 
-    Span(int node, BlockPos other, int otherNode, CableBlock wire, int length, float[] ends,
+    Span(int node, BlockPos other, int otherNode, Wire wire, int length, float[] ends,
          @Nullable SpanState state) {
         this.node = node;
         this.other = other;
@@ -41,11 +43,30 @@ public final class Span {
         this.length = length;
         this.ends = ends;
         this.state = state;
-        WireProperties props = wire.createProperties(wire.defaultBlockState(), null);
-        this.voltage = props.getVoltage();
-        this.amperage = props.getAmperage();
-        this.lossPerBlock = props.getLossPerBlock();
+        if (wire instanceof Wire.Dc dc) {
+            WireProperties props = dc.props();
+            this.voltage = props.getVoltage();
+            this.amperage = props.getAmperage();
+            this.lossPerBlock = props.getLossPerBlock();
+            this.throughput = 0;
+        } else {
+            this.voltage = 0;
+            this.amperage = 0;
+            this.lossPerBlock = 0;
+            this.throughput = wire instanceof ACConductor ac ? ac.throughput : 0;
+        }
         this.loss = (long) lossPerBlock * length;
+        this.sag = sag(wire, ends);
+    }
+
+    public boolean ac() {
+        return wire.ac();
+    }
+
+    /** Parabola {@code w*L^2 / (8*H)}, {@code L} = end to end. */
+    static float sag(Wire wire, float[] ends) {
+        float dx = ends[3] - ends[0], dy = ends[4] - ends[1], dz = ends[5] - ends[2];
+        return wire.weight() * (dx * dx + dy * dy + dz * dz) / (8f * wire.strength());
     }
 
     public boolean is(int node, BlockPos other, int otherNode) {
@@ -53,7 +74,11 @@ public final class Span {
     }
 
     public boolean insulated() {
-        return wire.pipeType.isCable();
+        return wire.insulated();
+    }
+
+    public float radius() {
+        return wire.radius();
     }
 
     public int temperature() {
@@ -64,7 +89,7 @@ public final class Span {
         return holder.compareTo(other) < 0;
     }
 
-    Span withWire(CableBlock newWire) {
+    Span withWire(Wire newWire) {
         return new Span(node, other, otherNode, newWire, length, ends, state);
     }
 
@@ -74,15 +99,9 @@ public final class Span {
         return new Span(otherNode, holder, node, wire, length, m, otherState);
     }
 
-    /** NTM hang: {@code min(len/15, 2.5)}. */
-    public float sag() {
-        float dx = ends[3] - ends[0], dy = ends[4] - ends[1], dz = ends[5] - ends[2];
-        return Math.min((float) Math.sqrt(dx * dx + dy * dy + dz * dz) / 15f, 2.5f);
-    }
-
     /** Parabola of GemRender {@code rope.glsl}, absolute. */
     Vec3 point(BlockPos holder, float t) {
-        float drop = sag() * 4f * t * (1f - t);
+        float drop = sag * 4f * t * (1f - t);
         return new Vec3(holder.getX() + ends[0] + (ends[3] - ends[0]) * t,
                 holder.getY() + ends[1] + (ends[4] - ends[1]) * t - drop,
                 holder.getZ() + ends[2] + (ends[5] - ends[2]) * t);
@@ -93,7 +112,7 @@ public final class Span {
         tag.putInt("node", node);
         tag.putLong("other", other.asLong());
         tag.putInt("otherNode", otherNode);
-        tag.putString("wire", BuiltInRegistries.BLOCK.getKey(wire).toString());
+        tag.putString("wire", wire.id().toString());
         tag.putInt("length", length);
         int[] bits = new int[ends.length];
         for (int i = 0; i < ends.length; i++) bits[i] = Float.floatToRawIntBits(ends[i]);
@@ -105,7 +124,8 @@ public final class Span {
     @Nullable
     static Span load(CompoundTag tag, BlockPos holder, @Nullable Span previous) {
         ResourceLocation id = ResourceLocation.tryParse(tag.getString("wire"));
-        if (id == null || !(BuiltInRegistries.BLOCK.get(id) instanceof CableBlock wire)) return null;
+        Wire wire = id == null ? null : Wire.load(id);
+        if (wire == null) return null;
         int node = tag.getInt("node"), otherNode = tag.getInt("otherNode");
         BlockPos other = BlockPos.of(tag.getLong("other"));
         int[] bits = tag.getIntArray("ends");

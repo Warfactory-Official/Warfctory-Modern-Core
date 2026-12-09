@@ -292,7 +292,7 @@ public final class ChatModeration {
             return 1;
         }
         src.sendFailure(Component.literal("§e\"" + word.trim() + "\" is not a runtime blacklist word. "
-                + "§7(Words set in wfcore.toml are edited there.)"));
+                + "§7(Words set in wfcore/wfcore.toml are edited there.)"));
         return 0;
     }
 
@@ -305,7 +305,7 @@ public final class ChatModeration {
         src.sendSuccess(() -> Component.literal("§bChat blacklist§r §7(action: "
                 + WFCoreConfig.getChatFilterAction() + ", whole-word: " + WFCoreConfig.isChatFilterWholeWord()
                 + ", case-sensitive: " + WFCoreConfig.isChatFilterCaseSensitive() + ")"), false);
-        src.sendSuccess(() -> Component.literal("§7  config (wfcore.toml): §f"
+        src.sendSuccess(() -> Component.literal("§7  config (wfcore/wfcore.toml): §f"
                 + (config.isEmpty() ? "(none)" : String.join(", ", config))), false);
         src.sendSuccess(() -> Component.literal("§7  runtime (/wfcore_chat filter): §f"
                 + (runtime.isEmpty() ? "(none)" : String.join(", ", runtime))), false);

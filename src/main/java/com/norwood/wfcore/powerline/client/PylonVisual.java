@@ -102,8 +102,8 @@ final class PylonVisual extends AbstractBlockEntityVisual<PylonBlockEntity> impl
             RopeInstance rope = instancerProvider().instancer(GemRenderRopeTypes.ROPE, model).createInstance();
             rope.between(visualPos.getX() + e[0], visualPos.getY() + e[1], visualPos.getZ() + e[2],
                             visualPos.getX() + e[3], visualPos.getY() + e[4], visualPos.getZ() + e[5])
-                    .sag(span.sag())
-                    .radius(0.035f + span.wire.pipeType.getThickness() * 0.06f)
+                    .sag(span.sag)
+                    .radius(span.radius())
                     .tiling(Math.max(1, span.length * 2))
                     .colorArgb(colour(span));
             light(rope, span);
@@ -121,7 +121,7 @@ final class PylonVisual extends AbstractBlockEntityVisual<PylonBlockEntity> impl
     }
 
     private static int colour(Span span) {
-        int base = span.insulated() ? INSULATION_ARGB : 0xFF000000 | span.wire.material.getMaterialRGB();
+        int base = span.insulated() ? INSULATION_ARGB : span.wire.rgb();
         float heat = Mth.clamp((span.temperature() - 293f) / (3000f - 293f), 0f, 1f);
         return heat <= 0 ? base : lerpArgb(base, HOT_ARGB, heat);
     }

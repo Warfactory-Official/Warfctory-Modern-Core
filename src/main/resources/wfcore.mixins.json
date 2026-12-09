@@ -8,6 +8,8 @@
     "ChunkStatusTasksRoadSweepMixin",
     "ConfiguredFeatureRoadSetbackMixin",
     "ConsumableUseMixin",
+    "EntityPipeRunCollisionMixin",
+    "FluidPipeSpanMixin",
     "GTBedrockFluidAllocationMixin",
     "GTBedrockOreAllocationMixin",
     "GTOreFrameMixin",
@@ -15,6 +17,8 @@
     "GTOreVeinWorldEntryAccessor",
     "LevelBlockEntityChangedMixin",
     "NoBrewingMixin",
+    "PipeBlockEntitySpanMixin",
+    "PipeBlockSpanMixin",
     "PlacedFeatureAllocationMixin",
     "PlayerListMaintenanceGateMixin",
     "SplashPotionMixin"

@@ -7,7 +7,7 @@
     "priority": 20
   },
   "deck": {
-    "width": 7,
+    "width": 11,
     "shoulder": 1,
     "clearance": 5,
     "surface": "minecraft:gray_concrete",

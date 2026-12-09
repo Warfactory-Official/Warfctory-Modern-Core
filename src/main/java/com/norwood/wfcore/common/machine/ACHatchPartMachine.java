@@ -6,33 +6,41 @@ import com.gregtechceu.gtceu.api.machine.multiblock.MultiblockControllerMachine;
 import com.gregtechceu.gtceu.api.machine.multiblock.part.TieredPartMachine;
 
 import com.gregtechceu.gtceu.api.sync_system.annotations.SaveField;
+import com.gregtechceu.gtceu.api.sync_system.annotations.SyncToClient;
+import com.gregtechceu.gtceu.utils.ExtendedUseOnContext;
 
 import net.minecraft.core.Direction;
-import net.minecraft.world.InteractionHand;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.phys.BlockHitResult;
 
 import com.norwood.wfcore.api.capability.IACEnergyContainer;
 import com.norwood.wfcore.common.capability.WFCapabilities;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import com.norwood.wfcore.common.data.WFMachines;
 
 /**
- * The Large Transformer's AC converter hatch. An INPUT hatch buffers AC EU arriving from a cable (drained by
- * the transformer into DC); an OUTPUT hatch is a source the transformer pushes DC-converted AC into, which it
- * forwards to the connected cable. Exposes WFCore's AC capability on its front face (see
- * {@link ACHatchBlockEntity}).
+ * AC converter hatch of the Large Transformer: an input hatch buffers AC for the transformer to convert, an
+ * output hatch pushes converted AC to the line on its front face. Carries the breaker: open => accepts and
+ * pushes nothing. Open by its own trip (transformer over {@code T_max}) or by the line behind its front face.
  */
 public class ACHatchPartMachine extends TieredPartMachine implements IACEnergyContainer {
 
+    /** Auto-reset delays, ticks; index 0 = manual only. */
+    public static final int[] AUTO_RESET = { 0, 100, 600, 2400 };
 
     private final boolean isOutput;
     private final long capacity;
     @SaveField
     private long stored;
+    @SaveField
+    @SyncToClient
+    private boolean breakerOpen;
+    @SaveField
+    private int autoReset;
+    private int openTicks;
 
     public ACHatchPartMachine(BlockEntityCreationInfo info, int tier, boolean isOutput) {
         super(info, tier);
@@ -57,9 +65,8 @@ public class ACHatchPartMachine extends TieredPartMachine implements IACEnergyCo
 
 
     public long pushAC(long amount, boolean simulate) {
-        if (!isOutput || amount <= 0) return 0;
-        IACEnergyContainer cable = getLevel().getCapability(WFCapabilities.CAPABILITY_AC_ENERGY,
-                getBlockPos().relative(getFrontFacing()), getFrontFacing().getOpposite());
+        if (!isOutput || amount <= 0 || isTripped()) return 0;
+        IACEnergyContainer cable = line();
         if (cable == null) return 0;
         return cable.acceptEnergy(getFrontFacing().getOpposite(), amount, simulate);
     }
@@ -67,16 +74,89 @@ public class ACHatchPartMachine extends TieredPartMachine implements IACEnergyCo
 
     public boolean hasDestination() {
         if (!isOutput) return false;
-        IACEnergyContainer cable = getLevel().getCapability(WFCapabilities.CAPABILITY_AC_ENERGY,
-                getBlockPos().relative(getFrontFacing()), getFrontFacing().getOpposite());
+        IACEnergyContainer cable = line();
         return cable != null && cable.hasDestination(getFrontFacing().getOpposite());
+    }
+
+    @Nullable
+    private IACEnergyContainer line() {
+        return getLevel().getCapability(WFCapabilities.CAPABILITY_AC_ENERGY,
+                getBlockPos().relative(getFrontFacing()), getFrontFacing().getOpposite());
+    }
+
+    public boolean breakerOpen() {
+        return breakerOpen;
+    }
+
+    /** Own breaker or the line's. */
+    public boolean isTripped() {
+        if (breakerOpen) return true;
+        IACEnergyContainer line = line();
+        return line != null && line.tripped(getFrontFacing().getOpposite());
+    }
+
+    public void trip() {
+        breakerOpen = true;
+    }
+
+    /** False while a controller refuses (overheated). */
+    public boolean reset() {
+        for (MultiblockControllerMachine c : getControllers()) {
+            if (c instanceof LargeTransformerMachine t && !t.mayReset()) return false;
+        }
+        breakerOpen = false;
+        IACEnergyContainer line = line();
+        if (line != null) line.resetTrip(getFrontFacing().getOpposite());
+        return true;
+    }
+
+    private void breakerTick() {
+        if (!isTripped()) {
+            openTicks = 0;
+        } else if (autoReset > 0 && ++openTicks >= AUTO_RESET[autoReset]) {
+            openTicks = 0;
+            reset();
+        }
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        subscribeServerTick(this::breakerTick);
+    }
+
+    @Override
+    public InteractionResult onUse(ExtendedUseOnContext context) {
+        InteractionResult result = super.onUse(context);
+        if (result != InteractionResult.PASS) return result;
+        Player player = context.getPlayer();
+        if (isRemote()) return InteractionResult.SUCCESS;
+        if (player.isShiftKeyDown()) {
+            autoReset = (autoReset + 1) % AUTO_RESET.length;
+            player.displayClientMessage(Component.translatable(autoReset == 0 ? "wfcore.ac_hatch.auto_off"
+                    : "wfcore.ac_hatch.auto", AUTO_RESET[autoReset] / 20), true);
+        } else if (!isTripped()) {
+            player.displayClientMessage(Component.translatable("wfcore.ac_hatch.closed"), true);
+        } else {
+            player.displayClientMessage(Component.translatable(reset() ? "wfcore.ac_hatch.reset"
+                    : "wfcore.ac_hatch.too_hot"), true);
+        }
+        return InteractionResult.CONSUME;
+    }
+
+    public int autoResetSetting() {
+        return autoReset;
+    }
+
+    public void setAutoResetSetting(int setting) {
+        autoReset = setting;
     }
 
     // ------------------------------------------------------------------ IACEnergyContainer
 
     @Override
     public long acceptEnergy(Direction side, long amount, boolean simulate) {
-        if (isOutput || amount <= 0) return 0;
+        if (isOutput || amount <= 0 || isTripped()) return 0;
         long accept = Math.min(amount, capacity - stored);
         if (accept <= 0) return 0;
         if (!simulate) stored += accept;

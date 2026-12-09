@@ -8,28 +8,24 @@ import net.minecraft.world.level.Level;
 
 import com.norwood.wfcore.api.capability.IACEnergyContainer;
 import com.norwood.wfcore.common.capability.WFCapabilities;
+import com.norwood.wfcore.common.pipenet.ac.ACPipeBlockEntity;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * A resolved point-to-point route from one AC port to the AC port at the other end of a cable run.
- *
- * <p>
- * GregTech 8.0.0's pipenet dropped {@code IAttachData}; its own route paths (ItemRoutePath,
- * EnergyRoutePath, OpticalRoutePath) implement {@link IRoutePath} alone. The connection bitmask this
- * class carried existed only to satisfy that interface — nothing in wfcore ever read it — so it is gone
- * with the interface rather than reimplemented.
- */
+/** Route from one cable to an AC input beside {@code targetPipePos}; {@code minThroughput} = thinnest cable on it. */
 public class ACRoutePath implements IRoutePath<IACEnergyContainer> {
 
     private final BlockPos targetPipePos;
     private final Direction targetFacing;
+    private final ACPipeBlockEntity[] path;
     private final int distance;
     private final long minThroughput;
 
-    public ACRoutePath(BlockPos targetPipePos, Direction targetFacing, int distance, long minThroughput) {
+    public ACRoutePath(BlockPos targetPipePos, Direction targetFacing, ACPipeBlockEntity[] path, int distance,
+                       long minThroughput) {
         this.targetPipePos = targetPipePos;
         this.targetFacing = targetFacing;
+        this.path = path;
         this.distance = distance;
         this.minThroughput = minThroughput;
     }
@@ -50,7 +46,10 @@ public class ACRoutePath implements IRoutePath<IACEnergyContainer> {
         return distance;
     }
 
-    /** Thinnest cable along the run - the run can carry no more than this. */
+    public ACPipeBlockEntity[] getPath() {
+        return path;
+    }
+
     public long getMinThroughput() {
         return minThroughput;
     }
@@ -58,7 +57,6 @@ public class ACRoutePath implements IRoutePath<IACEnergyContainer> {
     @Nullable
     @Override
     public IACEnergyContainer getHandler(Level level) {
-        // NeoForge resolves capabilities through the level by position rather than off the BlockEntity.
         return level.getCapability(WFCapabilities.CAPABILITY_AC_ENERGY,
                 targetPipePos.relative(targetFacing), targetFacing.getOpposite());
     }

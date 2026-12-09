@@ -34,20 +34,24 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-/** {@link #FACING} = away from the supporting block; GT side = back face. NTM {@code FluidPipeAnchor} shape. */
+/** {@link #FACING} = away from the supporting block; GT side = back face. Shape = GT large pipe stub. */
 public class PipeAnchorBlock extends Block implements EntityBlock {
 
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
     public static final BooleanProperty SHUT = BooleanProperty.create("shut");
+    /** Flange depth off the back face, blocks. */
+    public static final float DEPTH = 2 / 16f;
     private static final Map<Direction, VoxelShape> SHAPES = new EnumMap<>(Direction.class);
 
     static {
         for (Direction d : Direction.values()) {
-            Direction back = d.getOpposite();
-            double min = 4, max = 12;
-            SHAPES.put(d, Block.box(
-                    back == Direction.WEST ? 0 : min, back == Direction.DOWN ? 0 : min, back == Direction.NORTH ? 0 : min,
-                    back == Direction.EAST ? 16 : max, back == Direction.UP ? 16 : max, back == Direction.SOUTH ? 16 : max));
+            double min = 1, max = 15, depth = 16 * DEPTH;
+            double[] lo = { min, min, min }, hi = { max, max, max };
+            int a = d.getAxis().ordinal();
+            boolean up = d.getAxisDirection() == Direction.AxisDirection.POSITIVE;
+            lo[a] = up ? 0 : 16 - depth;
+            hi[a] = up ? depth : 16;
+            SHAPES.put(d, Block.box(lo[0], lo[1], lo[2], hi[0], hi[1], hi[2]));
         }
     }
 
@@ -68,14 +72,14 @@ public class PipeAnchorBlock extends Block implements EntityBlock {
 
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (player.isCreative() && level.getBlockEntity(pos) instanceof PipeAnchorBlockEntity be) be.suppressDrops = true;
+        if (player.isCreative() && level.getBlockEntity(pos) instanceof PipeAnchorBlockEntity be) be.end().suppressDrops = true;
         return super.playerWillDestroy(level, pos, state, player);
     }
 
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof PipeAnchorBlockEntity be) {
-            be.disconnectAll();
+            be.end().disconnectAll();
         }
         super.onRemove(state, level, pos, newState, moved);
     }
@@ -112,8 +116,6 @@ public class PipeAnchorBlock extends Block implements EntityBlock {
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip,
                                 TooltipFlag flag) {
-        tooltip.add(Component.translatable("wfcore.pipeline.tooltip.range", PipeLinking.MAX_LENGTH)
-                .withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.translatable("wfcore.pipeline.tooltip.use").withStyle(ChatFormatting.GRAY));
     }
 }

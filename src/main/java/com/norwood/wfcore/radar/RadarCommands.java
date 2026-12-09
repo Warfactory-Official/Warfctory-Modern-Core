@@ -94,7 +94,7 @@ public class RadarCommands {
     /**
      * Reports the registry id — and current radar status — of the block the caller is looking at. For GregTech
      * machines the block registry id is exactly the whitelist key, so the printed id is the string to paste into
-     * {@code wfcore-radar.toml} or a {@code WFRadar.whitelist(...)} / {@code removeFromWhitelist(...)} call.
+     * {@code wfcore/radar.toml} or a {@code WFRadar.whitelist(...)} / {@code removeFromWhitelist(...)} call.
      */
     private int runId(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack src = ctx.getSource();

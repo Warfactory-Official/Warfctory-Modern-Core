@@ -13,6 +13,9 @@ import com.norwood.wfcore.common.camera.ThirdPersonPolicyMessage;
 import com.norwood.wfcore.common.darkness.DarknessEnforceMessage;
 import com.norwood.wfcore.common.research.ResearchSyncMessage;
 import com.norwood.wfcore.common.shader.ShaderEnforceMessage;
+import com.norwood.wfcore.pipeline.GtPipeEnd;
+import com.norwood.wfcore.pipeline.PendingRun;
+import com.norwood.wfcore.powerline.PendingWire;
 
 /**
  * WFCore's network layer.
@@ -31,7 +34,7 @@ import com.norwood.wfcore.common.shader.ShaderEnforceMessage;
 public final class WFNet {
 
     /** Bump when any payload's wire shape changes. */
-    private static final String PROTOCOL = "2";
+    private static final String PROTOCOL = "4";
 
     private WFNet() {}
 
@@ -47,6 +50,9 @@ public final class WFNet {
                 ResearchSyncMessage::handle);
         registrar.playToClient(ThirdPersonPolicyMessage.TYPE, ThirdPersonPolicyMessage.STREAM_CODEC,
                 ThirdPersonPolicyMessage::handle);
+        registrar.playToClient(GtPipeEnd.Sync.TYPE, GtPipeEnd.Sync.STREAM_CODEC, GtPipeEnd.Sync::handle);
+        registrar.playToClient(PendingRun.TYPE, PendingRun.STREAM_CODEC, PendingRun::handle);
+        registrar.playToClient(PendingWire.TYPE, PendingWire.STREAM_CODEC, PendingWire::handle);
     }
 
     public static void sendToPlayer(ServerPlayer player, CustomPacketPayload message) {

@@ -696,14 +696,14 @@ public final class WFCoreConfig {
         return chatFilterExemptOps;
     }
 
-    /** The static blacklist from {@code wfcore.toml} (merged with runtime words by the moderator). */
+    /** The static blacklist from {@code wfcore/wfcore.toml} (merged with runtime words by the moderator). */
     public static List<String> getChatBlacklist() {
         return chatBlacklist;
     }
 
     /**
      * When true, maintenance mode is active: only operators may be connected and everyone else is kicked on
-     * join. Toggled live via {@code /wfcore maintenance} and persisted to {@code wfcore.toml}.
+     * join. Toggled live via {@code /wfcore maintenance} and persisted to {@code wfcore/wfcore.toml}.
      */
     public static boolean isMaintenanceEnabled() {
         return maintenanceEnabled;
@@ -716,7 +716,7 @@ public final class WFCoreConfig {
 
     /**
      * Toggle maintenance mode at runtime. Updates the cached value immediately and, when the config is
-     * loaded, writes the new state to {@code wfcore.toml} so it survives a restart. Persistence failures
+     * loaded, writes the new state to {@code wfcore/wfcore.toml} so it survives a restart. Persistence failures
      * are logged but never block the in-memory change.
      */
     public static void setMaintenanceEnabled(boolean enabled) {
@@ -725,7 +725,7 @@ public final class WFCoreConfig {
             MAINTENANCE_ENABLED.set(enabled);
             SPEC.save();
         } catch (RuntimeException e) {
-            WFCore.LOGGER.warn("[wfcore-maintenance] could not persist maintenance state to wfcore.toml: {}",
+            WFCore.LOGGER.warn("[wfcore-maintenance] could not persist maintenance state to wfcore/wfcore.toml: {}",
                     e.toString());
         }
     }

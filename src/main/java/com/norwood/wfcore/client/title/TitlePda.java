@@ -7,6 +7,7 @@ import com.wf.gemrender.asset.GemRenderModels;
 import com.wf.gemrender.asset.ModelCache;
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
+import com.wf.gemrender.direct.DrawLook;
 import com.wf.gemrender.direct.TextureSlots;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.NodeTable;
@@ -161,7 +162,7 @@ final class TitlePda {
         try {
             RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
             DirectRenderer.submit(model, null, 0, LOCAL, LIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF,
-                    DirectPass.HAND, VariantUv.NONE, SLOTS);
+                    DirectPass.HAND, VariantUv.NONE, SLOTS, DrawLook.BODY);
             for (int side = 0; side < 2; side++) {
                 LOCAL.transformPosition(GRIPS[side], WRIST);
                 ArmViewPose.shoulder(side == 1, SHOULDER);
@@ -170,7 +171,7 @@ final class TitlePda {
                 arms.pose(side, UPPER, LOWER);
             }
             arms.submit(IDENTITY, LIGHT, 0xFFFFFFFF, mc.getSkinManager().getInsecureSkin(mc.getGameProfile()));
-            DirectRenderer.flush(DirectPass.HAND);
+            DirectRenderer.flushHand();
         } finally {
             RenderSystem.getModelViewStack().popMatrix();
             RenderSystem.applyModelViewMatrix();

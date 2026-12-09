@@ -46,6 +46,14 @@ public interface IACEnergyContainer {
         return false;
     }
 
+    /** Breaker of the line behind {@code side} is open. */
+    default boolean tripped(Direction side) {
+        return false;
+    }
+
+    /** Close the breaker of the line behind {@code side}. */
+    default void resetTrip(Direction side) {}
+
     default boolean inputsAC(Direction side) {
         return false;
     }

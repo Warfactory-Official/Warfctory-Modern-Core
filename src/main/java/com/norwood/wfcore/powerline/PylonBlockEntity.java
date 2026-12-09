@@ -19,6 +19,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -29,23 +31,37 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import com.norwood.wfcore.api.capability.IACEnergyContainer;
 import com.norwood.wfcore.powerline.client.PowerLinesClient;
+import com.norwood.wfcore.span.SpanEnds;
 import com.wf.wflib.core.api.HitRouter;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 public class PylonBlockEntity extends BlockEntity {
 
     private static final int RECONCILE_PERIOD = 100;
     private static final double ZAP_REACH = 0.1;
+    /** Strike chance per tick in a thunderstorm: {@code LIGHTNING_RATE * (height/6)^2}. */
+    static final float LIGHTNING_RATE = 2e-4f;
+    static final int LIGHTNING_HEAT = 700;
+    static final int ARRESTER_STRIKES = 3;
+    /** AC span at or above this K opens the breaker each tick. */
+    static final int AC_TRIP_TEMP = 600;
+    static final float ARC_DAMAGE = 4f;
+    static final float FLASHOVER_DAMAGE = 12f;
 
     private volatile List<Span> spans = List.of();
     private volatile Port[] ports;
     private volatile Inlet[] inlets;
+    private volatile AcInlet[] acInlets;
     private int heatBucket;
+    private int arrester;
+    private boolean unloading;
     boolean suppressDrops;
 
     public record Port(BlockPos cell, Direction face, int nodes) {}
@@ -60,6 +76,13 @@ public class PylonBlockEntity extends BlockEntity {
 
     private PowerlineBlock block() {
         return (PowerlineBlock) getBlockState().getBlock();
+    }
+
+    /** {@code node == kind().nodes()} is the shield wire attachment. */
+    public Vec3 mount(int node) {
+        BlockState state = getBlockState();
+        return node == kind().nodes() ? kind().shieldMount(worldPosition, block().yaw(state), block().facing(state))
+                : mounts()[node];
     }
 
     public Vec3[] mounts() {
@@ -78,14 +101,43 @@ public class PylonBlockEntity extends BlockEntity {
     }
 
     @Nullable
-    public CableBlock nodeWire(int node) {
+    public Wire nodeWire(int node) {
         for (Span s : spans) if (s.node == node) return s.wire;
         return null;
     }
 
-    /** Node whose mount lies nearest the ray {@code eye + t*look}, t > 0. */
+    /** {@code wire} on {@code node} would bridge AC and DC through a port. */
+    boolean portMix(int node, Wire wire) {
+        for (Port p : ports()) {
+            if ((p.nodes >> node & 1) == 0) continue;
+            for (int n = 0; p.nodes >> n != 0; n++) {
+                Wire other = n == node || (p.nodes >> n & 1) == 0 ? null : nodeWire(n);
+                if (other != null && other.ac() != wire.ac()) return true;
+            }
+        }
+        return false;
+    }
+
+    /** Open the breaker of every AC grid this pylon is on. */
+    void tripLine() {
+        int nodes = 0;
+        for (Span s : spans) if (s.ac()) nodes |= 1 << s.node;
+        if (nodes != 0 && level instanceof ServerLevel server) PowerLineNet.of(server).trip(worldPosition, nodes);
+    }
+
+    private boolean portAc(Port port) {
+        for (Span s : spans) if ((port.nodes >> s.node & 1) != 0) return s.ac();
+        return false;
+    }
+
     int aimedNode(Vec3 eye, Vec3 look) {
-        Vec3[] m = mounts();
+        return aimedNode(eye, look, false);
+    }
+
+    /** Node whose mount lies nearest the ray {@code eye + t*look}, t > 0. */
+    public int aimedNode(Vec3 eye, Vec3 look, boolean shield) {
+        Vec3[] m = new Vec3[kind().nodes() + (shield ? 1 : 0)];
+        for (int i = 0; i < m.length; i++) m[i] = mount(i);
         int best = 0;
         double bestD = Double.MAX_VALUE;
         for (int i = 0; i < m.length; i++) {
@@ -131,15 +183,37 @@ public class PylonBlockEntity extends BlockEntity {
     }
 
     @Nullable
+    IACEnergyContainer acInlet(BlockPos cell, @Nullable Direction face) {
+        Port[] p = ports();
+        AcInlet[] in = acInlets;
+        if (in == null) {
+            in = new AcInlet[p.length];
+            for (int i = 0; i < p.length; i++) in[i] = new AcInlet(p[i]);
+            acInlets = in;
+        }
+        for (int i = 0; i < p.length; i++) {
+            if (p[i].face == face && p[i].cell.equals(cell)) return in[i];
+        }
+        return null;
+    }
+
+    /** {@code op} on the loaded pylon at {@code pos}, on the thread ticking it. */
+    static void atEnd(Level level, BlockPos pos, Consumer<PylonBlockEntity> op) {
+        SpanEnds.atOwner(level, pos, () -> {
+            PylonBlockEntity p = loaded(level, pos);
+            if (p != null) op.accept(p);
+        });
+    }
+
     static PylonBlockEntity loaded(Level level, BlockPos pos) {
-        if (!level.isLoaded(pos)) return null;
+        if (!SpanEnds.full(level, pos)) return null;
         return level.getBlockEntity(pos) instanceof PylonBlockEntity p ? p : null;
     }
 
     void addSpan(Span span) {
         List<Span> next = new ArrayList<>(spans);
         next.add(span);
-        spans = List.copyOf(next);
+        setSpans(next);
         changed();
     }
 
@@ -153,7 +227,7 @@ public class PylonBlockEntity extends BlockEntity {
         }
         if (removed == null) return null;
         if (removed.state != null) removed.state.removed = true;
-        spans = List.copyOf(next);
+        setSpans(next);
         changed();
         return removed;
     }
@@ -161,7 +235,7 @@ public class PylonBlockEntity extends BlockEntity {
     private void replaceSpan(Span old, Span now) {
         List<Span> next = new ArrayList<>(spans);
         next.set(next.indexOf(old), now);
-        spans = List.copyOf(next);
+        setSpans(next);
         changed();
     }
 
@@ -182,12 +256,12 @@ public class PylonBlockEntity extends BlockEntity {
                 continue;
             }
             n++;
-            PylonBlockEntity far = loaded(level, s.other);
-            if (far != null) far.removeSpan(s.otherNode, worldPosition, s.node);
+            BlockPos self = worldPosition;
+            atEnd(level, s.other, far -> far.removeSpan(s.otherNode, self, s.node));
             if (s.state != null) s.state.removed = true;
             if (!suppressDrops) dropWire(s);
         }
-        spans = List.copyOf(keep);
+        setSpans(keep);
         changed();
         return n;
     }
@@ -195,7 +269,7 @@ public class PylonBlockEntity extends BlockEntity {
     private void dropWire(Span s) {
         int count = s.length;
         while (count > 0) {
-            ItemStack stack = new ItemStack(s.wire.asItem());
+            ItemStack stack = new ItemStack(s.wire.item());
             int n = Math.min(count, stack.getMaxStackSize());
             stack.setCount(n);
             count -= n;
@@ -206,7 +280,6 @@ public class PylonBlockEntity extends BlockEntity {
 
     private void changed() {
         sync();
-        if (level instanceof ServerLevel server) PowerLineNet.invalidate(server);
     }
 
     private void sync() {
@@ -224,8 +297,13 @@ public class PylonBlockEntity extends BlockEntity {
             if (st == null) continue;
             if (st.hot()) be.updateHeat(span, st);
             if (!st.removed && !span.insulated() && span.lossPerBlock > 0) be.zap(span, st);
+            if (span.ac()) {
+                if (st.acLive(level) > 0) be.arc(span, ARC_DAMAGE + 2f * ((ACConductor) span.wire).tier());
+                if (st.temperature >= AC_TRIP_TEMP) be.tripLine();
+            }
             bucket = Math.max(bucket, st.temperature / 100);
         }
+        if (level.isThundering() && !be.spans.isEmpty() && level.random.nextFloat() < be.strikeChance()) be.strike();
         if (bucket != be.heatBucket) {
             be.heatBucket = bucket;
             be.sync();
@@ -234,7 +312,7 @@ public class PylonBlockEntity extends BlockEntity {
 
     private void reconcile() {
         for (Span s : spans) {
-            if (!level.isLoaded(s.other)) continue;
+            if (!SpanEnds.full(level, s.other)) continue;
             PylonBlockEntity far = loaded(level, s.other);
             if (far == null || far.span(s.otherNode, worldPosition, s.node) == null) {
                 removeSpan(s.node, s.other, s.otherNode);
@@ -262,8 +340,8 @@ public class PylonBlockEntity extends BlockEntity {
 
     private void burn(Span span) {
         removeSpan(span.node, span.other, span.otherNode);
-        PylonBlockEntity far = loaded(level, span.other);
-        if (far != null) far.removeSpan(span.otherNode, worldPosition, span.node);
+        BlockPos self = worldPosition;
+        atEnd(level, span.other, far -> far.removeSpan(span.otherNode, self, span.node));
         if (level instanceof ServerLevel server) {
             for (int i = 1; i < 8; i++) {
                 Vec3 p = span.point(worldPosition, i / 8f);
@@ -275,14 +353,15 @@ public class PylonBlockEntity extends BlockEntity {
     }
 
     private void uninsulate(Span span) {
-        CableBlock bare = GTMaterialBlocks.CABLE_BLOCKS
-                .get(span.wire.pipeType.getUninsulated().getTagPrefix().value(), span.wire.material).get();
+        CableBlock cable = ((Wire.Dc) span.wire).cable();
+        Wire bare = new Wire.Dc(GTMaterialBlocks.CABLE_BLOCKS
+                .get(cable.pipeType.getUninsulated().getTagPrefix().value(), cable.material).get());
         replaceSpan(span, span.withWire(bare));
-        PylonBlockEntity far = loaded(level, span.other);
-        if (far != null) {
-            Span back = far.span(span.otherNode, worldPosition, span.node);
+        BlockPos self = worldPosition;
+        atEnd(level, span.other, far -> {
+            Span back = far.span(span.otherNode, self, span.node);
             if (back != null) far.replaceSpan(back, back.withWire(bare));
-        }
+        });
     }
 
     /** GT {@code CableBlock#entityInside}, hit-tested against the span curve. */
@@ -292,11 +371,16 @@ public class PylonBlockEntity extends BlockEntity {
         double amperage = st.averageAmperage.getAverage(level);
         if (amperage <= 0) return;
         float damage = (float) ((GTUtil.getTierByVoltage(voltage) + 1) * amperage * 4);
+        arcEntities(span, ZAP_REACH, damage);
+    }
+
+    /** Arc damage to entities within {@code reach} of the curve. */
+    private void arcEntities(Span span, double reach, float damage) {
         int segments = Math.max(4, span.length);
         Vec3 a = span.point(worldPosition, 0), b = span.point(worldPosition, 1);
-        AABB box = new AABB(a, b).expandTowards(0, -span.sag(), 0).inflate(ZAP_REACH + 0.5);
+        AABB box = new AABB(a, b).expandTowards(0, -span.sag, 0).inflate(reach + 0.5);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box)) {
-            AABB hit = e.getBoundingBox().inflate(ZAP_REACH);
+            AABB hit = e.getBoundingBox().inflate(reach);
             Vec3 prev = a;
             for (int i = 1; i <= segments; i++) {
                 Vec3 next = span.point(worldPosition, (float) i / segments);
@@ -310,22 +394,113 @@ public class PylonBlockEntity extends BlockEntity {
         }
     }
 
-    @Override
-    public void onLoad() {
-        super.onLoad();
-        if (level instanceof ServerLevel server) PowerLineNet.invalidate(server);
+    /** Live AC line: entities inside clearance take arc damage. */
+    private void arc(Span span, float damage) {
+        arcEntities(span, span.wire.clearance(), damage);
+    }
+
+    /** A block entered the clearance of {@code span}: line trips, arc to everything inside clearance. */
+    void flashover(Span span) {
+        tripLine();
+        arcEntities(span, span.wire.clearance(), FLASHOVER_DAMAGE);
+        if (level instanceof ServerLevel server) {
+            Vec3 mid = span.point(worldPosition, 0.5f);
+            server.sendParticles(ParticleTypes.ELECTRIC_SPARK, mid.x, mid.y, mid.z, 12, 0.3, 0.3, 0.3, 0.1);
+            server.playSound(null, mid.x, mid.y, mid.z, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.BLOCKS, 0.6f, 2f);
+        }
+    }
+
+    /** Both ends cut, no wire returned. */
+    static void sever(Level level, BlockPos holder, Span span) {
+        atEnd(level, holder, p -> p.removeSpan(span.node, span.other, span.otherNode));
+        atEnd(level, span.other, far -> far.removeSpan(span.otherNode, holder, span.node));
+    }
+
+    void heatSpan(int node, BlockPos other, int otherNode, int amount) {
+        Span s = span(node, other, otherNode);
+        if (s != null && s.state != null) s.state.applyHeat(amount);
+    }
+
+    int arrester() {
+        return arrester;
+    }
+
+    void fitArrester() {
+        arrester = ARRESTER_STRIKES;
+        sync();
+    }
+
+    boolean shielded() {
+        for (Span s : spans) if (s.wire instanceof ShieldWire) return true;
+        return false;
+    }
+
+    float strikeChance() {
+        float h = (float) kind().height() / 6f;
+        return LIGHTNING_RATE * h * h;
+    }
+
+    /** Arrester charge, else shield wire, else the AC lines here trip and heat. */
+    void strike() {
+        if (level instanceof ServerLevel server) {
+            LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(server);
+            if (bolt != null) {
+                Vec3 top = mount(kind().nodes());
+                bolt.moveTo(top);
+                bolt.setVisualOnly(true);
+                server.addFreshEntity(bolt);
+            }
+        }
+        if (arrester > 0) {
+            arrester--;
+            sync();
+            return;
+        }
+        if (shielded()) return;
+        tripLine();
+        BlockPos self = worldPosition;
+        for (Span s : spans) {
+            if (!s.ac()) continue;
+            if (s.state != null) s.state.applyHeat(LIGHTNING_HEAT);
+            else atEnd(level, s.other, far -> far.heatSpan(s.otherNode, self, s.node, LIGHTNING_HEAT));
+        }
+    }
+
+    /** Index follows {@link #spans} on both sides; re-adding is idempotent. */
+    private void setSpans(List<Span> next) {
+        List<Span> before = spans;
+        spans = List.copyOf(next);
+        if (level == null || isRemoved()) return;
+        WireSpanIndex index = WireSpanIndex.of(level);
+        for (Span s : before) if (!spans.contains(s)) index.remove(worldPosition, s);
+        for (Span s : spans) if (Span.owner(worldPosition, s.other)) index.add(worldPosition, s);
+        if (level instanceof ServerLevel server) PowerLineGraph.of(server).put(worldPosition, ports(), spans);
+    }
+
+    private void unindex() {
+        if (level == null) return;
+        for (Span s : spans) WireSpanIndex.of(level).remove(worldPosition, s);
     }
 
     @Override
+    public void onLoad() {
+        super.onLoad();
+        setSpans(spans);
+    }
+
+    /** NeoForge chunk unload: {@link #onChunkUnloaded} then this; graph entry kept. */
+    @Override
     public void setRemoved() {
         super.setRemoved();
-        if (level instanceof ServerLevel server) PowerLineNet.invalidate(server);
+        unindex();
+        if (!unloading && level instanceof ServerLevel server) PowerLineGraph.of(server).remove(worldPosition);
     }
 
     @Override
     public void onChunkUnloaded() {
         super.onChunkUnloaded();
-        if (level instanceof ServerLevel server) PowerLineNet.invalidate(server);
+        unloading = true;
+        unindex();
     }
 
     @Override
@@ -334,6 +509,7 @@ public class PylonBlockEntity extends BlockEntity {
         ListTag list = new ListTag();
         for (Span s : spans) list.add(s.save());
         tag.put("spans", list);
+        tag.putInt("arrester", arrester);
     }
 
     @Override
@@ -347,7 +523,8 @@ public class PylonBlockEntity extends BlockEntity {
                     span(t.getInt("node"), BlockPos.of(t.getLong("other")), t.getInt("otherNode")));
             if (s != null) loaded.add(s);
         }
-        spans = List.copyOf(loaded);
+        arrester = tag.getInt("arrester");
+        setSpans(loaded);
     }
 
     @Override
@@ -386,6 +563,54 @@ public class PylonBlockEntity extends BlockEntity {
         return a;
     }
 
+    private final class AcInlet implements IACEnergyContainer {
+
+        private final Port port;
+
+        private AcInlet(Port port) {
+            this.port = port;
+        }
+
+        @Override
+        public long acceptEnergy(Direction side, long amount, boolean simulate) {
+            if (!(level instanceof ServerLevel server) || !portAc(port)) return 0;
+            return PowerLineNet.of(server).transferAc(worldPosition, port, amount, simulate);
+        }
+
+        @Override
+        public boolean tripped(Direction side) {
+            return level instanceof ServerLevel server && portAc(port) && PowerLineNet.of(server).tripped(worldPosition, port);
+        }
+
+        @Override
+        public void resetTrip(Direction side) {
+            if (level instanceof ServerLevel server && portAc(port)) PowerLineNet.of(server).reset(worldPosition, port);
+        }
+
+        @Override
+        public long getThroughput() {
+            long t = 0;
+            for (Span s : spans) if ((port.nodes >> s.node & 1) != 0) t = Math.max(t, s.throughput);
+            return t;
+        }
+
+        @Override
+        public boolean hasDestination(Direction side) {
+            return level instanceof ServerLevel server && portAc(port)
+                    && PowerLineNet.of(server).hasAcDestination(worldPosition, port);
+        }
+
+        @Override
+        public boolean inputsAC(Direction side) {
+            return portAc(port);
+        }
+
+        @Override
+        public boolean outputsAC(Direction side) {
+            return portAc(port);
+        }
+    }
+
     private final class Inlet implements IEnergyContainer {
 
         private final Port port;
@@ -402,12 +627,12 @@ public class PylonBlockEntity extends BlockEntity {
 
         @Override
         public boolean inputsEnergy(Direction side) {
-            return true;
+            return !portAc(port);
         }
 
         @Override
         public boolean outputsEnergy(Direction side) {
-            return true;
+            return !portAc(port);
         }
 
         @Override

@@ -122,6 +122,11 @@ public class WFRecipeTypes {
         addDrillingRecipe(provider, "drill_iron_deposit", "iron_deposit", Items.RAW_IRON);
         addDrillingRecipe(provider, "drill_copper_deposit", "copper_deposit", Items.RAW_COPPER);
         addDrillingRecipe(provider, "drill_gold_deposit", "gold_deposit", Items.RAW_GOLD);
+        for (String[] d : com.norwood.wfcore.common.deposit.WFDeposits.ECONOMY) {
+            addDrillingRecipe(provider, "drill_" + d[0] + "_deposit", d[0] + "_deposit",
+                    ChemicalHelper.get(TagPrefix.rawOre, com.norwood.wfcore.common.deposit.WFDeposits.material(d[1]))
+                            .getItem());
+        }
 
         DRILLING.recipeBuilder(WFCore.id("drill_iron_deposit_boosted"))
                 .inputFluids(GTMaterials.DrillingFluid, 100)

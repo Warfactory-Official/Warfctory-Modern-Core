@@ -16,6 +16,7 @@ final class SpanState {
     final PerTickLongCounter maxVoltage = new PerTickLongCounter();
     final AveragingPerTickCounter averageVoltage = new AveragingPerTickCounter();
     final AveragingPerTickCounter averageAmperage = new AveragingPerTickCounter();
+    private final PerTickLongCounter acFlow = new PerTickLongCounter();
     int temperature = DEFAULT_TEMP;
     int heatQueue;
     volatile boolean removed;
@@ -30,6 +31,19 @@ final class SpanState {
         averageAmperage.increment(level, amps);
         int dif = GTMath.saturatedCast(averageAmperage.getLast(level) - maxAmperage);
         if (dif > 0) applyHeat(dif * 40);
+    }
+
+    synchronized long acHeadroom(Level level, long throughput) {
+        return Math.max(0, throughput - acFlow.get(level));
+    }
+
+    synchronized void acUse(Level level, long amount) {
+        acFlow.increment(level, amount);
+    }
+
+    /** EU moved this tick or last. */
+    synchronized long acLive(Level level) {
+        return Math.max(acFlow.get(level), acFlow.getLast(level));
     }
 
     boolean hot() {

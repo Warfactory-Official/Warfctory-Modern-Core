@@ -2,10 +2,12 @@ package com.norwood.wfcore.common.worldgen.resource;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.DensityFunctions;
@@ -127,6 +129,7 @@ public final class AllocationIndex {
     // diagnostics (dump / at): every file's zones by name, rules in file order as {density, richness}
     private Map<String, Field> zoneFields = Map.of();
     private List<Field[]> ruleFields = List.of();
+    private List<ResourceAllocation.Rule> ruleSpecs = List.of();
 
     private AllocationIndex(long seed, EnumMap<ResourceSystem, Map<String, Target>> weights,
             EnumMap<ResourceSystem, Target> wildcard, EnumMap<ResourceSystem, List<AssignRule>> assign,
@@ -303,6 +306,10 @@ public final class AllocationIndex {
         return new double[] { f[0].at(x, z), f[1].at(x, z) };
     }
 
+    public ResourceAllocation.Rule ruleSpec(int i) {
+        return ruleSpecs.get(i);
+    }
+
     public boolean isEmpty() {
         return sources == 0;
     }
@@ -313,7 +320,19 @@ public final class AllocationIndex {
         if (registry == null) {
             return EMPTY;
         }
-        long seed = level.getSeed();
+        List<Map.Entry<String, ResourceAllocation>> files = new ArrayList<>();
+        registry.entrySet().forEach(e -> files.add(Map.entry(e.getKey().location().toString(), e.getValue())));
+        return build(level.getSeed(), level.getChunkSource().randomState(), level.registryAccess(), level.dimension(),
+                files, WarforgeIntegration.isLoaded() ? WarforgeVeinAllocation::knows : null, true);
+    }
+
+    /**
+     * Level-free: Create World previews allocation before the level exists. {@code veinKnown} null => vein targets
+     * unchecked. {@code !strict} (editor preview, Go page) => unknown targets kept, not thrown.
+     */
+    public static AllocationIndex build(long seed, RandomState randomState, RegistryAccess access,
+            ResourceKey<Level> dimension, List<Map.Entry<String, ResourceAllocation>> files,
+            @Nullable java.util.function.Predicate<String> veinKnown, boolean strict) {
         EnumMap<ResourceSystem, Map<String, Target>> weights = new EnumMap<>(ResourceSystem.class);
         EnumMap<ResourceSystem, Target> wildcard = new EnumMap<>(ResourceSystem.class);
         EnumMap<ResourceSystem, List<AssignRule>> assign = new EnumMap<>(ResourceSystem.class);
@@ -323,26 +342,25 @@ public final class AllocationIndex {
         List<DepositNode> nodes = new ArrayList<>();
         List<DepositRegion> regions = new ArrayList<>();
         List<AnomalyCaveQuota.Slot> caveSlots = new ArrayList<>();
-        Compiler compiler = new Compiler(seed, level.getChunkSource().randomState(),
-                level.registryAccess().registryOrThrow(Registries.DENSITY_FUNCTION));
+        Compiler compiler = new Compiler(seed, randomState, access.registryOrThrow(Registries.DENSITY_FUNCTION));
         int sources = 0;
         Map<String, Field> allZones = new HashMap<>();
         List<Field[]> allRules = new ArrayList<>();
+        List<ResourceAllocation.Rule> allSpecs = new ArrayList<>();
 
-        for (var entry : registry.entrySet()) {
-            if (entry.getValue().dimension() == level.dimension()) {
+        for (var entry : files) {
+            if (entry.getValue().dimension() == dimension) {
                 entry.getValue().grids().forEach((id, size) -> grids.put(ResourceSystem.byId(id).orElseThrow(
-                        () -> new IllegalStateException(entry.getKey().location() + ": grids names unknown system " +
-                                id)), size));
+                        () -> new IllegalStateException(entry.getKey() + ": grids names unknown system " + id)), size));
             }
         }
-        for (var entry : registry.entrySet()) {
+        for (var entry : files) {
             ResourceAllocation allocation = entry.getValue();
-            if (allocation.dimension() != level.dimension()) {
+            if (allocation.dimension() != dimension) {
                 continue;
             }
             sources++;
-            String source = entry.getKey().location().toString();
+            String source = entry.getKey();
             Map<String, Field> compiled = new HashMap<>();
             for (String name : allocation.zones().keySet()) {
                 compiler.zone(source, name, allocation.zones(), compiled, new HashSet<>(), false);
@@ -352,13 +370,14 @@ public final class AllocationIndex {
                 Field density = chain(source, rule, rule.base(), compiled, false);
                 Field richness = chain(source, rule, rule.richness(), compiled, true);
                 allRules.add(new Field[] { density, richness });
+                allSpecs.add(rule);
                 if (rule.assign()) {
                     for (String target : rule.targets()) {
                         if (target.isEmpty() && rule.system().exclusive()) {
                             continue;
                         }
-                        checkTarget(level, source, rule.system(), target);
-                        if (rule.system() == ResourceSystem.PLACED_FEATURE) {
+                        if (checkTarget(access, veinKnown, strict, source, rule.system(), target)
+                                && rule.system() == ResourceSystem.PLACED_FEATURE) {
                             decidedFeatures.add(target);
                         }
                     }
@@ -372,7 +391,7 @@ public final class AllocationIndex {
                     if (target.equals("*")) {
                         t = wildcard.computeIfAbsent(rule.system(), s -> new Target());
                     } else {
-                        checkTarget(level, source, rule.system(), target);
+                        checkTarget(access, veinKnown, strict, source, rule.system(), target);
                         t = weights.computeIfAbsent(rule.system(), s -> new HashMap<>())
                                 .computeIfAbsent(target, k -> new Target());
                     }
@@ -383,8 +402,8 @@ public final class AllocationIndex {
             allZones.putAll(compiled);
             for (var spec : allocation.paint()) {
                 if (!spec.target().isEmpty()) {
-                    checkTarget(level, source, spec.system(), spec.target());
-                    if (spec.system() == ResourceSystem.PLACED_FEATURE) {
+                    if (checkTarget(access, veinKnown, strict, source, spec.system(), spec.target())
+                            && spec.system() == ResourceSystem.PLACED_FEATURE) {
                         decidedFeatures.add(spec.target());
                     }
                 }
@@ -403,17 +422,17 @@ public final class AllocationIndex {
                     }
                 }
             }
-            String dimension = level.dimension().location().toString();
+            String dimensionId = dimension.location().toString();
             for (var spec : allocation.depositNodes()) {
-                checkTarget(level, source, ResourceSystem.DEPOSIT, spec.type().toString());
-                DepositNode.Builder node = DepositNode.builder(spec.type(), spec.x(), spec.z()).dimension(dimension);
+                checkTarget(access, veinKnown, strict, source, ResourceSystem.DEPOSIT, spec.type().toString());
+                DepositNode.Builder node = DepositNode.builder(spec.type(), spec.x(), spec.z()).dimension(dimensionId);
                 spec.size().ifPresent(node::size);
                 spec.yield().ifPresent(node::yield);
                 nodes.add(node.build());
             }
             for (var spec : allocation.depositRegions()) {
-                checkTarget(level, source, ResourceSystem.DEPOSIT, spec.type().toString());
-                DepositRegion.Builder region = DepositRegion.builder(spec.type()).dimension(dimension)
+                checkTarget(access, veinKnown, strict, source, ResourceSystem.DEPOSIT, spec.type().toString());
+                DepositRegion.Builder region = DepositRegion.builder(spec.type()).dimension(dimensionId)
                         .from(spec.minX(), spec.minZ()).to(spec.maxX(), spec.maxZ()).count(spec.count());
                 if (spec.minSize().isPresent() || spec.maxSize().isPresent()) {
                     region.size(spec.minSize().orElse(spec.maxSize().orElseThrow()),
@@ -436,11 +455,15 @@ public final class AllocationIndex {
         checkGrids(grids, assign.keySet(), paint.keySet());
 
         // wildcard fields fold into every named target; unnamed targets read the wildcard directly
-        wildcard.forEach((system, any) -> weights.getOrDefault(system, Map.of())
-                .replaceAll((target, t) -> t.with(any)));
+        wildcard.forEach((system, any) -> {
+            Map<String, Target> named = weights.get(system);
+            if (named != null) {
+                named.replaceAll((target, t) -> t.with(any));
+            }
+        });
         IdentityHashMap<PlacedFeature, Target> features = new IdentityHashMap<>();
         IdentityHashMap<PlacedFeature, String> featureIds = new IdentityHashMap<>();
-        Registry<PlacedFeature> placed = level.registryAccess().registryOrThrow(Registries.PLACED_FEATURE);
+        Registry<PlacedFeature> placed = access.registryOrThrow(Registries.PLACED_FEATURE);
         weights.getOrDefault(ResourceSystem.PLACED_FEATURE, Map.of()).forEach((target, t) ->
                 features.put(placed.get(ResourceLocation.parse(target)), t));
         Target anyFeature = wildcard.get(ResourceSystem.PLACED_FEATURE);
@@ -452,6 +475,7 @@ public final class AllocationIndex {
                 featureIds, List.copyOf(nodes), List.copyOf(regions), List.copyOf(caveSlots), sources);
         index.zoneFields = allZones;
         index.ruleFields = allRules;
+        index.ruleSpecs = allSpecs;
         return index;
     }
 
@@ -739,25 +763,27 @@ public final class AllocationIndex {
         }
     }
 
-    private static void checkTarget(ServerLevel level, String source, ResourceSystem system, String target) {
+    private static boolean checkTarget(RegistryAccess access, @Nullable java.util.function.Predicate<String> veinKnown,
+            boolean strict, String source, ResourceSystem system, String target) {
         ResourceLocation id = ResourceLocation.tryParse(target);
         boolean known = switch (system) {
             case DEPOSIT -> id != null && WFDeposits.get(id) != null;
-            case ORE_VEIN -> id != null && level.registryAccess().registryOrThrow(GTRegistries.Keys.ORE_VEIN)
+            case ORE_VEIN -> id != null && access.registryOrThrow(GTRegistries.Keys.ORE_VEIN)
                     .containsKey(id);
-            case BEDROCK_FLUID -> id != null && level.registryAccess()
+            case BEDROCK_FLUID -> id != null && access
                     .registryOrThrow(GTRegistries.Keys.BEDROCK_FLUID).containsKey(id);
-            case BEDROCK_ORE -> id != null && level.registryAccess().registryOrThrow(GTRegistries.Keys.BEDROCK_ORE)
+            case BEDROCK_ORE -> id != null && access.registryOrThrow(GTRegistries.Keys.BEDROCK_ORE)
                     .containsKey(id);
-            case PLACED_FEATURE -> id != null && level.registryAccess().registryOrThrow(Registries.PLACED_FEATURE)
+            case PLACED_FEATURE -> id != null && access.registryOrThrow(Registries.PLACED_FEATURE)
                     .containsKey(id);
             // Optional mod: absent => rule inert.
-            case WARFORGE_VEIN -> !WarforgeIntegration.isLoaded() || WarforgeVeinAllocation.knows(target);
+            case WARFORGE_VEIN -> veinKnown == null || veinKnown.test(target);
             case ANOMALY_SITE -> target.matches("wflib:anomaly_site_tier_[1-4]");
         };
-        if (!known) {
+        if (!known && strict) {
             throw new IllegalStateException(source + ": unknown " + system.id + " target " + target);
         }
+        return known;
     }
 
     /** {@link RandomState}'s private noise wiring, reproduced for functions outside the noise router. */

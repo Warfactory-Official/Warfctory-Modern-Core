@@ -82,6 +82,38 @@ public final class WarforgeVeinAllocation {
     }
 
     /** {@code [{id: translation key, dimensions: {dim: weight 0..1}}]} for the resource catalog. */
+    /**
+     * No server (Create World): the file WarForge will load ({@code VeinConfigHandler}), same shape as {@link #catalog()};
+     * null when absent (WarForge writes its default stub on first start => targets unchecked).
+     */
+    @Nullable
+    public static JsonArray catalogFromConfig() {
+        java.nio.file.Path file = net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get().resolve("warforge").resolve("veins.toml");
+        if (!java.nio.file.Files.isRegularFile(file)) {
+            return null;
+        }
+        com.electronwill.nightconfig.core.CommentedConfig toml;
+        try (var reader = java.nio.file.Files.newBufferedReader(file)) {
+            toml = new com.electronwill.nightconfig.toml.TomlParser().parse(reader);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        List<com.electronwill.nightconfig.core.Config> veins = toml.getOrElse("veins", List.of());
+        JsonArray out = new JsonArray();
+        veins.stream().sorted(Comparator.comparing(v -> v.<String>get("key"))).forEach(v -> {
+            JsonObject o = new JsonObject();
+            o.addProperty("id", v.<String>get("key"));
+            JsonObject dims = new JsonObject();
+            for (com.electronwill.nightconfig.core.Config d : v.<List<com.electronwill.nightconfig.core.Config>>getOrElse(
+                    "dims", List.of())) {
+                dims.addProperty(d.get("id"), ((Number) d.get("weight")).doubleValue());
+            }
+            o.add("dimensions", dims);
+            out.add(o);
+        });
+        return out;
+    }
+
     public static JsonArray catalog() {
         JsonArray out = new JsonArray();
         WarforgeAPI.veins().stream()

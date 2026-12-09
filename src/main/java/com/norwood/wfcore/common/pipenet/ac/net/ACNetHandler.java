@@ -1,6 +1,5 @@
 package com.norwood.wfcore.common.pipenet.ac.net;
 
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 
@@ -9,8 +8,13 @@ import com.norwood.wfcore.common.pipenet.ac.ACPipeBlockEntity;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-/** The per-side AC capability a cable exposes; routes pushed energy to the AC port at the other end. */
+import java.util.ArrayList;
+import java.util.List;
+
+/** Per-side AC capability of a cable: pushes to every reachable AC input, nearest first. */
 public class ACNetHandler implements IACEnergyContainer {
+
+    private static final ThreadLocal<List<ACPipeNet>> TRANSFERRING = ThreadLocal.withInitial(ArrayList::new);
 
     private ACPipeNet net;
     private final ACPipeBlockEntity pipe;
@@ -32,40 +36,54 @@ public class ACNetHandler implements IACEnergyContainer {
         return net;
     }
 
-    @Nullable
-    private ACRoutePath getRoute() {
-        if (net == null || pipe == null || pipe.isRemoved() || facing == null || pipe.isBlocked(facing)) {
-            return null;
-        }
-        return net.getNetData(pipe.getBlockPos(), facing);
+    private boolean live() {
+        return net != null && !pipe.isRemoved() && !(facing != null && pipe.isBlocked(facing));
     }
 
-    private void setPipesActive() {
-        if (net == null) return;
-        for (BlockPos pos : net.getAllNodes().keySet()) {
-            if (world.getBlockEntity(pos) instanceof ACPipeBlockEntity acPipe) {
-                acPipe.setActive(true, 100);
-            }
-        }
+    private void setPipesActive(ACRoutePath route) {
+        for (ACPipeBlockEntity p : route.getPath()) p.setActive(true, 100);
     }
 
     @Override
     public long acceptEnergy(Direction side, long amount, boolean simulate) {
-        ACRoutePath route = getRoute();
-        if (route == null) return 0;
-        IACEnergyContainer handler = route.getHandler(world);
-        if (handler == null) return 0;
-        long limit = Math.min(amount, Math.min(getThroughput(), route.getMinThroughput()));
-        if (limit <= 0) return 0;
-        long accepted = handler.acceptEnergy(route.getTargetFacing().getOpposite(), limit, simulate);
-        if (accepted > 0 && !simulate) setPipesActive();
-        return accepted;
+        if (!live() || amount <= 0) return 0;
+        List<ACPipeNet> active = TRANSFERRING.get();
+        if (active.contains(net)) return 0;
+        active.add(net);
+        try {
+            long moved = 0;
+            for (ACRoutePath route : net.getNetData(pipe.getBlockPos())) {
+                if (pipe.getBlockPos().equals(route.getTargetPipePos()) && side == route.getTargetFacing()) continue;
+                IACEnergyContainer dest = route.getHandler(world);
+                Direction in = route.getTargetFacing().getOpposite();
+                if (dest == null || !dest.inputsAC(in)) continue;
+                long want = Math.min(amount - moved, route.getMinThroughput());
+                for (ACPipeBlockEntity p : route.getPath()) want = Math.min(want, p.acHeadroom(world));
+                if (want <= 0) continue;
+                long took = dest.acceptEnergy(in, want, simulate);
+                if (took <= 0) continue;
+                if (!simulate) {
+                    for (ACPipeBlockEntity p : route.getPath()) p.acUse(world, took);
+                    setPipesActive(route);
+                }
+                moved += took;
+                if (moved >= amount) break;
+            }
+            return moved;
+        } finally {
+            active.remove(active.size() - 1);
+        }
     }
 
     @Override
     public boolean hasDestination(Direction side) {
-        ACRoutePath route = getRoute();
-        return route != null && route.getHandler(world) != null;
+        if (!live()) return false;
+        for (ACRoutePath route : net.getNetData(pipe.getBlockPos())) {
+            if (pipe.getBlockPos().equals(route.getTargetPipePos()) && side == route.getTargetFacing()) continue;
+            IACEnergyContainer dest = route.getHandler(world);
+            if (dest != null && dest.inputsAC(route.getTargetFacing().getOpposite())) return true;
+        }
+        return false;
     }
 
     @Override

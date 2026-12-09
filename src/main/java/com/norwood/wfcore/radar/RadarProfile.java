@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Tunables of one radar flavour, baked from {@code wfcore-radar.toml} by {@link RadarConfig#bake()}; KubeJS ops
+ * Tunables of one radar flavour, baked from {@code wfcore/radar.toml} by {@link RadarConfig#bake()}; KubeJS ops
  * ({@link #script}) re-applied after every bake.
  */
 public final class RadarProfile {

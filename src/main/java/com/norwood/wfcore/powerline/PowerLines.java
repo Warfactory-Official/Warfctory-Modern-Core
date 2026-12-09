@@ -19,6 +19,8 @@ import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 
 import com.norwood.wfcore.WFCore;
+import com.norwood.wfcore.api.capability.IACEnergyContainer;
+import com.norwood.wfcore.common.capability.WFCapabilities;
 import com.gregtechceu.gtceu.api.capability.IEnergyContainer;
 import com.tterrag.registrate.util.entry.BlockEntityEntry;
 import com.tterrag.registrate.util.entry.BlockEntry;
@@ -72,6 +74,7 @@ public final class PowerLines {
         PYLON_BE = WF_MACHINES.blockEntity("pylon", PylonBlockEntity::new)
                 .validBlocks(PYLONS.values().toArray(BlockEntry[]::new))
                 .register();
+        PylonProbe.registerCommon();
     }
 
     public static boolean isPowerline(BlockState state) {
@@ -85,6 +88,13 @@ public final class PowerLines {
         return be == null ? null : be.inlet(pos, side);
     }
 
+    @Nullable
+    static IACEnergyContainer acInlet(Level level, BlockPos pos, BlockState state, @Nullable Direction side) {
+        BlockPos core = state.getBlock() instanceof PylonPartBlock ? PylonPartBlock.core(state, pos) : pos;
+        PylonBlockEntity be = PylonBlockEntity.loaded(level, core);
+        return be == null ? null : be.acInlet(pos, side);
+    }
+
     @SubscribeEvent
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
         Block[] blocks = new Block[PYLONS.size() + 1];
@@ -93,14 +103,25 @@ public final class PowerLines {
         blocks[i] = PART.get();
         event.registerBlock(GTCapability.CAPABILITY_ENERGY_CONTAINER,
                 (level, pos, state, be, side) -> inlet(level, pos, state, side), blocks);
+        event.registerBlock(WFCapabilities.CAPABILITY_AC_ENERGY,
+                (level, pos, state, be, side) -> acInlet(level, pos, state, side), blocks);
     }
 
     @EventBusSubscriber(modid = WFCore.MOD_ID)
     public static final class GameEvents {
 
         @SubscribeEvent
+        public static void onLevelLoad(LevelEvent.Load event) {
+            if (event.getLevel() instanceof ServerLevel level) PowerLineGraph.prime(level);
+        }
+
+        @SubscribeEvent
         public static void onLevelUnload(LevelEvent.Unload event) {
-            if (event.getLevel() instanceof ServerLevel level) PowerLineNet.forget(level);
+            if (event.getLevel() instanceof ServerLevel level) {
+                PowerLineNet.forget(level);
+                PowerLineGraph.forget(level);
+            }
+            if (event.getLevel() instanceof Level level) WireSpanIndex.forget(level);
         }
     }
 }

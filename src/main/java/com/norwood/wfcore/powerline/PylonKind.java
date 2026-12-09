@@ -14,31 +14,30 @@ import java.util.List;
  */
 public enum PylonKind {
 
-    CONNECTOR("connector", "red_connector", 10, Shape.CONNECTOR, column(0), Port.BACK, mounts(0, 0.5, 0)),
-    CONNECTOR_SUPER("connector_super", "red_connector", 100, Shape.CONNECTOR, column(0), Port.BACK, mounts(0, 0.875, 0)),
-    PYLON_WOOD("pylon_wood", "red_pylon", 25, Shape.POST, column(4), Port.SIDES, mounts(0, 5.5, 0)),
-    PYLON_STEEL("pylon_steel", "red_pylon", 25, Shape.POST, column(4), Port.SIDES, mounts(0, 5.5, 0)),
-    MEDIUM_WOOD("pylon_medium_wood", "red_pylon", 45, Shape.POST, column(6), Port.NONE, medium()),
-    MEDIUM_WOOD_TRANSFORMER("pylon_medium_wood_transformer", "red_pylon", 45, Shape.POST, column(6), Port.REAR, medium()),
-    MEDIUM_STEEL("pylon_medium_steel", "red_pylon", 45, Shape.POST, column(6), Port.NONE, medium()),
-    MEDIUM_STEEL_TRANSFORMER("pylon_medium_steel_transformer", "red_pylon", 45, Shape.POST, column(6), Port.REAR, medium()),
-    LARGE("pylon_large", "red_pylon_large", 100, Shape.FULL, box(1, 13, 1), Port.NONE, large()),
-    SUBSTATION("substation", "substation", 20, Shape.FULL, box(1, 4, 2), Port.CORNERS, substation());
+    CONNECTOR("connector", "red_connector", Shape.CONNECTOR, column(0), Port.BACK, mounts(0, 0.5, 0)),
+    CONNECTOR_SUPER("connector_super", "red_connector", Shape.CONNECTOR, column(0), Port.BACK, mounts(0, 0.875, 0)),
+    PYLON_WOOD("pylon_wood", "red_pylon", Shape.POST, column(4), Port.SIDES, mounts(0, 5.5, 0)),
+    PYLON_STEEL("pylon_steel", "red_pylon", Shape.POST, column(4), Port.SIDES, mounts(0, 5.5, 0)),
+    MEDIUM_WOOD("pylon_medium_wood", "red_pylon", Shape.POST, column(6), Port.NONE, medium()),
+    MEDIUM_WOOD_TRANSFORMER("pylon_medium_wood_transformer", "red_pylon", Shape.POST, column(6), Port.REAR, medium()),
+    MEDIUM_STEEL("pylon_medium_steel", "red_pylon", Shape.POST, column(6), Port.NONE, medium()),
+    MEDIUM_STEEL_TRANSFORMER("pylon_medium_steel_transformer", "red_pylon", Shape.POST, column(6), Port.REAR, medium()),
+    LARGE("pylon_large", "red_pylon_large", Shape.FULL, box(1, 13, 1), Port.NONE, large()),
+    SUBSTATION("substation", "substation", Shape.FULL, box(1, 4, 2), Port.CORNERS, substation());
 
     public static final PylonKind[] VALUES = values();
+    public static final double SHIELD_RISE = 1.5;
 
     public final String id;
     public final String icon;
-    public final int maxLength;
     public final Shape shape;
     final int[][] cells;
     final Port port;
     final Vec3[] mounts;
 
-    PylonKind(String id, String icon, int maxLength, Shape shape, int[][] cells, Port port, Vec3[] mounts) {
+    PylonKind(String id, String icon, Shape shape, int[][] cells, Port port, Vec3[] mounts) {
         this.id = id;
         this.icon = icon;
-        this.maxLength = maxLength;
         this.shape = shape;
         this.cells = cells;
         this.port = port;
@@ -47,6 +46,13 @@ public enum PylonKind {
 
     public int nodes() {
         return mounts.length;
+    }
+
+    /** Highest mount above the core base. */
+    public double height() {
+        double h = 0;
+        for (Vec3 m : mounts) h = Math.max(h, m.y);
+        return h;
     }
 
     private int allNodes() {
@@ -70,18 +76,22 @@ public enum PylonKind {
 
     public Vec3[] mounts(BlockPos core, int yaw, Direction facing) {
         Vec3[] out = new Vec3[mounts.length];
-        for (int i = 0; i < mounts.length; i++) {
-            Vec3 m = mounts[i];
-            if (connector()) {
-                out[i] = Vec3.atCenterOf(core).add(Vec3.atLowerCornerOf(facing.getNormal()).scale(m.y - 0.5));
-            } else {
-                double rad = Math.toRadians(yaw * 45.0);
-                double s = Math.sin(rad), c = Math.cos(rad);
-                out[i] = new Vec3(core.getX() + 0.5 + m.x * c + m.z * s, core.getY() + m.y,
-                        core.getZ() + 0.5 - m.x * s + m.z * c);
-            }
-        }
+        for (int i = 0; i < mounts.length; i++) out[i] = place(mounts[i], core, yaw, facing);
         return out;
+    }
+
+    /** Shield wire attachment: on the pole axis, {@link #SHIELD_RISE} above the highest mount. */
+    public Vec3 shieldMount(BlockPos core, int yaw, Direction facing) {
+        return place(new Vec3(0, height() + SHIELD_RISE, 0), core, yaw, facing);
+    }
+
+    private Vec3 place(Vec3 m, BlockPos core, int yaw, Direction facing) {
+        if (connector()) {
+            return Vec3.atCenterOf(core).add(Vec3.atLowerCornerOf(facing.getNormal()).scale(m.y - 0.5));
+        }
+        double rad = Math.toRadians(yaw * 45.0);
+        double s = Math.sin(rad), c = Math.cos(rad);
+        return new Vec3(core.getX() + 0.5 + m.x * c + m.z * s, core.getY() + m.y, core.getZ() + 0.5 - m.x * s + m.z * c);
     }
 
     public List<PortAt> ports(int yaw, Direction facing) {

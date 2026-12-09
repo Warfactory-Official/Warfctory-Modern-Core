@@ -1,20 +1,21 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "wfcore:pipeline/pipe_anchor",
-    "all": "wfcore:pipeline/pipe_anchor"
+    "particle": "gtceu:block/pipe/pipe_side",
+    "side": "gtceu:block/pipe/pipe_side",
+    "end": "gtceu:block/pipe/pipe_huge_in"
   },
   "elements": [
     {
-      "from": [4, 0, 4],
-      "to": [12, 12, 12],
+      "from": [1, 0, 1],
+      "to": [15, 2, 15],
       "faces": {
-        "north": {"uv": [4, 4, 12, 16], "texture": "#all"},
-        "south": {"uv": [4, 4, 12, 16], "texture": "#all"},
-        "east": {"uv": [4, 4, 12, 16], "texture": "#all"},
-        "west": {"uv": [4, 4, 12, 16], "texture": "#all"},
-        "up": {"uv": [4, 4, 12, 12], "texture": "#all"},
-        "down": {"uv": [4, 4, 12, 12], "texture": "#all"}
+        "north": {"uv": [1, 1, 15, 3], "texture": "#side", "tintindex": 0},
+        "south": {"uv": [1, 1, 15, 3], "texture": "#side", "tintindex": 0},
+        "east": {"uv": [1, 1, 15, 3], "texture": "#side", "tintindex": 0},
+        "west": {"uv": [1, 1, 15, 3], "texture": "#side", "tintindex": 0},
+        "up": {"uv": [1, 1, 15, 15], "texture": "#end", "tintindex": 0},
+        "down": {"uv": [1, 1, 15, 15], "texture": "#end", "tintindex": 0}
       }
     }
   ]

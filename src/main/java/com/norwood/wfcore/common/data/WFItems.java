@@ -5,8 +5,11 @@ import com.gregtechceu.gtceu.api.item.ComponentItem;
 import com.gregtechceu.gtceu.common.item.behavior.CoverPlaceBehavior;
 
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 
 import com.norwood.wfcore.WFCore;
+import com.norwood.wfcore.powerline.ACConductor;
+import com.norwood.wfcore.powerline.ACConductorItem;
 import com.norwood.wfcore.common.item.BoltToolItem;
 import com.norwood.wfcore.common.item.DetonatorItem;
 import com.norwood.wfcore.common.item.PackagedVehicleItem;
@@ -24,6 +27,14 @@ public class WFItems {
     public static ItemEntry<DetonatorItem> DETONATOR;
     public static ItemEntry<PackagedVehicleItem> PACKAGED_VEHICLE;
     public static ItemEntry<SiegeDefenseTesterItem> SIEGE_DEFENSE_TESTER;
+
+    @SuppressWarnings("unchecked")
+    public static final ItemEntry<ACConductorItem>[] AC_CONDUCTORS = new ItemEntry[ACConductor.VALUES.length];
+    public static ItemEntry<Item> INSULATOR_PORCELAIN;
+    public static ItemEntry<Item> INSULATOR_GLASS;
+    public static ItemEntry<Item> INSULATOR_COMPOSITE;
+    public static ItemEntry<Item> SHIELD_WIRE;
+    public static ItemEntry<Item> SURGE_ARRESTER;
 
     @SuppressWarnings("unchecked")
     public static final ItemEntry<ComponentItem>[] COOLING_FAN_COVERS = new ItemEntry[GTValues.EV + 1];
@@ -49,6 +60,22 @@ public class WFItems {
                 .lang("Siege Difficulty Probe")
                 .model(NonNullBiConsumer.noop())
                 .register();
+
+        for (ACConductor c : ACConductor.VALUES) {
+            AC_CONDUCTORS[c.ordinal()] = WF_MACHINES.item("ac_conductor_" + c.id, p -> new ACConductorItem(p, c))
+                    .model(NonNullBiConsumer.noop())
+                    .register();
+        }
+        INSULATOR_PORCELAIN = WF_MACHINES.item("insulator_porcelain", Item::new)
+                .model(NonNullBiConsumer.noop()).register();
+        INSULATOR_GLASS = WF_MACHINES.item("insulator_glass", Item::new)
+                .model(NonNullBiConsumer.noop()).register();
+        INSULATOR_COMPOSITE = WF_MACHINES.item("insulator_composite", Item::new)
+                .model(NonNullBiConsumer.noop()).register();
+        SHIELD_WIRE = WF_MACHINES.item("shield_wire", Item::new)
+                .model(NonNullBiConsumer.noop()).register();
+        SURGE_ARRESTER = WF_MACHINES.item("surge_arrester", Item::new)
+                .model(NonNullBiConsumer.noop()).register();
 
         for (int tier : WFCovers.FAN_TIERS) {
             final int t = tier;
