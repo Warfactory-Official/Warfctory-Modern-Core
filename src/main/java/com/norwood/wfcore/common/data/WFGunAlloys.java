@@ -154,7 +154,8 @@ public final class WFGunAlloys {
                     .duration(50 * total).EUt(mix.eut()).save(provider);
         }
 
-        alloySmelt(provider, Copper, 9, Zinc, 1, GildingMetal);
+        // Cu+Zn => GT lookup collides with brass (keyed on ingredients, not counts). 4 Brass = 3 Cu + 1 Zn.
+        alloySmelt(provider, Copper, 6, Brass, 4, GildingMetal);
         alloySmelt(provider, Zinc, 8, Aluminium, 1, Zamak);
 
         GTRecipeTypes.FORMING_PRESS_RECIPES.recipeBuilder(WFCore.id("bimetal_plate"))
