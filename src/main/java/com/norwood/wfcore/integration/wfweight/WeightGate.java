@@ -5,7 +5,7 @@ import net.minecraft.world.item.ItemStack;
 
 import net.neoforged.fml.ModList;
 
-import com.wf.wfweight.v1211.WeightViews1211;
+import com.wf.wfweight.api.WeightQueries;
 
 /** Soft gate on Ultimate Weight: every call is a no-op when wfweight is absent. */
 public final class WeightGate {
@@ -27,7 +27,7 @@ public final class WeightGate {
             return false;
         }
         try {
-            return WeightViews1211.weightOf(stack) > 0.0D;
+            return WeightQueries.weightOf(stack) > 0.0D;
         } catch (Throwable t) {
             return false;
         }
@@ -38,9 +38,7 @@ public final class WeightGate {
             return false;
         }
         try {
-            // 1.21.1 dropped the IPlayerWeightData capability for a view: carry capacity comes off the
-            // player view and the current load is summed from the same inventory sources the mod uses.
-            return WeightViews1211.totalWeight(player) > WeightViews1211.player(player).carryCapacityKg();
+            return WeightQueries.isOverEncumbered(player);
         } catch (Throwable t) {
             return false;
         }
