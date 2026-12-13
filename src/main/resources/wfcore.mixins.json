@@ -4,9 +4,6 @@
   "package": "com.norwood.wfcore.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "BlockBehaviourAccessor",
-    "ChunkStatusTasksRoadSweepMixin",
-    "ConfiguredFeatureRoadSetbackMixin",
     "ConsumableUseMixin",
     "EntityPipeRunCollisionMixin",
     "FluidPipeSpanMixin",
@@ -19,7 +16,6 @@
     "NoBrewingMixin",
     "PipeBlockEntitySpanMixin",
     "PipeBlockSpanMixin",
-    "PlacedFeatureAllocationMixin",
     "PlayerListMaintenanceGateMixin",
     "SplashPotionMixin"
   ],
@@ -32,7 +28,6 @@
     "ForceFirstPersonCameraMixin",
     "GuiDebugRemover",
     "JadeReplayHideMixin",
-    "NamePlateMixin",
     "PlayerTabRankMixin",
     "ScreenPanoramaMixin"
   ],

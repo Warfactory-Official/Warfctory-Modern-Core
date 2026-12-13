@@ -10,9 +10,9 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 
 import com.norwood.wfcore.common.deposit.DepositType;
 import com.norwood.wfcore.common.deposit.WFDeposits;
-import com.norwood.wfcore.common.worldgen.resource.AllocationIndex;
-import com.norwood.wfcore.common.worldgen.resource.AllocationIndexManager;
-import com.norwood.wfcore.common.worldgen.resource.ResourceSystem;
+import com.wf.wflib.world.api.AllocationIndex;
+import com.wf.wflib.world.api.AllocationIndexManager;
+import com.norwood.wfcore.integration.wflib.world.GtAllocationSystems;
 import com.norwood.wfcore.config.WFCoreConfig;
 
 import java.util.List;
@@ -56,7 +56,7 @@ public class DepositFeature extends Feature<NoneFeatureConfiguration> {
         boolean placed = explicit.placedBlocks() > 0;
 
         AllocationIndex allocation = AllocationIndexManager.get(level.getLevel());
-        List<AllocationIndex.Pick> picks = allocation.picks(ResourceSystem.DEPOSIT, chunkX, chunkZ);
+        List<AllocationIndex.Pick> picks = allocation.picks(GtAllocationSystems.DEPOSIT, chunkX, chunkZ);
         if (picks != null) {
             AllocationIndex.Pick pick = picks.getFirst();
             DepositType type = pick.target().isEmpty() ? null : WFDeposits.get(ResourceLocation.parse(pick.target()));
@@ -66,7 +66,7 @@ public class DepositFeature extends Feature<NoneFeatureConfiguration> {
             }
         } else if (WFCoreConfig.isDepositScatterEnabled()) {
             int rarity = WFCoreConfig.getDepositWorldgenRarity();
-            if (allocation.has(ResourceSystem.DEPOSIT)) {
+            if (allocation.has(GtAllocationSystems.DEPOSIT)) {
                 placed |= scatterAllocated(level, random, dimension, origin, rarity, allocation);
             } else if (rarity <= 1 || random.nextInt(rarity) == 0) {
                 DepositType type = WFDeposits.weightedRandomFor(dimension, random);
@@ -95,7 +95,7 @@ public class DepositFeature extends Feature<NoneFeatureConfiguration> {
         double total = 0.0;
         for (int i = 0; i < weights.length; i++) {
             DepositType type = types.get(i);
-            weights[i] = type.weight() * allocation.multiplier(ResourceSystem.DEPOSIT, type.id().toString(), cx, cz);
+            weights[i] = type.weight() * allocation.multiplier(GtAllocationSystems.DEPOSIT, type.id().toString(), cx, cz);
             stock += type.weight();
             total += weights[i];
         }
@@ -119,7 +119,7 @@ public class DepositFeature extends Feature<NoneFeatureConfiguration> {
             int x = c == 0 ? origin.getX() : origin.getX() + random.nextInt(16);
             int z = c == 0 ? origin.getZ() : origin.getZ() + random.nextInt(16);
             placed |= DepositPlacer.placeCluster(level, random, type, x, z, size, -1,
-                    allocation.richness(ResourceSystem.DEPOSIT, type.id().toString(), cx, cz), false) > 0;
+                    allocation.richness(GtAllocationSystems.DEPOSIT, type.id().toString(), cx, cz), false) > 0;
         }
         return placed;
     }

@@ -2,15 +2,12 @@ package com.norwood.wfcore.integration.kubejs;
 
 import net.minecraft.resources.ResourceLocation;
 
-import com.norwood.wfcore.common.block.WFBlockResistances;
+import com.wf.wflib.resistance.api.BlockResistances;
 
 /**
- * KubeJS binding exposed as {@code WFBlocks} in startup scripts. Overrides are staged immediately and applied
- * to the real block once every mod's blocks are registered. Any block left with a blast resistance over 30
- * (vanilla or overridden) automatically gets a golden tooltip showing the value.
+ * KubeJS {@code WFBlocks} (startup scripts). Needs wflib system {@code resistance}; applied after its global clamp.
  *
  * <pre>{@code
- * // startup_scripts: raise cobblestone's blast resistance so it gets the golden tooltip too
  * WFBlocks.setResistance('minecraft:cobblestone', 60)
  * }</pre>
  */
@@ -19,6 +16,6 @@ public class WFBlockBindings {
     public void setResistance(String blockId, float resistance) {
         ResourceLocation id = ResourceLocation.tryParse(blockId);
         if (id == null) throw new IllegalArgumentException("Invalid block id: " + blockId);
-        WFBlockResistances.set(id, resistance);
+        BlockResistances.set(id, resistance);
     }
 }

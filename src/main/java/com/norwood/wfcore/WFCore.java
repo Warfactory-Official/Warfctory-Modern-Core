@@ -2,6 +2,7 @@ package com.norwood.wfcore;
 
 import com.wf.wflib.core.api.WFLibContent;
 import com.wf.wflib.core.api.WFSystems;
+import com.wf.wflib.resistance.api.BlockResistances;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -17,10 +18,7 @@ import com.gregtechceu.gtceu.api.data.chemical.material.event.PostMaterialEvent;
 import com.gregtechceu.gtceu.api.registry.registrate.GTRegistrate;
 import net.minecraft.network.codec.ByteBufCodecs;
 import com.gregtechceu.gtceu.api.sync_system.data_transformers.ValueTransformers;
-import com.norwood.wfcore.common.block.PlayerUnbreakableHandler;
 
-import com.norwood.wfcore.common.block.WFBlockResistanceTooltip;
-import com.norwood.wfcore.common.block.WFBlockResistances;
 import com.norwood.wfcore.common.camera.ThirdPersonServer;
 import com.norwood.wfcore.common.chat.ChatModeration;
 import com.norwood.wfcore.common.compute.CPURegistry;
@@ -50,25 +48,15 @@ import com.norwood.wfcore.common.recipe.condition.WFRecipeConditions;
 import com.norwood.wfcore.common.shader.ShaderServerHandler;
 import com.norwood.wfcore.common.sound.WFSounds;
 import com.norwood.wfcore.common.tool.BoltGunConversions;
-import com.norwood.wfcore.common.worldgen.DensityDumpCommands;
 import com.norwood.wfcore.common.worldgen.DepositRetrofitHandler;
 import com.norwood.wfcore.common.worldgen.WFFeatures;
-import com.norwood.wfcore.common.worldgen.density.WFDensityFunctions;
-import com.norwood.wfcore.common.worldgen.resource.AllocationIndexManager;
-import com.norwood.wfcore.common.worldgen.resource.ResourceAllocation;
-import com.norwood.wfcore.common.worldgen.resource.ResourceCommands;
-import com.norwood.wfcore.common.worldgen.road.RoadCommands;
-import com.norwood.wfcore.common.worldgen.road.RoadIndexManager;
-import com.norwood.wfcore.common.worldgen.road.RoadRegistries;
-import com.norwood.wfcore.common.worldgen.road.WorldgenPackProvider;
+import com.norwood.wfcore.integration.wflib.world.WorldPlugins;
 import com.norwood.wfcore.common.worldgen.transplant.VeinBackfillCommand;
 import com.norwood.wfcore.common.worldgen.transplant.VeinBackfillRunner;
 import com.norwood.wfcore.integration.warforge.WarforgeIntegration;
 import com.norwood.wfcore.integration.warforge.WarforgeFobGuard;
-import com.norwood.wfcore.integration.warforge.WarforgeVeinAllocation;
 import com.norwood.wfcore.config.WFCoreConfig;
 import com.norwood.wfcore.integration.combinedassault.VehicleGate;
-import com.norwood.wfcore.integration.wflib.AnomalySiteDensity;
 import com.norwood.wfcore.integration.wflib.GasProtection;
 import com.norwood.wfcore.radar.RadarCommands;
 import com.norwood.wfcore.radar.RadarConfig;
@@ -101,6 +89,8 @@ public class WFCore {
         WFSystems.require(MOD_ID, "wflib:armor");
         WFSystems.require(MOD_ID, "wflib:mine");
         WFSystems.require(MOD_ID, "wflib:mist");
+        WFSystems.require(MOD_ID, "wflib:world");
+        WorldPlugins.install();
         GasProtection.install();
         WFLibContent.mines(WFCore.MOD_ID, "ap", "bounding", "claymore", "heat", "naval", "scatter_ap", "scatter_at", "dispenser_ap", "dispenser_at");
         // NeoForge-native TOML config. Registration + baking replace the old snakeyaml wfcore.yaml/radar.yaml.
@@ -109,9 +99,6 @@ public class WFCore {
         container.registerConfig(ModConfig.Type.COMMON, RadarConfig.SPEC, "wfcore/radar.toml");
         modEventBus.addListener(this::onModConfig);
 
-        modEventBus.addListener(RoadRegistries::register);
-        modEventBus.addListener(ResourceAllocation::register);
-        modEventBus.addListener(WorldgenPackProvider::addPackFinders);
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(this::loadComplete);
         modEventBus.addListener(this::onGatherData);
@@ -123,7 +110,6 @@ public class WFCore {
                 ByteBufCodecs.fromCodecWithRegistries(ResearchUnitMachine.Job.CODEC));
 
         WFFeatures.init(modEventBus);
-        WFDensityFunctions.init(modEventBus);
         WFParticles.PARTICLE_TYPES.register(modEventBus);
         WFDataComponents.DATA_COMPONENTS.register(modEventBus);
         WFSounds.SOUNDS.register(modEventBus);
@@ -139,19 +125,11 @@ public class WFCore {
         NeoForge.EVENT_BUS.register(VeinBackfillCommand.INSTANCE);
         NeoForge.EVENT_BUS.register(VeinBackfillRunner.INSTANCE);
         NeoForge.EVENT_BUS.register(DepositRetrofitHandler.INSTANCE);
-        NeoForge.EVENT_BUS.register(RoadIndexManager.INSTANCE);
-        NeoForge.EVENT_BUS.register(RoadCommands.INSTANCE);
-        NeoForge.EVENT_BUS.register(AllocationIndexManager.INSTANCE);
-        NeoForge.EVENT_BUS.register(ResourceCommands.INSTANCE);
-        NeoForge.EVENT_BUS.register(DensityDumpCommands.INSTANCE);
         if (WarforgeIntegration.isLoaded()) {
-            WarforgeVeinAllocation.install();
             WarforgeFobGuard.install();
         }
         NeoForge.EVENT_BUS.register(new WFComputeTooltips());
-        NeoForge.EVENT_BUS.register(new WFBlockResistanceTooltip());
         NeoForge.EVENT_BUS.register(new WFLootEvents());
-        NeoForge.EVENT_BUS.register(PlayerUnbreakableHandler.INSTANCE);
         NeoForge.EVENT_BUS.register(DarknessServerHandler.INSTANCE);
         NeoForge.EVENT_BUS.register(ThirdPersonServer.INSTANCE);
         NeoForge.EVENT_BUS.register(ShaderServerHandler.INSTANCE);
@@ -202,9 +180,7 @@ public class WFCore {
                     WFCoreConfig.isDepositScatterEnabled(),
                     WFCoreConfig.getDepositWorldgenRarity(),
                     WFCoreConfig.isDepositHealEnabled());
-            WFBlockResistances.registerDefaults();
             CoolantRegistry.register();
-            AnomalySiteDensity.register();
             CPURegistry.register();
             RAMRegistry.register();
             // Apply KubeJS compute overrides last so packs can add/override/remove any built-in above,
@@ -221,9 +197,10 @@ public class WFCore {
         });
     }
 
-    /** Runs after every mod's blocks are registered and startup scripts (KubeJS included) have executed. */
     private void loadComplete(final FMLLoadCompleteEvent event) {
-        event.enqueueWork(WFBlockResistances::apply);
+        if (BlockResistances.hasOverrides() && !WFSystems.enabled("resistance")) {
+            throw new IllegalStateException("WFBlocks.setResistance needs wflib system 'resistance' (wflib/systems.toml)");
+        }
     }
 
     /**

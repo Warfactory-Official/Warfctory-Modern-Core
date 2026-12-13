@@ -7,8 +7,6 @@
     "wfcore:ballistic_glass",
     "wfcore:standard_concrete",
     "wfcore:reinforced_concrete",
-    "wfcore:deeprock",
-    "wfcore:cobbled_deeprock",
     "wfcore:connector",
     "wfcore:connector_super",
     "wfcore:pylon_steel",

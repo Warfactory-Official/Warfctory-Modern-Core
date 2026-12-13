@@ -7,7 +7,6 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import com.norwood.wfcore.WFCore;
-import com.norwood.wfcore.common.worldgen.road.RoadFeature;
 
 /** Registers WFCore's worldgen features. The {@code wfcore:deposit} feature is referenced by datapack JSON. */
 public final class WFFeatures {
@@ -17,9 +16,6 @@ public final class WFFeatures {
 
     public static final DeferredHolder<Feature<?>, DepositFeature> DEPOSIT = FEATURES.register("deposit",
             DepositFeature::new);
-
-    public static final DeferredHolder<Feature<?>, RoadFeature> ROAD = FEATURES.register("road",
-            RoadFeature::new);
 
     private WFFeatures() {}
 

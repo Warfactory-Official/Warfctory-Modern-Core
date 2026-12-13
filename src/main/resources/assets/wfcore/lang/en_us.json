@@ -218,7 +218,6 @@
   "wfcore.tooltip.throughput": "Data Throughput",
   "wfcore.tooltip.cooling_fan_cover.line1": "Boosts a Mainframe Copper Heatsink. Place on the heatsink's exposed face.",
   "wfcore.tooltip.cooling_fan_cover.line2": "Multiplies that heatsink's passive cooling to about §b%s×§r a bare heatsink (%s tier).",
-  "wfcore.tooltip.blast_resistance": "Blast Resistance: %s",
   "block.wfcore.aluminium_sheet_casing": "Aluminium Sheet Casing",
   "block.wfcore.boltable_casing": "Coated Beryllium Casing",
   "block.wfcore.boltable_casing_bolted": "Coated Beryllium Casing (Bolted)",
@@ -285,8 +284,6 @@
   "wfcore.subtitle.missile_gas_drone": "Drone whirring",
   "block.wfcore.mining_charge": "Mining Charge",
   "block.wfcore.deep_mining_charge": "Deep Mining Charge",
-  "block.wfcore.deeprock": "Deeprock",
-  "block.wfcore.cobbled_deeprock": "Cobbled Deeprock",
   "tagprefix.deeprock": "Deeprock %s Ore",
   "item.wfcore.detonator": "Detonator",
   "wfcore.tooltip.mining_charge": "Cube blast that mines only natural blocks (ores, stone, dirt) and keeps their drops. Inert to fire; set off with a Detonator.",
@@ -631,9 +628,5 @@
   "wfcore.powerline.probe.temperature": "Temperature",
   "wfcore.powerline.probe.end": "%s node %s",
   "wfcore.powerline.probe.cut_strand": "Cut span",
-  "key.categories.wfcore": "WFCore",
-  "key.wfcore.worldgen_preview": "Worldgen preview",
-  "screen.wfcore.worldgen_preview": "Worldgen preview",
-  "screen.wfcore.worldgen_preview.button": "Preview",
-  "generator.wfcore.warfactory": "Warfactory"
+  "key.categories.wfcore": "WFCore"
 }

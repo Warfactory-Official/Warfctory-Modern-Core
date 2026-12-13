@@ -24,7 +24,8 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 
 import com.norwood.wfcore.WFCore;
-import com.norwood.wfcore.common.data.WFBlocks;
+import com.wf.wflib.world.api.Deeprock;
+import com.wf.wflib.world.api.RockLayers;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -65,7 +66,7 @@ public final class RockCommands {
             return 0;
         }
         DensityFunction surface = rock.surface(level.getChunkSource().randomState());
-        BlockState deeprock = WFBlocks.DEEPROCK.getDefaultState();
+        BlockState deeprock = Deeprock.BLOCK.get().defaultBlockState();
         @SuppressWarnings("unchecked")
         Map<String, Integer>[] zones = new Map[ZONES.length];
         for (int i = 0; i < zones.length; i++) {

@@ -11,7 +11,6 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.material.MapColor;
 
@@ -74,10 +73,8 @@ public class WFBlocks {
     public static BlockEntry<CopperNetworkCableBlock> COPPER_NETWORK_CABLE;
     public static BlockEntityEntry<OpticalPipeBlockEntity> COPPER_NETWORK_CABLE_BE;
 
-    // Fortification blocks. Hardness is mining difficulty; resistance is blast toughness (see WFBlockResistances
-    // for balance notes: values are calibrated against superb-warfare's grenade/RPG/mortar/missile arsenal so
-    // that reinforced concrete and up survive an infantry-portable explosive in a single block, while sandbags,
-    // HESCO and ballistic glass are soft cover rather than proof armor).
+    // Fortification resistances calibrated vs superb-warfare grenade/RPG/mortar/missile: reinforced concrete+ survives
+    // one infantry-portable explosive per block; sandbags, HESCO, ballistic glass = soft cover.
     public static BlockEntry<Block> SANDBAGS;
     public static BlockEntry<Block> HESCO_BASTION;
     public static BlockEntry<Block> BALLISTIC_GLASS;
@@ -85,14 +82,6 @@ public class WFBlocks {
     public static BlockEntry<Block> REINFORCED_CONCRETE;
     public static BlockEntry<Block> HARDENED_STEEL;
     public static BlockEntry<Block> TUNGSTEN_PLATING;
-
-    /** Below deepslate (wfworld deeprock_top). Hand-authored assets/loot/lang; unobtainable: drops cobbled only. */
-    public static BlockEntry<RotatedPillarBlock> DEEPROCK;
-    public static BlockEntry<Block> COBBLED_DEEPROCK;
-
-    /** Deeprock and its GT ores: shared so machines see one hardness. Resistance 9 => TNT-class blasts break it. */
-    public static final float DEEPROCK_HARDNESS = 6.0F;
-    public static final float DEEPROCK_RESISTANCE = 9.0F;
 
     public static void init() {
         ALUMINIUM_SHEET_CASING = createCasingBlock("aluminium_sheet_casing",
@@ -233,29 +222,6 @@ public class WFBlocks {
         TUNGSTEN_PLATING = createArmorBlock("tungsten_plating", Blocks.IRON_BLOCK, SoundType.METAL, 20.0F, 130.0F,
                 GTCEu.id("block/casings/solid/machine_casing_robust_tungstensteel"),
                 CustomTags.MINEABLE_WITH_CONFIG_VALID_PICKAXE_WRENCH);
-
-        DEEPROCK = WF_MACHINES.block("deeprock", RotatedPillarBlock::new)
-                .initialProperties(() -> Blocks.DEEPSLATE)
-                .properties(p -> p.mapColor(MapColor.COLOR_BLUE).strength(DEEPROCK_HARDNESS, DEEPROCK_RESISTANCE))
-                .blockstate(NonNullBiConsumer.noop())
-                .setData(ProviderType.LANG, NonNullBiConsumer.noop())
-                .loot(NonNullBiConsumer.noop())
-                .tag(BlockTags.MINEABLE_WITH_PICKAXE)
-                .item(BlockItem::new)
-                .model(NonNullBiConsumer.noop())
-                .build()
-                .register();
-        COBBLED_DEEPROCK = WF_MACHINES.block("cobbled_deeprock", Block::new)
-                .initialProperties(() -> Blocks.COBBLED_DEEPSLATE)
-                .properties(p -> p.mapColor(MapColor.COLOR_BLUE).strength(4.5F, 6.0F))
-                .blockstate(NonNullBiConsumer.noop())
-                .setData(ProviderType.LANG, NonNullBiConsumer.noop())
-                .loot(NonNullBiConsumer.noop())
-                .tag(BlockTags.MINEABLE_WITH_PICKAXE)
-                .item(BlockItem::new)
-                .model(NonNullBiConsumer.noop())
-                .build()
-                .register();
 
         // Bolted and unbolted are separate blocks (post-flattening) so each has its own item and shows in the
         // creative menu. The bolt gun swaps one for the other via the data-driven BoltGunConversions map.

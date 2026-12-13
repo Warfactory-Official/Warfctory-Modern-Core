@@ -17,9 +17,9 @@ import com.gregtechceu.gtceu.api.data.worldgen.WorldGeneratorUtils.WeightedVein;
 import com.gregtechceu.gtceu.api.data.worldgen.ores.OreGenerator;
 import com.gregtechceu.gtceu.api.registry.GTRegistries;
 
-import com.norwood.wfcore.common.worldgen.resource.AllocationIndex;
-import com.norwood.wfcore.common.worldgen.resource.AllocationIndexManager;
-import com.norwood.wfcore.common.worldgen.resource.ResourceSystem;
+import com.wf.wflib.world.api.AllocationIndex;
+import com.wf.wflib.world.api.AllocationIndexManager;
+import com.norwood.wfcore.integration.wflib.world.GtAllocationSystems;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -70,11 +70,11 @@ public class GTOreGeneratorAllocationMixin {
     private List<WeightedVein> wfcore$allocate(List<WeightedVein> veins, WorldGenLevel level, Holder<Biome> biome,
                                                RandomSource random, IWorldGenLayer layer) {
         AllocationIndex index = AllocationIndexManager.get(level.getLevel());
-        if (!index.has(ResourceSystem.ORE_VEIN)) {
+        if (!index.has(GtAllocationSystems.ORE_VEIN)) {
             return veins;
         }
         ChunkPos origin = WFCORE$ORIGIN.get();
-        List<AllocationIndex.Pick> picks = index.picks(ResourceSystem.ORE_VEIN, origin.x, origin.z);
+        List<AllocationIndex.Pick> picks = index.picks(GtAllocationSystems.ORE_VEIN, origin.x, origin.z);
         if (picks != null) {
             String target = picks.getFirst().target();
             if (target.isEmpty()) {
@@ -90,7 +90,7 @@ public class GTOreGeneratorAllocationMixin {
         BlockPos center = WFCORE$CENTER.get();
         List<WeightedVein> out = new ArrayList<>(veins.size());
         for (WeightedVein vein : veins) {
-            double m = index.multiplier(ResourceSystem.ORE_VEIN,
+            double m = index.multiplier(GtAllocationSystems.ORE_VEIN,
                     vein.vein().unwrapKey().orElseThrow().location().toString(), center.getX(), center.getZ());
             int weight = (int) Math.round(vein.weight() * WFCORE$RESOLUTION * m);
             if (weight > 0) {
@@ -115,15 +115,15 @@ public class GTOreGeneratorAllocationMixin {
     private GTOreDefinition wfcore$richness(WorldGenLevel level, RandomSource random, GTOreDefinition definition,
                                             BlockPos center) {
         AllocationIndex index = AllocationIndexManager.get(level.getLevel());
-        if (!index.has(ResourceSystem.ORE_VEIN)) {
+        if (!index.has(GtAllocationSystems.ORE_VEIN)) {
             return definition;
         }
         var data = WFCORE$VEIN.get().data();
         String id = data.definition().unwrapKey().orElseThrow().location().toString();
-        List<AllocationIndex.Pick> picks = index.picks(ResourceSystem.ORE_VEIN, data.originChunk().x,
+        List<AllocationIndex.Pick> picks = index.picks(GtAllocationSystems.ORE_VEIN, data.originChunk().x,
                 data.originChunk().z);
         double r = picks != null && picks.getFirst().target().equals(id) ? picks.getFirst().richness()
-                : index.richness(ResourceSystem.ORE_VEIN, id, center.getX(), center.getZ());
+                : index.richness(GtAllocationSystems.ORE_VEIN, id, center.getX(), center.getZ());
         if (r == 1.0) {
             return definition;
         }

@@ -5,6 +5,8 @@ import com.gregtechceu.gtceu.common.data.GTMaterials;
 
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
+
+import com.wf.wflib.world.api.Deeprock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -21,17 +23,17 @@ public final class WFOres {
             .lang("Deeprock %s Ore")
             .registerOre(WFOres::deeprock, () -> GTMaterials.Deepslate.value(),
                     BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).requiresCorrectToolForDrops()
-                            .strength(WFBlocks.DEEPROCK_HARDNESS, WFBlocks.DEEPROCK_RESISTANCE)
+                            .strength(Deeprock.HARDNESS, Deeprock.RESISTANCE)
                             .sound(SoundType.DEEPSLATE),
-                    WFCore.id("block/deeprock"), false, false, true)
+                    Deeprock.BLOCK.getId().withPrefix("block/"), false, false, true)
             .register();
 
     private WFOres() {}
 
     public static void init() {}
 
-    // gtceu registers its ore blocks before wfcore's blocks exist: GT reads AIR as "not yet registered".
+    // gtceu registers its ore blocks before deeprock exists: GT reads AIR as "not yet registered".
     private static BlockState deeprock() {
-        return WFBlocks.DEEPROCK.isBound() ? WFBlocks.DEEPROCK.getDefaultState() : Blocks.AIR.defaultBlockState();
+        return Deeprock.BLOCK.isBound() ? Deeprock.BLOCK.get().defaultBlockState() : Blocks.AIR.defaultBlockState();
     }
 }

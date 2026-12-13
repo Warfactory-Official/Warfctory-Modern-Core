@@ -6,7 +6,15 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 
+import com.wf.wflib.world.gen.Overrides;
+import com.wf.wflib.world.gen.ResourcesGen;
+import com.wf.wflib.world.gen.RoadRouter;
+import com.wf.wflib.world.gen.Validate;
+import com.wf.wflib.world.gen.WfConfig;
+import com.wf.wflib.world.gen.WfPack;
+
 import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 
@@ -32,6 +40,12 @@ import static org.junit.jupiter.api.Assertions.fail;
  * Fixtures: {@code WFWORLD_JAVAPORT=1 go test ./internal/build -run JavaPort} in worldgen-workspace.
  */
 class WfPackParityTest {
+
+    @BeforeAll
+    static void systems() {
+        WorldTestSystems.install();
+    }
+
 
     private static final Path WORKSPACE = Path.of(System.getProperty("wfworld.workspace",
             "../worldgen-workspace"));

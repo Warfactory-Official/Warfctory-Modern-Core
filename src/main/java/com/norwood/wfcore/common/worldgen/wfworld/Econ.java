@@ -6,6 +6,9 @@ import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 
+import com.wf.wflib.world.api.Dj;
+import com.wf.wflib.world.api.GoFmt;
+
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -629,7 +632,7 @@ public final class Econ {
         TreeMap<String, List<String>> out = new TreeMap<>();
         obj(v).entrySet().forEach(e -> {
             List<String> l = new ArrayList<>();
-            arr(e.getValue()).forEach(x -> l.add(ResourcesGen.sprint(x)));
+            arr(e.getValue()).forEach(x -> l.add(GoFmt.sprint(x)));
             if (!l.isEmpty()) {
                 out.put(e.getKey(), l);
             }
@@ -639,7 +642,7 @@ public final class Econ {
 
     private static boolean dimsHas(JsonObject e, String dim) {
         for (JsonElement d : arr(e.get("dimensions"))) {
-            if (ResourcesGen.sprint(d).equals(dim)) {
+            if (GoFmt.sprint(d).equals(dim)) {
                 return true;
             }
         }

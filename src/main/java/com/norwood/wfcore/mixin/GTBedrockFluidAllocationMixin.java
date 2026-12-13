@@ -16,9 +16,9 @@ import com.gregtechceu.gtceu.api.data.worldgen.bedrockfluid.FluidVeinWorldEntry;
 import com.gregtechceu.gtceu.api.registry.GTRegistries;
 import com.gregtechceu.gtceu.utils.GTMath;
 
-import com.norwood.wfcore.common.worldgen.resource.AllocationIndex;
-import com.norwood.wfcore.common.worldgen.resource.AllocationIndexManager;
-import com.norwood.wfcore.common.worldgen.resource.ResourceSystem;
+import com.wf.wflib.world.api.AllocationIndex;
+import com.wf.wflib.world.api.AllocationIndexManager;
+import com.norwood.wfcore.integration.wflib.world.GtAllocationSystems;
 
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -54,7 +54,7 @@ public abstract class GTBedrockFluidAllocationMixin extends SavedData {
             return;
         }
         AllocationIndex index = AllocationIndexManager.get(serverLevel);
-        if (!index.has(ResourceSystem.BEDROCK_FLUID)) {
+        if (!index.has(GtAllocationSystems.BEDROCK_FLUID)) {
             return;
         }
         int veinX = BedrockFluidVeinSavedData.getVeinCoord(chunkX);
@@ -79,7 +79,7 @@ public abstract class GTBedrockFluidAllocationMixin extends SavedData {
             if (stock <= 0) {
                 continue;
             }
-            double weight = stock * index.multiplier(ResourceSystem.BEDROCK_FLUID,
+            double weight = stock * index.multiplier(GtAllocationSystems.BEDROCK_FLUID,
                     holder.unwrapKey().orElseThrow().location().toString(), cx, cz);
             if (weight > 0.0) {
                 candidates.add(holder);
@@ -90,7 +90,7 @@ public abstract class GTBedrockFluidAllocationMixin extends SavedData {
 
         Holder<BedrockFluidDefinition> definition = null;
         double richness = 1.0;
-        List<AllocationIndex.Pick> picks = index.picks(ResourceSystem.BEDROCK_FLUID, chunkX, chunkZ);
+        List<AllocationIndex.Pick> picks = index.picks(GtAllocationSystems.BEDROCK_FLUID, chunkX, chunkZ);
         if (picks != null) {
             AllocationIndex.Pick pick = picks.getFirst();
             richness = pick.richness();
@@ -105,7 +105,7 @@ public abstract class GTBedrockFluidAllocationMixin extends SavedData {
                 roll -= weights.get(i);
                 if (roll < 0.0) {
                     definition = candidates.get(i);
-                    richness = index.richness(ResourceSystem.BEDROCK_FLUID,
+                    richness = index.richness(GtAllocationSystems.BEDROCK_FLUID,
                             definition.unwrapKey().orElseThrow().location().toString(), cx, cz);
                     break;
                 }

@@ -357,6 +357,8 @@ dependencies {
     // NeoForge pins slf4j-api strictly (2.0.9); ArchUnit's 2.0.12 conflicts.
     testImplementation('com.tngtech.archunit:archunit-junit5:1.3.0') { exclude group: 'org.slf4j' }
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    // Parity tests drive wflib's wfworld generator with wfcore's allocation systems.
+    testImplementation("com.wf.wflib:wflib:${wflib_version}-SNAPSHOT") { transitive = false }
 }
 
 neoForge.addModdingDependenciesTo(sourceSets.test)

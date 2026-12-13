@@ -14,7 +14,7 @@ import com.gregtechceu.gtceu.api.data.worldgen.generator.veins.DikeVeinGenerator
 import com.gregtechceu.gtceu.api.data.worldgen.generator.veins.VeinedVeinGenerator;
 import com.gregtechceu.gtceu.api.data.worldgen.ores.OreGenerator;
 
-import com.norwood.wfcore.common.worldgen.rock.RockLayers;
+import com.wf.wflib.world.api.RockLayers;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -28,7 +28,7 @@ import java.util.function.IntUnaryOperator;
 
 /**
  * GT vein heights are absolute; {@link RockLayers} tops follow the surface. Origin and absolute generator bounds
- * (veined range, dike column + block ranges) remapped through {@link RockLayers#gtY} at the vein's column.
+ * (veined range, dike column + block ranges) remapped through {@link RockLayers#oreY} at the vein's column.
  */
 @Mixin(value = OreGenerator.class, remap = false)
 public class GTOreFrameMixin {
@@ -87,7 +87,7 @@ public class GTOreFrameMixin {
         return RockLayers.of(server).map(rock -> {
             double s = RockLayers.column(rock.surface(server.getChunkSource().randomState()), column.getX(),
                     column.getZ());
-            return (IntUnaryOperator) y -> rock.gtY(y, s);
+            return (IntUnaryOperator) y -> rock.oreY(y, s);
         }).orElse(null);
     }
 }

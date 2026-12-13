@@ -17,9 +17,9 @@ import com.gregtechceu.gtceu.api.registry.GTRegistries;
 import com.gregtechceu.gtceu.config.ConfigHolder;
 import com.gregtechceu.gtceu.utils.GTMath;
 
-import com.norwood.wfcore.common.worldgen.resource.AllocationIndex;
-import com.norwood.wfcore.common.worldgen.resource.AllocationIndexManager;
-import com.norwood.wfcore.common.worldgen.resource.ResourceSystem;
+import com.wf.wflib.world.api.AllocationIndex;
+import com.wf.wflib.world.api.AllocationIndexManager;
+import com.norwood.wfcore.integration.wflib.world.GtAllocationSystems;
 
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
@@ -59,7 +59,7 @@ public abstract class GTBedrockOreAllocationMixin extends SavedData {
             return;
         }
         AllocationIndex index = AllocationIndexManager.get(serverLevel);
-        if (!index.has(ResourceSystem.BEDROCK_ORE)) {
+        if (!index.has(GtAllocationSystems.BEDROCK_ORE)) {
             return;
         }
         double cx = (chunkX << 4) + 8.0;
@@ -83,7 +83,7 @@ public abstract class GTBedrockOreAllocationMixin extends SavedData {
             if (stock <= 0) {
                 continue;
             }
-            double weight = stock * index.multiplier(ResourceSystem.BEDROCK_ORE,
+            double weight = stock * index.multiplier(GtAllocationSystems.BEDROCK_ORE,
                     holder.unwrapKey().orElseThrow().location().toString(), cx, cz);
             if (weight > 0.0) {
                 candidates.add(holder);
@@ -94,7 +94,7 @@ public abstract class GTBedrockOreAllocationMixin extends SavedData {
 
         Holder<BedrockOreDefinition> definition = null;
         double richness = 1.0;
-        List<AllocationIndex.Pick> picks = index.picks(ResourceSystem.BEDROCK_ORE, chunkX, chunkZ);
+        List<AllocationIndex.Pick> picks = index.picks(GtAllocationSystems.BEDROCK_ORE, chunkX, chunkZ);
         if (picks != null) {
             AllocationIndex.Pick pick = picks.getFirst();
             richness = pick.richness();
@@ -109,7 +109,7 @@ public abstract class GTBedrockOreAllocationMixin extends SavedData {
                 roll -= weights.get(i);
                 if (roll < 0.0) {
                     definition = candidates.get(i);
-                    richness = index.richness(ResourceSystem.BEDROCK_ORE,
+                    richness = index.richness(GtAllocationSystems.BEDROCK_ORE,
                             definition.unwrapKey().orElseThrow().location().toString(), cx, cz);
                     break;
                 }

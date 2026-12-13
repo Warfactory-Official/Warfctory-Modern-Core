@@ -14,9 +14,10 @@ import com.norwood.wfcore.common.deposit.DepositRegion;
 import com.norwood.wfcore.common.deposit.DepositType;
 import com.norwood.wfcore.common.deposit.WFDeposits;
 import com.norwood.wfcore.common.machine.DepositBlockEntity;
-import com.norwood.wfcore.common.worldgen.resource.AllocationIndex;
-import com.norwood.wfcore.common.worldgen.resource.AllocationIndexManager;
+import com.wf.wflib.world.api.AllocationIndex;
+import com.wf.wflib.world.api.AllocationIndexManager;
 import com.norwood.wfcore.config.WFCoreConfig;
+import com.norwood.wfcore.integration.wflib.world.DepositAllocation;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -42,7 +43,7 @@ public final class DepositPlacer {
         int hosted = 0;
         int placed = 0;
         AllocationIndex allocation = AllocationIndexManager.get(level.getLevel());
-        for (DepositNode node : concat(WFDeposits.nodesIn(dimension), allocation.depositNodes())) {
+        for (DepositNode node : concat(WFDeposits.nodesIn(dimension), allocation.extension(DepositAllocation.NODES))) {
             if (!node.inChunk(chunkX, chunkZ)) {
                 continue;
             }
@@ -54,7 +55,7 @@ public final class DepositPlacer {
             placed += placeCluster(level, random, type, node.x(), node.z(),
                     rollSize(type, node.size(), node.size(), random), node.yield(), 1.0, retrofit);
         }
-        for (DepositRegion region : concat(WFDeposits.regionsIn(dimension), allocation.depositRegions())) {
+        for (DepositRegion region : concat(WFDeposits.regionsIn(dimension), allocation.extension(DepositAllocation.REGIONS))) {
             BlockPos spot = region.chosenOrigin(chunkX, chunkZ, seed);
             if (spot == null) {
                 continue;
