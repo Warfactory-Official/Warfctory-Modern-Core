@@ -32,7 +32,8 @@
     "JadeReplayHideMixin",
     "PlayerTabRankMixin",
     "ScreenPanoramaMixin",
-    "SlotHighlightMixin"
+    "SlotHighlightMixin",
+    "TrueTypeGlyphProviderMixin"
   ],
   "injectors": {
     "defaultRequire": 1
