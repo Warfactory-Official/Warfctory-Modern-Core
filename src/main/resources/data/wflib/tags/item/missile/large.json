@@ -1,0 +1,22 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "wfcore:missile_he", "required": false },
+    { "id": "wfcore:missile_dummy", "required": false },
+    { "id": "wfcore:missile_long_range", "required": false },
+    { "id": "wfcore:missile_thermobaric", "required": false },
+    { "id": "wfcore:missile_penetrator", "required": false },
+    { "id": "wfcore:missile_penetrator_supersonic", "required": false },
+    { "id": "wfcore:missile_bunker_buster", "required": false },
+    { "id": "wfcore:missile_shitbox_buster", "required": false },
+    { "id": "wfcore:missile_bunker_buster_heavy", "required": false },
+    { "id": "wfcore:missile_cluster", "required": false },
+    { "id": "wfcore:missile_cluster_fire", "required": false },
+    { "id": "wfcore:missile_cluster_gas", "required": false },
+    { "id": "wfcore:missile_frag_storm", "required": false },
+    { "id": "wfcore:missile_interceptor", "required": false },
+    { "id": "wfcore:missile_interceptor_mk2", "required": false },
+    { "id": "wfcore:missile_interceptor_ace", "required": false },
+    { "id": "wfcore:missile_interceptor_cluster", "required": false }
+  ]
+}

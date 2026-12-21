@@ -109,9 +109,18 @@ public final class ControlledDiveStage implements FlightStage {
         return len < 1.0E-4 ? dir.scale(speed) : toCarrot.scale(speed / len);
     }
 
-    /** Never dive slower than the missile already cruises, but otherwise hold this variant's commanded speed. */
-    private double diveSpeed(MissileEntity missile) {
+    @Override
+    public double terminalSpeed(MissileEntity missile) {
         return Math.max(missile.flight().getCruiseSpeed(), this.approachSpeed);
+    }
+
+    private double diveSpeed(MissileEntity missile) {
+        return terminalSpeed(missile);
+    }
+
+    @Override
+    public boolean needsPitchoverLead() {
+        return true;
     }
 
     @Override

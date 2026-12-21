@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "wfcore:missile_emp", "required": false },
+    { "id": "wfcore:missile_emp_heavy", "required": false },
+    { "id": "wfcore:missile_emp_cluster", "required": false },
+    { "id": "wfcore:missile_emp_lance", "required": false },
+    { "id": "wfcore:missile_strike_drone", "required": false },
+    { "id": "wfcore:missile_gas_drone", "required": false },
+    { "id": "wfcore:missile_loiter_drone", "required": false }
+  ]
+}

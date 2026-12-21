@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "wfcore:missile_mininuke", "required": false },
+    { "id": "wfcore:missile_penetrator_hypersonic", "required": false },
+    { "id": "wfcore:missile_icbm", "required": false },
+    { "id": "wfcore:missile_icbm_heavy", "required": false },
+    { "id": "wfcore:missile_bunker_tunneller", "required": false },
+    { "id": "wfcore:missile_skyfall", "required": false }
+  ]
+}
