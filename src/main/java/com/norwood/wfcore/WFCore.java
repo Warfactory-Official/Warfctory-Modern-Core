@@ -55,6 +55,7 @@ import com.norwood.wfcore.common.worldgen.transplant.VeinBackfillCommand;
 import com.norwood.wfcore.common.worldgen.transplant.VeinBackfillRunner;
 import com.norwood.wfcore.integration.warforge.WarforgeIntegration;
 import com.norwood.wfcore.integration.warforge.WarforgeFobGuard;
+import com.norwood.wfcore.client.title.TitleConfig;
 import com.norwood.wfcore.config.WFCoreConfig;
 import com.norwood.wfcore.integration.combinedassault.VehicleGate;
 import com.norwood.wfcore.integration.wflib.GasProtection;
@@ -97,6 +98,7 @@ public class WFCore {
         // ModLoadingContext is gone; the container is injected into the constructor instead.
         container.registerConfig(ModConfig.Type.COMMON, WFCoreConfig.SPEC, "wfcore/wfcore.toml");
         container.registerConfig(ModConfig.Type.COMMON, RadarConfig.SPEC, "wfcore/radar.toml");
+        container.registerConfig(ModConfig.Type.CLIENT, TitleConfig.SPEC, "wfcore/title-client.toml");
         modEventBus.addListener(this::onModConfig);
 
         modEventBus.addListener(this::commonSetup);

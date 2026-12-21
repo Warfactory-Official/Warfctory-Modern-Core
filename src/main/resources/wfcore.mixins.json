@@ -22,6 +22,8 @@
   "client": [
     "BlockRenderDispatcherMixin",
     "BlockShouldRenderFaceMixin",
+    "ContainerLabelColorMixin",
+    "CreativeTabLabelColorMixin",
     "DebugRemover",
     "EditBoxAccessor",
     "EditBoxCursorRecursionMixin",
@@ -29,7 +31,8 @@
     "GuiDebugRemover",
     "JadeReplayHideMixin",
     "PlayerTabRankMixin",
-    "ScreenPanoramaMixin"
+    "ScreenPanoramaMixin",
+    "SlotHighlightMixin"
   ],
   "injectors": {
     "defaultRequire": 1

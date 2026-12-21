@@ -71,6 +71,7 @@ final class TitleMenu {
             buttons.add(action("QUIT", () -> Minecraft.getInstance().stop()));
             layout = new UiLayout(WFCore.id("title_menu"), new ThemeScope(stack(
                     rect(PdaShell.WIDTH, PdaShell.HEIGHT, PdaShell.BACK),
+                    PdaShell.backdrop(),
                     rect(PdaShell.WIDTH, PdaShell.BAR, PdaShell.BAR_BACK),
                     at("0", Float.toString(PdaShell.BAR - 1), rect(PdaShell.WIDTH, 1, PdaShell.EDGE)),
                     at("8", "5", PdaShell.fit("{wf_title.splash}", SPLASH_COLOUR, 300)),
@@ -85,7 +86,8 @@ final class TitleMenu {
                             text("OPERATOR  " + Minecraft.getInstance().getUser().getName(), PdaShell.TEXT))),
                     place(Float.toString(PdaShell.WIDTH - 16), Float.toString(PdaShell.HEIGHT - 12), Point.BOTTOM_RIGHT,
                             text("ALL SYSTEMS NOMINAL", PdaShell.ACCENT)),
-                    new Cursor())), 0);
+                    PdaShell.layer(),
+                    new Cursor()), TitleConfig::theme), 0);
         }
         return layout;
     }
