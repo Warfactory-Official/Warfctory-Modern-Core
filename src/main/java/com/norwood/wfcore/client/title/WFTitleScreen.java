@@ -2,19 +2,14 @@ package com.norwood.wfcore.client.title;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.LogoRenderer;
 import net.minecraft.client.gui.components.SplashRenderer;
 import net.minecraft.client.gui.screens.TitleScreen;
 
 /** Title screen: slideshow, a held PDA whose screen is the menu, vanilla splash text beside it. */
 public final class WFTitleScreen extends TitleScreen {
-    private static final float LOGO_WIDTH = 0.42f;
-    private static final float LOGO_PIXELS = 256;
-    private static final int LOGO_TOP = 6;
     private static Runnable pending;
 
     private final long start = System.nanoTime();
-    private final LogoRenderer logo = new LogoRenderer(false);
 
     public WFTitleScreen() {
         super(false);
@@ -44,11 +39,7 @@ public final class WFTitleScreen extends TitleScreen {
         TitleBackground.render(graphics, width, height);
         float time = (System.nanoTime() - start) * 1e-9f;
         TitlePda.render(graphics, width, height, mouseX, mouseY, time);
-        graphics.pose().pushPose();
-        float scale = width * LOGO_WIDTH / LOGO_PIXELS;
-        graphics.pose().scale(scale, scale, 1);
-        logo.renderLogo(graphics, (int) (width / scale), 1, (int) (LOGO_TOP / scale));
-        graphics.pose().popPose();
+        TitleLogo.render(graphics, width, height, time);
     }
 
     @Override

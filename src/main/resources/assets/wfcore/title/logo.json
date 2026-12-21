@@ -1,0 +1,16 @@
+{
+  "canvas": [1070, 753],
+  "pivot": [376.45, 376.45],
+  "carrier_deg_per_s": 4,
+  "teeth": {"ring": 54, "sun": 12, "planet": 21},
+  "layers": [
+    {"texture": "gear_ring"},
+    {"texture": "gear_planet_0", "planet": [205.16, 438.83]},
+    {"texture": "gear_planet_1", "planet": [408.07, 196.92]},
+    {"texture": "gear_planet_2", "planet": [516.11, 493.6]},
+    {"texture": "chain_back"},
+    {"texture": "gear_sun", "sun": true},
+    {"texture": "chain_front"},
+    {"texture": "foreground"}
+  ]
+}
