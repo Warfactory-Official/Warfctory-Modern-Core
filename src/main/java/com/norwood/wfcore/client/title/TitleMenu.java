@@ -1,6 +1,7 @@
 package com.norwood.wfcore.client.title;
 
 import com.wf.gemrender.ui.Canvas;
+import com.wf.wflib.pda.api.client.PdaPower;
 import com.wf.wflib.pda.api.client.PdaShell;
 import com.wf.wflib.pda.api.client.PdaThemeState.Token;
 import com.wf.wflib.pda.api.client.ThemeScope;
@@ -87,7 +88,8 @@ final class TitleMenu {
                     place(Float.toString(PdaShell.WIDTH - 16), Float.toString(PdaShell.HEIGHT - 12), Point.BOTTOM_RIGHT,
                             text("ALL SYSTEMS NOMINAL", PdaShell.ACCENT)),
                     PdaShell.layer(),
-                    new Cursor()), TitleConfig::theme), 0);
+                    new Cursor(),
+                    PdaPower.overlay(TitleIntro.POWER)), TitleConfig::theme), 0);
         }
         return layout;
     }

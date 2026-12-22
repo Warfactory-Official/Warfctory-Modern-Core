@@ -3,10 +3,12 @@ package com.norwood.wfcore.client.title;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.sounds.Music;
+import net.minecraft.sounds.SoundSource;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.client.event.SelectMusicEvent;
 
@@ -16,6 +18,7 @@ import com.norwood.wfcore.common.sound.WFSounds;
 @EventBusSubscriber(modid = WFCore.MOD_ID, value = Dist.CLIENT)
 public final class TitleEvents {
     private static Music menuMusic;
+    private static float musicGain = 1;
 
     private TitleEvents() {
     }
@@ -31,6 +34,10 @@ public final class TitleEvents {
     @SubscribeEvent
     static void onMusic(SelectMusicEvent event) {
         if (Minecraft.getInstance().level == null) {
+            if (TitleIntro.quiet()) {
+                event.overrideMusic(null);
+                return;
+            }
             if (menuMusic == null) {
                 menuMusic = new Music(WFSounds.TITLE_MUSIC, 0, 0, false);
             }
@@ -39,7 +46,17 @@ public final class TitleEvents {
     }
 
     @SubscribeEvent
+    static void onFrame(RenderFrameEvent.Post event) {
+        float gain = TitleIntro.musicGain();
+        if (gain != musicGain) {
+            musicGain = gain;
+            Minecraft.getInstance().getSoundManager().updateSourceVolume(SoundSource.MUSIC, 1);
+        }
+    }
+
+    @SubscribeEvent
     static void onJoin(ClientPlayerNetworkEvent.LoggingIn event) {
+        TitleIntro.skip();
         Minecraft.getInstance().getMusicManager().stopPlaying();
     }
 }

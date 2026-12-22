@@ -14,6 +14,7 @@ import com.wf.gemrender.gltf.NodeTable;
 import com.wf.gemrender.texture.VariantUv;
 import com.wf.wflib.view.api.ArmViewPose;
 import com.wf.wflib.view.api.PlayerArms;
+import com.wf.wflib.pda.api.client.PdaDraw;
 import com.wf.wflib.pda.api.client.PdaShell;
 import com.wf.wflib.ui.api.UiContext;
 import com.wf.wflib.ui.api.UiSurfaces;
@@ -46,6 +47,8 @@ final class TitlePda {
     private static final float BASE_TILT = -10;
     private static final Vector3f BASE_AT = new Vector3f(0, -0.02f, -0.34f);
     private static final int LIGHT = 0xF000F0;
+    /** Extra fall: the clip starts in view under this projection. */
+    private static final float DROP = 0.35f;
 
     private static final Matrix4f PROJECTION = new Matrix4f();
     private static final Matrix4f LOCAL = new Matrix4f();
@@ -54,6 +57,7 @@ final class TitlePda {
     private static final Matrix4f UPPER = new Matrix4f();
     private static final Matrix4f LOWER = new Matrix4f();
     private static final Vector3f WRIST = new Vector3f();
+    private static final Vector3f AT = new Vector3f();
     private static final Vector3f SHOULDER = new Vector3f();
     private static final Vector3f ELBOW = new Vector3f();
     private static final Vector3f ORIGIN = new Vector3f();
@@ -108,8 +112,12 @@ final class TitlePda {
         showCursor();
     }
 
-    /** @param mouseX, mouseY GUI-scaled position */
-    static void render(GuiGraphics graphics, int guiWidth, int guiHeight, double mouseX, double mouseY, float time) {
+    /**
+     * @param mouseX, mouseY GUI-scaled position
+     * @param drawn          0 = below the view, 1 = held
+     */
+    static void render(GuiGraphics graphics, int guiWidth, int guiHeight, double mouseX, double mouseY, float time,
+            float drawn) {
         if (handle == null) {
             handle = GemRenderModels.handle(MODEL);
         }
@@ -128,8 +136,8 @@ final class TitlePda {
         float swayX = (float) Math.sin(time * 0.55) * 0.006f;
         float swayY = (float) Math.sin(time * 0.8 + 1.3) * 0.004f;
         float tilt = BASE_TILT + (float) Math.sin(time * 0.43 + 0.6) * 1.2f;
-        LOCAL.translation(BASE_AT.x + swayX, BASE_AT.y + swayY, BASE_AT.z).rotateX((float) Math.toRadians(tilt))
-                .scale(SCALE);
+        PdaDraw.pose(LOCAL, AT.set(BASE_AT.x + swayX, BASE_AT.y + swayY, BASE_AT.z), drawn, TitleIntro.POWER.push());
+        LOCAL.translateLocal(0, -(1 - drawn) * (1 - drawn) * DROP, 0).rotateX((float) Math.toRadians(tilt)).scale(SCALE);
 
         unproject(mouseX / guiWidth, mouseY / guiHeight);
 

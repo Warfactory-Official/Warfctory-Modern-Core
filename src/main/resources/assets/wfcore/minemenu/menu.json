@@ -1,0 +1,655 @@
+{
+  "main": {
+    "0": {
+      "title": "Gun",
+      "icon": {
+        "stack": "{id:\"minecraft:crossbow\",count:1}"
+      },
+      "action": {
+        "category": "gun"
+      }
+    },
+    "1": {
+      "title": "Vehicle",
+      "icon": {
+        "stack": "{id:\"minecraft:minecart\",count:1}"
+      },
+      "action": {
+        "category": "vehicle"
+      }
+    },
+    "2": {
+      "title": "Squad",
+      "icon": {
+        "stack": "{id:\"minecraft:iron_helmet\",count:1}"
+      },
+      "action": {
+        "category": "squad"
+      }
+    },
+    "3": {
+      "title": "Map",
+      "icon": {
+        "stack": "{id:\"minecraft:map\",count:1}"
+      },
+      "action": {
+        "category": "map"
+      }
+    },
+    "4": {
+      "title": "War",
+      "icon": {
+        "stack": "{id:\"minecraft:white_banner\",count:1}"
+      },
+      "action": {
+        "category": "war"
+      }
+    },
+    "5": {
+      "title": "Voice",
+      "icon": {
+        "stack": "{id:\"minecraft:note_block\",count:1}"
+      },
+      "action": {
+        "category": "voice"
+      }
+    },
+    "6": {
+      "title": "Night vision",
+      "icon": {
+        "stack": "{id:\"minecraft:ender_eye\",count:1}"
+      },
+      "action": {
+        "category": "nvg"
+      }
+    },
+    "7": {
+      "title": "Tech",
+      "icon": {
+        "stack": "{id:\"minecraft:iron_pickaxe\",count:1}"
+      },
+      "action": {
+        "category": "tech"
+      }
+    },
+    "8": {
+      "title": "Screens",
+      "icon": {
+        "stack": "{id:\"minecraft:book\",count:1}"
+      },
+      "action": {
+        "category": "screens"
+      }
+    }
+  },
+  "gun": {
+    "0": {
+      "title": "Inspect weapon",
+      "icon": {
+        "stack": "{id:\"minecraft:spyglass\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.mineassault.inspect",
+          "toggle": false
+        }
+      }
+    },
+    "1": {
+      "title": "Unload",
+      "icon": {
+        "stack": "{id:\"minecraft:bundle\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.mineassault.unload",
+          "toggle": false
+        }
+      }
+    },
+    "2": {
+      "title": "Grip",
+      "icon": {
+        "stack": "{id:\"minecraft:stick\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.mineassault.grip",
+          "toggle": false
+        }
+      }
+    },
+    "3": {
+      "title": "Change barrel",
+      "icon": {
+        "stack": "{id:\"minecraft:lightning_rod\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.mineassault.barrel",
+          "toggle": false
+        }
+      }
+    },
+    "4": {
+      "title": "Service",
+      "icon": {
+        "stack": "{id:\"minecraft:anvil\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.mineassault.service",
+          "toggle": false
+        }
+      }
+    },
+    "5": {
+      "title": "Clean",
+      "icon": {
+        "stack": "{id:\"minecraft:brush\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.mineassault.clean",
+          "toggle": false
+        }
+      }
+    }
+  },
+  "vehicle": {
+    "0": {
+      "title": "Cargo door",
+      "icon": {
+        "stack": "{id:\"minecraft:iron_door\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.combinedassault.toggle_cargo_door.desc",
+          "toggle": false
+        }
+      }
+    },
+    "1": {
+      "title": "Couple trailer",
+      "icon": {
+        "stack": "{id:\"minecraft:lead\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.combinedassault.tow_couple.desc",
+          "toggle": false
+        }
+      }
+    },
+    "2": {
+      "title": "Nav lights",
+      "icon": {
+        "stack": "{id:\"minecraft:redstone_lamp\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.combinedassault.toggle_nav_lights.desc",
+          "toggle": false
+        }
+      }
+    },
+    "3": {
+      "title": "Lock mode",
+      "icon": {
+        "stack": "{id:\"minecraft:tripwire_hook\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.combinedassault.cycle_lock.desc",
+          "toggle": false
+        }
+      }
+    },
+    "4": {
+      "title": "Target coordinates",
+      "icon": {
+        "stack": "{id:\"minecraft:compass\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.combinedassault.preset_coordinate_input.desc",
+          "toggle": false
+        }
+      }
+    },
+    "5": {
+      "title": "Smoke trail",
+      "icon": {
+        "stack": "{id:\"minecraft:firework_rocket\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.combinedassault.toggle_aerobatic_smoke.desc",
+          "toggle": false
+        }
+      }
+    }
+  },
+  "squad": {
+    "0": {
+      "title": "Move there",
+      "icon": {
+        "stack": "{id:\"minecraft:arrow\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.wflib.squad_move",
+          "toggle": false
+        }
+      }
+    },
+    "1": {
+      "title": "Next fireteam",
+      "icon": {
+        "stack": "{id:\"minecraft:player_head\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.wflib.squad_group",
+          "toggle": false
+        }
+      }
+    },
+    "2": {
+      "title": "Manage squad",
+      "icon": {
+        "stack": "{id:\"minecraft:writable_book\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.wflib.squad_manage",
+          "toggle": false
+        }
+      }
+    }
+  },
+  "map": {
+    "0": {
+      "title": "Zoom in",
+      "icon": {
+        "stack": "{id:\"minecraft:spyglass\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.journeymap.zoom_in",
+          "toggle": false
+        }
+      }
+    },
+    "1": {
+      "title": "Zoom out",
+      "icon": {
+        "stack": "{id:\"minecraft:glass\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.journeymap.zoom_out",
+          "toggle": false
+        }
+      }
+    },
+    "2": {
+      "title": "New waypoint",
+      "icon": {
+        "stack": "{id:\"minecraft:red_banner\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.journeymap.create_waypoint",
+          "toggle": false
+        }
+      }
+    },
+    "3": {
+      "title": "Waypoints",
+      "icon": {
+        "stack": "{id:\"minecraft:lodestone\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.journeymap.fullscreen_waypoints",
+          "toggle": false
+        }
+      }
+    },
+    "4": {
+      "title": "Map type",
+      "icon": {
+        "stack": "{id:\"minecraft:filled_map\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.journeymap.minimap_type",
+          "toggle": false
+        }
+      }
+    },
+    "5": {
+      "title": "Minimap preset",
+      "icon": {
+        "stack": "{id:\"minecraft:item_frame\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.journeymap.minimap_preset",
+          "toggle": false
+        }
+      }
+    },
+    "6": {
+      "title": "Show minimap",
+      "icon": {
+        "stack": "{id:\"minecraft:painting\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.journeymap.minimap_toggle_alt",
+          "toggle": false
+        }
+      }
+    },
+    "7": {
+      "title": "Entity names",
+      "icon": {
+        "stack": "{id:\"minecraft:name_tag\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.journeymap.toggle_entity_names",
+          "toggle": false
+        }
+      }
+    }
+  },
+  "war": {
+    "0": {
+      "title": "Faction chat",
+      "icon": {
+        "stack": "{id:\"minecraft:paper\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.factionchat.desc",
+          "toggle": false
+        }
+      }
+    },
+    "1": {
+      "title": "Claim borders",
+      "icon": {
+        "stack": "{id:\"minecraft:oak_fence\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.warforge.showborders",
+          "toggle": false
+        }
+      }
+    },
+    "2": {
+      "title": "Claim manager",
+      "icon": {
+        "stack": "{id:\"minecraft:grass_block\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.warforge.claimmanager",
+          "toggle": false
+        }
+      }
+    },
+    "3": {
+      "title": "Vein overlay",
+      "icon": {
+        "stack": "{id:\"minecraft:raw_iron\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.warforge.toggleveinoverlay",
+          "toggle": false
+        }
+      }
+    }
+  },
+  "voice": {
+    "0": {
+      "title": "Voice menu",
+      "icon": {
+        "stack": "{id:\"minecraft:jukebox\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.voice_chat",
+          "toggle": false
+        }
+      }
+    },
+    "1": {
+      "title": "Mute mic",
+      "icon": {
+        "stack": "{id:\"minecraft:barrier\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.mute_microphone",
+          "toggle": false
+        }
+      }
+    },
+    "2": {
+      "title": "Groups",
+      "icon": {
+        "stack": "{id:\"minecraft:bell\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.voice_chat_group",
+          "toggle": false
+        }
+      }
+    },
+    "3": {
+      "title": "Voice off",
+      "icon": {
+        "stack": "{id:\"minecraft:redstone\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.disable_voice_chat",
+          "toggle": false
+        }
+      }
+    },
+    "4": {
+      "title": "Hide icons",
+      "icon": {
+        "stack": "{id:\"minecraft:glass_pane\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.hide_icons",
+          "toggle": false
+        }
+      }
+    }
+  },
+  "nvg": {
+    "0": {
+      "title": "IR illuminator",
+      "icon": {
+        "stack": "{id:\"minecraft:redstone_torch\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.wflib.nvg_ir",
+          "toggle": false
+        }
+      }
+    },
+    "1": {
+      "title": "Gain up",
+      "icon": {
+        "stack": "{id:\"minecraft:glowstone_dust\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.wflib.nvg_gain_up",
+          "toggle": false
+        }
+      }
+    },
+    "2": {
+      "title": "Gain down",
+      "icon": {
+        "stack": "{id:\"minecraft:gunpowder\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.wflib.nvg_gain_down",
+          "toggle": false
+        }
+      }
+    }
+  },
+  "tech": {
+    "0": {
+      "title": "Night vision",
+      "icon": {
+        "stack": "{id:\"minecraft:ender_eye\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "gtceu.key.enable_night_vision",
+          "toggle": false
+        }
+      }
+    },
+    "1": {
+      "title": "Jetpack",
+      "icon": {
+        "stack": "{id:\"minecraft:elytra\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "gtceu.key.enable_jetpack",
+          "toggle": false
+        }
+      }
+    },
+    "2": {
+      "title": "Hover",
+      "icon": {
+        "stack": "{id:\"minecraft:feather\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "gtceu.key.armor_hover",
+          "toggle": false
+        }
+      }
+    },
+    "3": {
+      "title": "Armor settings",
+      "icon": {
+        "stack": "{id:\"minecraft:iron_chestplate\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "gtceu.key.modular_item_gui",
+          "toggle": false
+        }
+      }
+    },
+    "4": {
+      "title": "Tool area mode",
+      "icon": {
+        "stack": "{id:\"minecraft:diamond_pickaxe\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "gtceu.key.tool_aoe_change",
+          "toggle": false
+        }
+      }
+    }
+  },
+  "screens": {
+    "0": {
+      "title": "Advancements",
+      "icon": {
+        "stack": "{id:\"minecraft:knowledge_book\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.advancements",
+          "toggle": false
+        }
+      }
+    },
+    "1": {
+      "title": "Social",
+      "icon": {
+        "stack": "{id:\"minecraft:player_head\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.socialInteractions",
+          "toggle": false
+        }
+      }
+    },
+    "2": {
+      "title": "Death history",
+      "icon": {
+        "stack": "{id:\"minecraft:skeleton_skull\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.corpse.death_history",
+          "toggle": false
+        }
+      }
+    },
+    "3": {
+      "title": "Block info on/off",
+      "icon": {
+        "stack": "{id:\"minecraft:oak_sign\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.jade.show_overlay",
+          "toggle": false
+        }
+      }
+    },
+    "4": {
+      "title": "Block info settings",
+      "icon": {
+        "stack": "{id:\"minecraft:comparator\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.jade.config",
+          "toggle": false
+        }
+      }
+    },
+    "5": {
+      "title": "Player list",
+      "icon": {
+        "stack": "{id:\"minecraft:paper\",count:1}"
+      },
+      "action": {
+        "key": {
+          "key": "key.playerlist",
+          "toggle": true
+        }
+      }
+    }
+  }
+}

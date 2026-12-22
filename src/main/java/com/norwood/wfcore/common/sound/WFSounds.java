@@ -26,6 +26,8 @@ public final class WFSounds {
 
     public static final DeferredHolder<SoundEvent, SoundEvent> TITLE_MUSIC = register("title_music");
     public static final DeferredHolder<SoundEvent, SoundEvent> TITLE_HOVER = register("title_hover");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TITLE_INTRO = register("title_intro");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TITLE_THUNDER = register("title_thunder");
 
     private WFSounds() {}
 

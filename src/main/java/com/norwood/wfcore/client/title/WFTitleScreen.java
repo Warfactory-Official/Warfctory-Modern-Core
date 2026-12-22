@@ -36,14 +36,26 @@ public final class WFTitleScreen extends TitleScreen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        TitleBackground.render(graphics, width, height);
         float time = (System.nanoTime() - start) * 1e-9f;
-        TitlePda.render(graphics, width, height, mouseX, mouseY, time);
-        TitleLogo.render(graphics, width, height, time);
+        if (TitleIntro.render(graphics, width, height, mouseX, mouseY, time)) {
+            return;
+        }
+        TitleBackground.render(graphics, width, height);
+        TitlePda.render(graphics, width, height, mouseX, mouseY, time, 1);
+        TitleLogo.render(graphics, width, height, TitleIntro.logoSeconds(time));
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scanCode, int modifiers) {
+        if (TitleIntro.skip()) {
+            return true;
+        }
+        return super.keyPressed(key, scanCode, modifiers);
     }
 
     @Override
     public boolean mouseClicked(double x, double y, int button) {
+        TitleIntro.skip();
         if (button == 0) {
             TitlePda.press(true);
         }

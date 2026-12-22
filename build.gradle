@@ -324,8 +324,29 @@ tasks.withType(JavaCompile).configureEach {
     options.compilerArgs << '-Xmaxerrs' << '10000'
 }
 
+// Window before mods load. Own jar: FML takes early services only from jars that are not mods.
+sourceSets.create('early')
+neoForge.addModdingDependenciesTo(sourceSets.early)
+
+tasks.named('processEarlyResources', ProcessResources).configure {
+    from('src/main/resources/assets/wfcore/textures/gui/title/presents.png') { into 'co/warfactory/window' }
+}
+
+var windowJar = tasks.register('windowJar', Jar) {
+    archiveBaseName = 'wf2-window-1.21.1'
+    from sourceSets.early.output
+    manifest.attributes 'FMLModType': 'LIBRARY', 'Automatic-Module-Name': 'wf2.window'
+}
+tasks.named('assemble') { dependsOn windowJar }
+
 publishing {
     publications {
+        register('window', MavenPublication) {
+            artifact windowJar
+            groupId = mod_group_id
+            artifactId = 'wf2-window-1.21.1'
+            version = "${mod_version}-SNAPSHOT"
+        }
         register('mavenJava', MavenPublication) {
             artifact tasks.named('jar')
             groupId = mod_group_id

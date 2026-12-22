@@ -85,5 +85,25 @@
         "stream": false
       }
     ]
+  },
+  "title_intro": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "wfcore:title/intro",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "title_thunder": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "wfcore:title/thunder",
+        "stream": false,
+        "preload": true
+      }
+    ]
   }
 }
