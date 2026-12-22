@@ -4,10 +4,12 @@ import java.io.IOException;
 import java.io.Reader;
 
 import com.google.gson.Gson;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.texture.SimpleTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
@@ -15,6 +17,10 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
+import org.lwjgl.opengl.GL14;
+import org.lwjgl.opengl.GL30;
 
 import com.norwood.wfcore.WFCore;
 
@@ -35,6 +41,33 @@ public final class TitleLogo {
     private record Definition(int[] canvas, float[] pivot, float carrier_deg_per_s, Teeth teeth, Layer[] layers) {
     }
 
+    private static final class MipmappedTexture extends SimpleTexture {
+        private static final int LEVELS = 4;
+        private static final float LOD_BIAS = -0.5f;
+
+        private MipmappedTexture(ResourceLocation location) {
+            super(location);
+        }
+
+        @Override
+        public void load(ResourceManager manager) throws IOException {
+            super.load(manager);
+            if (RenderSystem.isOnRenderThreadOrInit()) {
+                generate();
+            } else {
+                RenderSystem.recordRenderCall(this::generate);
+            }
+        }
+
+        private void generate() {
+            bind();
+            GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL, LEVELS);
+            GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LOD, LEVELS);
+            GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL14.GL_TEXTURE_LOD_BIAS, LOD_BIAS);
+            GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
+        }
+    }
+
     private static Definition definition;
     private static ResourceLocation[] textures;
 
@@ -53,6 +86,7 @@ public final class TitleLogo {
             for (int i = 0; i < ids.length; i++) {
                 ids[i] = WFCore.id("textures/gui/title/logo/" + loaded.layers[i].texture + ".png");
                 manager.getResourceOrThrow(ids[i]);
+                Minecraft.getInstance().getTextureManager().register(ids[i], new MipmappedTexture(ids[i]));
             }
             definition = loaded;
             textures = ids;
@@ -95,7 +129,7 @@ public final class TitleLogo {
                 pose.mulPose(Axis.ZP.rotationDegrees(sun));
                 pose.translate(-px, -py, 0);
             }
-            Minecraft.getInstance().getTextureManager().getTexture(textures[i]).setFilter(true, false);
+            Minecraft.getInstance().getTextureManager().getTexture(textures[i]).setFilter(true, true);
             graphics.blit(textures[i], 0, 0, 0, 0, canvasW, canvasH, canvasW, canvasH);
             pose.popPose();
         }
