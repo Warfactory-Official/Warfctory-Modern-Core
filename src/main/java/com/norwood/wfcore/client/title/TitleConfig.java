@@ -7,6 +7,7 @@ public final class TitleConfig {
     public static final ModConfigSpec SPEC;
     private static final ModConfigSpec.ConfigValue<String> THEME;
     private static final ModConfigSpec.BooleanValue INTRO;
+    private static final ModConfigSpec.BooleanValue WELCOME_SCREEN;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -14,6 +15,8 @@ public final class TitleConfig {
                 .define("theme", "wf2");
         INTRO = b.comment("Logo intro on the first title screen of a game start. Any key or click skips it.")
                 .define("intro", true);
+        WELCOME_SCREEN = b.comment("Minecraft's first-start narrator, accessibility and language screen, before the intro.")
+                .define("welcome_screen", false);
         SPEC = b.build();
     }
 
@@ -27,5 +30,9 @@ public final class TitleConfig {
 
     static boolean intro() {
         return INTRO.get();
+    }
+
+    public static boolean welcomeScreen() {
+        return WELCOME_SCREEN.get();
     }
 }

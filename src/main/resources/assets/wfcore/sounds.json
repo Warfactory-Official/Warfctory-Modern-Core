@@ -73,6 +73,7 @@
     "sounds": [
       {
         "name": "wfcore:title/menu",
+        "volume": 0.3,
         "stream": true
       }
     ]

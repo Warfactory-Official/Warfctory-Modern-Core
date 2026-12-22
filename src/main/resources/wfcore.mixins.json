@@ -34,6 +34,7 @@
     "ChatKeyRepeatMixin",
     "KeyMappingAccessor",
     "LoadingOverlayMixin",
+    "MinecraftInitialScreensMixin",
     "SoundEngineMixin",
     "NeoForgeLoadingOverlayMixin",
     "PlayerTabRankMixin",
