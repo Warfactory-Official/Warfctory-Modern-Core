@@ -1,10 +1,8 @@
 package com.norwood.wfcore.tessellate;
 
 import com.norwood.wfcore.tessellate.ae2things.Ae2ThingsTransformer;
-import com.norwood.wfcore.tessellate.ir.IrTransformer;
 import com.norwood.wfcore.tessellate.kubejs.KubeJsTransformer;
 import com.norwood.wfcore.tessellate.ldlib2.Ldlib2Transformer;
-import com.norwood.wfcore.tessellate.umc.UmcTransformer;
 import com.mojang.logging.LogUtils;
 import net.neoforged.fml.loading.LoadingModList;
 import org.objectweb.asm.tree.ClassNode;
@@ -40,19 +38,15 @@ public final class TessellateMixinPlugin implements IMixinConfigPlugin {
             Map.entry("rhino", "rhino"),
             Map.entry("ae2things", "ae2things"),
             Map.entry("lithium", "lithium"),
-            Map.entry("umc", "universalmodcore"),
-            Map.entry("ir", "immersiverailroading"),
             Map.entry("kubejs", "kubejs"));
 
     /** Mixin class prefix (below {@link #MIXIN_ROOT}) => exact mod version; edits are shape-dependent. */
     static final Map<String, String> VERSION_GATES = Map.of(
             "ldlib2.transform.", "2.2.42",
-            "tessellate.", "1.2.13",
+            "tessellate.", "1.3.2",
             "rhino.", "2101.2.8-build.91",
             "ae2things.", "1.4.2-beta",
             "lithium.", "0.15.4+mc1.21.1",
-            "umc.", "1.3.1",
-            "ir.", "0.0NONE",
             "kubejs.", "2101.7.2-build.381");
 
     static final String LDLIB2_TRANSFORM = MIXIN_ROOT + "ldlib2.transform.";
@@ -61,8 +55,6 @@ public final class TessellateMixinPlugin implements IMixinConfigPlugin {
     static final Map<String, BiConsumer<String, ClassNode>> TRANSFORMS = Map.of(
             "ldlib2", Ldlib2Transformer::apply,
             "ae2things", Ae2ThingsTransformer::apply,
-            "umc", UmcTransformer::apply,
-            "ir", IrTransformer::apply,
             "kubejs", KubeJsTransformer::apply);
 
     static boolean applies(String mixinClassName, Predicate<String> loaded) {

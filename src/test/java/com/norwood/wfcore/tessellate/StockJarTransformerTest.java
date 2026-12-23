@@ -1,8 +1,6 @@
 package com.norwood.wfcore.tessellate;
 
-import com.norwood.wfcore.tessellate.ir.IrTransformer;
 import com.norwood.wfcore.tessellate.kubejs.KubeJsTransformer;
-import com.norwood.wfcore.tessellate.umc.UmcTransformer;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
@@ -23,14 +21,8 @@ import java.util.zip.ZipFile;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-/** Transforms stock UMC 1.3.1 / IR 1.11.0 classes like Mixin's writer (COMPUTE_FRAMES) and links them: VerifyError => fail. */
+/** Transforms stock classes like Mixin's writer (COMPUTE_FRAMES) and links them: VerifyError => fail. */
 class StockJarTransformerTest {
-
-    private static final List<String> UMC = List.of(UmcTransformer.WORLD, UmcTransformer.ENTITY_SYNC, UmcTransformer.FLUID,
-            UmcTransformer.MODDED_ENTITY);
-    private static final List<String> IR = List.of(IrTransformer.MOVEABLE, IrTransformer.COUPLEABLE, IrTransformer.ROLLING,
-            IrTransformer.CONTROL_MAPPER, IrTransformer.RIDABLE, IrTransformer.SIMULATION, IrTransformer.CHRONO,
-            IrTransformer.RAIL_BASE, IrTransformer.RAIL, IrTransformer.DEFINITIONS);
 
     private static Path jar(String property, String fallback) {
         Path jar = Path.of(System.getProperty(property, fallback));
@@ -113,20 +105,6 @@ class StockJarTransformerTest {
                 }
             }
         }
-    }
-
-    @Test
-    void umcClassesTransformAndVerify() throws Exception {
-        Path umc = jar("umc.stock.jar", "../threading-eval/srv-final/mods/UniversalModCore-1.21.1-neoforge-1.3.1.jar");
-        run(umc, umc, UMC,
-                UmcTransformer::apply, "umc");
-    }
-
-    @Test
-    void irClassesTransformAndVerify() throws Exception {
-        run(jar("ir.stock.jar", "../threading-eval/srv-final/mods/ImmersiveRailroading-1.21.1-neoforge-1.11.0.jar"),
-                jar("umc.stock.jar", "../threading-eval/srv-final/mods/UniversalModCore-1.21.1-neoforge-1.3.1.jar"), IR,
-                IrTransformer::apply, "ir");
     }
 
     @Test
