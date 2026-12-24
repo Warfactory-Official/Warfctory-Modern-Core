@@ -30,6 +30,13 @@ class TessellateMixinPluginTest {
     }
 
     @Test
+    void hungerStrikeNeedsNoTessellate() {
+        String name = TessellateMixinPlugin.MIXIN_ROOT + "hungerstrike.PlayerMixin";
+        assertTrue(TessellateMixinPlugin.applies(name, mods("hungerstrike")));
+        assertFalse(TessellateMixinPlugin.applies(name, mods("tessellate")));
+    }
+
+    @Test
     void refusesOutsideRootAndUnknownSubpackage() {
         Predicate<String> all = id -> true;
         assertFalse(TessellateMixinPlugin.applies("com.norwood.wfcore.mixin.JadeReplayHideMixin", all));

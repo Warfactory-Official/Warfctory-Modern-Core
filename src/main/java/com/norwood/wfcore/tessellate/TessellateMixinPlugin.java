@@ -17,7 +17,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
-/** Applies a mixin only when Tessellate and the mod named by the mixin's sub-package are both present. */
+/** Applies a mixin only when the mod named by its sub-package and, unless in {@link #ALWAYS}, Tessellate are present. */
 public final class TessellateMixinPlugin implements IMixinConfigPlugin {
 
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -39,6 +39,9 @@ public final class TessellateMixinPlugin implements IMixinConfigPlugin {
             Map.entry("ae2things", "ae2things"),
             Map.entry("lithium", "lithium"),
             Map.entry("kubejs", "kubejs"));
+
+    /** Target mods patched without Tessellate too. {@code hungerstrike}: its static map keeps every player, so every left server. */
+    static final Set<String> ALWAYS = Set.of("hungerstrike");
 
     /** Mixin class prefix (below {@link #MIXIN_ROOT}) => exact mod version; edits are shape-dependent. */
     static final Map<String, String> VERSION_GATES = Map.of(
@@ -63,7 +66,7 @@ public final class TessellateMixinPlugin implements IMixinConfigPlugin {
         }
         String rest = mixinClassName.substring(MIXIN_ROOT.length());
         String target = TARGET_MODS.get(rest.substring(0, Math.max(rest.indexOf('.'), 0)));
-        return target != null && loaded.test(TESSELLATE) && loaded.test(target);
+        return target != null && (ALWAYS.contains(target) || loaded.test(TESSELLATE)) && loaded.test(target);
     }
 
     static boolean applies(String mixinClassName, Predicate<String> loaded, Function<String, String> version) {
