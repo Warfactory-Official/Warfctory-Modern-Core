@@ -1,7 +1,7 @@
 package com.norwood.wfcore.mixin;
 
-import com.flansmod.warforge.client.util.ScreenSpaceUtil;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.norwood.wfcore.integration.warforge.client.WarforgeHud;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Rect2i;
 import net.neoforged.fml.ModList;
@@ -27,7 +27,7 @@ public class JadeBelowWarforgeHudMixin {
         if (!ModList.get().isLoaded("warforge")) {
             return boss;
         }
-        int bottom = ScreenSpaceUtil.currentY(ScreenSpaceUtil.ScreenPos.TOP);
+        int bottom = WarforgeHud.topColumnBottom();
         if (bottom <= 0 || boss != null && bottom + GAP <= boss.getHeight()) {
             return boss;
         }
