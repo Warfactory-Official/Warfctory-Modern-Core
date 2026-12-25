@@ -1,6 +1,7 @@
 package com.norwood.wfcore.integration.combinedassault.rail;
 
 import java.util.List;
+import java.util.UUID;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -24,6 +25,9 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.phys.AABB;
 
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
@@ -34,6 +38,8 @@ import com.wf.combinedassault.rail.RailLevel;
 import com.wf.combinedassault.rail.car.RailCar;
 import com.wf.combinedassault.rail.gametest.TrainGameTest;
 import com.wf.wflib.testkit.api.ForcedChunks;
+import com.wf.combinedassault.rail.station.Lifting;
+import com.wf.combinedassault.tow.CraneHook;
 
 @GameTestHolder(WFCore.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -72,6 +78,128 @@ public class RailStationGameTest {
         }
         level.setBlockAndUpdate(controller, facing(machine, front));
         return (RailStationMachine) level.getBlockEntity(controller);
+    }
+
+    /** Hatch in the footing under the controller. */
+    private static RailCraneMachine crane(ServerLevel level, BlockPos middle, Direction front, int bays) {
+        String[][] slices = RailCraneMachine.slices(bays);
+        BlockPos controller = null;
+        for (int z = 0; z < slices.length; z++) {
+            for (int y = 0; y < slices[z].length; y++) {
+                for (int x = 0; x < slices[z][y].length(); x++) {
+                    BlockPos at = middle.relative(front, x - 4).above(y).relative(front.getClockWise(), z - 7);
+                    BlockState state = switch (slices[z][y].charAt(x)) {
+                        case 'S' -> x == 14 && z == 0 ? facing(GTMachines.ENERGY_INPUT_HATCH[GTValues.MV].getBlock(), front) : GTBlocks.CASING_STEEL_SOLID.getDefaultState();
+                        case 'T' -> GTBlocks.CASING_STEEL_SOLID.getDefaultState();
+                        case 'F' -> frame().defaultBlockState();
+                        case 'G' -> GTBlocks.CASING_STEEL_GEARBOX.getDefaultState();
+                        case 'P' -> GTBlocks.CASING_STEEL_PIPE.getDefaultState();
+                        case 'A' -> GTBlocks.CASING_ALUMINIUM_FROSTPROOF.getDefaultState();
+                        default -> null;
+                    };
+                    if (slices[z][y].charAt(x) == 'C') {
+                        controller = at;
+                    } else if (state != null) {
+                        level.setBlockAndUpdate(at, state);
+                    }
+                }
+            }
+        }
+        level.setBlockAndUpdate(controller, facing(RailStations.CRANE.getBlock(), front));
+        return (RailCraneMachine) level.getBlockEntity(controller);
+    }
+
+    private static boolean steered(RailCraneMachine crane, UUID hand, int bridge, int trolley, int hoist) {
+        if (!crane.lifting().take(hand)) {
+            throw new IllegalStateException("controls taken");
+        }
+        crane.lifting().steer(bridge, trolley, hoist);
+        return true;
+    }
+
+    @GameTest(template = "powerline_arena", timeoutTicks = 2400)
+    public static void theCraneCarriesAMissileIntoItsSecondBay(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Vec3 from = TrainGameTest.lane(helper, 6);
+        Direction front = Direction.WEST, along = front.getClockWise();
+        List<ChunkPos> chunks = ForcedChunks.along(from.add(-24, 0, -8), from.add(24, 0, 100));
+        ForcedChunks.set(level, chunks, true);
+        BlockPos middle = BlockPos.containing(from.add(0, 0, 70)), shorter = middle.relative(along, -32);
+        BlockPos hatch = middle.relative(front, 10).relative(along, -7);
+        Item missile = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("wflib", "missile_nuclear"));
+        Vec3 pad = Vec3.atBottomCenterOf(middle).relative(front, 5), far = pad.relative(along, 14);
+        UUID hand = UUID.randomUUID();
+        RailCraneMachine[] crane = new RailCraneMachine[2];
+        long[] spent = new long[1];
+        helper.startSequence()
+                .thenWaitUntil(ForcedChunks.ticking(level, chunks))
+                .thenExecute(() -> {
+                    for (int z = -8; z <= 22; z++) {
+                        for (int x = 2; x <= 9; x++) {
+                            level.setBlockAndUpdate(middle.relative(front, x).relative(along, z).below(), Blocks.STONE.defaultBlockState());
+                        }
+                    }
+                    crane[0] = crane(level, middle, front, 2);
+                    crane[1] = crane(level, shorter, front, 1);
+                    level.addFreshEntity(new ItemEntity(level, pad.x, pad.y + 0.1, pad.z, new ItemStack(missile), 0, 0, 0));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(crane[0].isFormed() && crane[1].isFormed(), "formed: long " + crane[0].isFormed() + ", short " + crane[1].isFormed()))
+                .thenExecute(() -> {
+                    helper.assertTrue(crane[0].lifting().bays() == 2 && crane[1].lifting().bays() == 1, "bays " + crane[0].lifting().bays() + ", " + crane[1].lifting().bays());
+                    helper.assertTrue(crane[0].middle().distanceTo(Vec3.atBottomCenterOf(middle)) < 1e-6, "drawn at " + crane[0].middle());
+                    helper.assertTrue(crane[0].machinery().stream().noneMatch(at -> level.getBlockState(at).isAir()), "hides air");
+                })
+                .thenExecuteFor(20, () -> steered(crane[0], hand, 0, 1, 0))
+                .thenExecute(() -> {
+                    helper.assertTrue(!crane[0].lifting().powered() && crane[0].lifting().moving(), "without power");
+                    supply(level, hatch, front);
+                })
+                .thenWaitUntil(() -> {
+                    supply(level, hatch, front);
+                    float at = crane[0].lifting().at(Lifting.TROLLEY);
+                    helper.assertTrue(steered(crane[0], hand, 0, at < 4.6F ? 1 : 0, 0) && at > 4.5F && !crane[0].lifting().moving(), "trolley at " + at);
+                })
+                .thenExecuteFor(200, () -> {
+                    spent[0] += supply(level, hatch, front);
+                    steered(crane[0], hand, 0, 0, 1);
+                })
+                .thenExecute(() -> {
+                    helper.assertTrue(crane[0].lifting().powered() && spent[0] > 0, "spent " + spent[0]);
+                    CraneHook.Refusal refusal = crane[0].lifting().grab(level, front);
+                    helper.assertTrue(refusal == CraneHook.Refusal.NONE && crane[0].lifting().missile().round().is(missile), "not picked at " + crane[0].lifting().at(Lifting.HOIST) + ": " + refusal);
+                })
+                .thenExecuteFor(140, () -> {
+                    supply(level, hatch, front);
+                    steered(crane[0], hand, 0, 0, -1);
+                })
+                .thenWaitUntil(() -> {
+                    supply(level, hatch, front);
+                    float at = crane[0].lifting().at(Lifting.BRIDGE);
+                    helper.assertTrue(steered(crane[0], hand, at < 13 ? 1 : 0, 0, 0) && at > 12.9F && !crane[0].lifting().moving(), "bridge at " + at);
+                })
+                .thenExecute(() -> {
+                    Lifting saved = new Lifting();
+                    saved.deserializeNBT(level.registryAccess(), crane[0].lifting().serializeNBT(level.registryAccess()));
+                    helper.assertTrue(saved.at(Lifting.BRIDGE) == crane[0].lifting().at(Lifting.BRIDGE) && saved.missile().loaded(), "saved at " + saved.at(Lifting.BRIDGE));
+                    // a swapped block forms the structure anew with the missile on the hook
+                    level.setBlockAndUpdate(middle.relative(front, -4).relative(along, 21).above(3), Blocks.AIR.defaultBlockState());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(!crane[0].isFormed(), "formed without a post"))
+                .thenExecute(() -> level.setBlockAndUpdate(middle.relative(front, -4).relative(along, 21).above(3), frame().defaultBlockState()))
+                .thenWaitUntil(() -> helper.assertTrue(crane[0].isFormed() && crane[0].lifting().missile().loaded() && crane[0].lifting().at(Lifting.BRIDGE) > 12.9F,
+                        "not whole again, bridge at " + crane[0].lifting().at(Lifting.BRIDGE)))
+                .thenExecuteFor(200, () -> {
+                    supply(level, hatch, front);
+                    steered(crane[0], hand, 0, 0, 1);
+                })
+                .thenExecute(() -> {
+                    CraneHook.Refusal refusal = crane[0].lifting().grab(level, front);
+                    List<ItemEntity> down = level.getEntitiesOfClass(ItemEntity.class, AABB.ofSize(far, 6, 6, 6), item -> item.getItem().is(missile));
+                    helper.assertTrue(refusal == CraneHook.Refusal.NONE && down.size() == 1, "not down in the second bay: " + refusal);
+                    down.forEach(ItemEntity::discard);
+                    ForcedChunks.set(level, chunks, false);
+                })
+                .thenSucceed();
     }
 
     private static BlockState facing(Block block, Direction front) {

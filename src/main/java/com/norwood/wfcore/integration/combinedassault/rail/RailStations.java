@@ -27,6 +27,7 @@ import com.gregtechceu.gtceu.data.recipe.VanillaRecipeHelper;
 import com.norwood.wfcore.WFCore;
 
 import static com.gregtechceu.gtceu.api.multiblock.Predicates.abilities;
+import static com.gregtechceu.gtceu.api.multiblock.Predicates.air;
 import static com.gregtechceu.gtceu.api.multiblock.Predicates.any;
 import static com.gregtechceu.gtceu.api.multiblock.Predicates.blocks;
 import static com.gregtechceu.gtceu.api.multiblock.Predicates.controller;
@@ -39,6 +40,7 @@ public final class RailStations {
     public static MachineEntry<MultiblockMachineDefinition> LOADER;
     public static MachineEntry<MultiblockMachineDefinition> UNLOADER;
     public static MachineEntry<MultiblockMachineDefinition> FLUID;
+    public static MachineEntry<MultiblockMachineDefinition> CRANE;
 
     private RailStations() {}
 
@@ -53,9 +55,10 @@ public final class RailStations {
                 () -> abilities(PartAbility.EXPORT_ITEMS).setMinGlobalLimited(1));
         FLUID = station("rail_fluid", "Tank Car Station", RailFluidMachine::new, RailFluidMachine.SLICES,
                 () -> abilities(PartAbility.IMPORT_FLUIDS_1X, PartAbility.EXPORT_FLUIDS_1X).setMinGlobalLimited(1).setMaxGlobalLimited(1));
+        CRANE = station("rail_crane", "Gantry Crane", RailCraneMachine::new, RailCraneMachine.slices(2), null);
     }
 
-    /** @param cargo built with the pattern: abilities() caches its hatch list, incomplete during registration */
+    /** @param cargo null: a crane, its bays repeat; built with the pattern: abilities() caches its hatch list, incomplete during registration */
     private static MachineEntry<MultiblockMachineDefinition> station(String name, String title,
                                                                      MachineInstanceFactory<? extends RailStationMachine> machine,
                                                                      String[][] slices, Supplier<MultiPredicate> cargo) {
@@ -70,14 +73,19 @@ public final class RailStations {
                 .pattern(definition -> {
                     var pattern = MultiblockPatternBuilder.start(
                             RelativeDirection.RIGHT, RelativeDirection.UP, RelativeDirection.FRONT);
-                    for (String[] slice : slices) {
-                        pattern.slice(slice);
+                    for (int k = 0; k < slices.length; k++) {
+                        pattern.sliceRepeatable(cargo == null && RailCraneMachine.repeated(k) ? 0 : 1, 1, slices[k]);
                     }
+                    if (cargo == null) {
+                        pattern.sliceStrategy(new RailCraneMachine.Bays());
+                    }
+                    MultiPredicate footing = blocks(GTBlocks.CASING_STEEL_SOLID.get())
+                            .or(abilities(PartAbility.INPUT_ENERGY).setMinGlobalLimited(1).setMaxGlobalLimited(2, 1));
                     return pattern
                             .where('C', controller(blocks(definition.getBlock())))
-                            .where('S', blocks(GTBlocks.CASING_STEEL_SOLID.get())
-                                    .or(abilities(PartAbility.INPUT_ENERGY).setMinGlobalLimited(1).setMaxGlobalLimited(2, 1))
-                                    .or(cargo.get().setPreviewCount(1)))
+                            .where('S', cargo == null ? footing : footing.or(cargo.get().setPreviewCount(1)))
+                            .where('A', blocks(GTBlocks.CASING_ALUMINIUM_FROSTPROOF.get()))
+                            .where('#', air())
                             .where('T', blocks(GTBlocks.CASING_STEEL_SOLID.get()))
                             .where('F', frames(GTMaterials.Steel))
                             .where('G', blocks(GTBlocks.CASING_STEEL_GEARBOX.get()))
@@ -108,5 +116,10 @@ public final class RailStations {
                 'G', new MaterialEntry(TagPrefix.pipeNormalFluid, GTMaterials.Bronze),
                 'H', GTMachines.HULL[GTValues.LV].asStack(),
                 'P', new MaterialEntry(TagPrefix.plate, GTMaterials.Steel));
+        VanillaRecipeHelper.addShapedRecipe(provider, WFCore.id("rail_crane"), CRANE.asStack(), "CMC", "GHG", "PMP",
+                'C', CustomTags.MV_CIRCUITS, 'M', GTItems.ELECTRIC_MOTOR_MV,
+                'G', new MaterialEntry(TagPrefix.gear, GTMaterials.Aluminium),
+                'H', GTMachines.HULL[GTValues.MV].asStack(),
+                'P', new MaterialEntry(TagPrefix.plate, GTMaterials.Aluminium));
     }
 }

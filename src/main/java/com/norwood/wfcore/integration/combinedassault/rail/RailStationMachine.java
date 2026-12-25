@@ -2,6 +2,7 @@ package com.norwood.wfcore.integration.combinedassault.rail;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 import net.minecraft.core.BlockPos;
@@ -114,13 +115,18 @@ public abstract class RailStationMachine extends MultiblockControllerMachine
         return isFormed();
     }
 
-    private BlockPos cell(int x, int y, int z) {
+    protected final BlockPos cell(int x, int y, int z) {
         return getBlockPos().relative(lift(), x - controller.getX()).above(y - controller.getY()).relative(lift().getClockWise(), z - controller.getZ());
+    }
+
+    /** Column of the slices over the track. */
+    protected int track() {
+        return 3;
     }
 
     @Override
     public Vec3 middle() {
-        return Vec3.atBottomCenterOf(cell(3, 0, slices.length / 2));
+        return Vec3.atBottomCenterOf(cell(track(), 0, slices.length / 2));
     }
 
     public List<BlockPos> machinery() {
@@ -238,18 +244,22 @@ public abstract class RailStationMachine extends MultiblockControllerMachine
         List<IWidget> widgets = super.getWidgetsForDisplay(syncManager);
         BooleanSyncValue formed = syncManager.getOrCreateSyncHandler("isFormed", BooleanSyncValue.class,
                 () -> new BooleanSyncValue(this::isFormed));
-        BooleanSyncValue wagon = syncManager.getOrCreateSyncHandler("wagon", BooleanSyncValue.class,
-                () -> new BooleanSyncValue(this::carHere));
         widgets.add(WFMuiWidgets.unformedWarning(this, syncManager));
         String key = "wfcore.gui." + getDefinition().getName() + ".";
-        widgets.add(WFMuiWidgets.conditionalLine(() -> formed.getBoolValue() && !wagon.getBoolValue(),
-                () -> Component.translatable(key + "no_wagon")));
-        widgets.add(WFMuiWidgets.conditionalLine(() -> formed.getBoolValue() && wagon.getBoolValue() && moved == 0 && powered,
-                () -> Component.translatable(key + "idle")));
-        widgets.add(WFMuiWidgets.conditionalLine(() -> formed.getBoolValue() && moved > 0,
-                () -> Component.translatable(key + "moving", moved)));
+        lines(widgets, key, formed::getBoolValue, syncManager);
         widgets.add(WFMuiWidgets.conditionalLine(() -> formed.getBoolValue() && !powered,
                 () -> Component.translatable("wfcore.gui.rail_station.no_power")));
         return widgets;
+    }
+
+    protected void lines(List<IWidget> widgets, String key, BooleanSupplier formed, PanelSyncManager syncManager) {
+        BooleanSyncValue wagon = syncManager.getOrCreateSyncHandler("wagon", BooleanSyncValue.class,
+                () -> new BooleanSyncValue(this::carHere));
+        widgets.add(WFMuiWidgets.conditionalLine(() -> formed.getAsBoolean() && !wagon.getBoolValue(),
+                () -> Component.translatable(key + "no_wagon")));
+        widgets.add(WFMuiWidgets.conditionalLine(() -> formed.getAsBoolean() && wagon.getBoolValue() && moved == 0 && powered,
+                () -> Component.translatable(key + "idle")));
+        widgets.add(WFMuiWidgets.conditionalLine(() -> formed.getAsBoolean() && moved > 0,
+                () -> Component.translatable(key + "moving", moved)));
     }
 }
