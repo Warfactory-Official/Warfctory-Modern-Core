@@ -21,6 +21,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
+import com.norwood.wfcore.integration.combinedassault.rail.RailStations;
 import com.norwood.wfcore.WFCore;
 import com.norwood.wfcore.common.recipe.DrillingCustomRecipeLogic;
 import com.norwood.wfcore.common.recipe.condition.DepositRecipeCondition;
@@ -153,6 +154,9 @@ public class WFRecipeTypes {
         // entirely in KubeJS on wfcore:missile_factory. The dev/test set lives in
         // run/kubejs/server_scripts/wfcore_missile_factory.js (copy into the modpack for prod).
 
+        if (RailStations.isLoaded()) {
+            RailStations.addRecipes(provider);
+        }
         addPrimitiveAlloyerRecipes(provider);
         addStrandcasterRecipes(provider);
 

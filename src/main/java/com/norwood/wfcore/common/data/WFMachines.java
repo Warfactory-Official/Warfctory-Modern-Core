@@ -29,6 +29,7 @@ import com.gregtechceu.gtceu.common.machine.multiblock.part.OpticalDataHatchMach
 import com.gregtechceu.gtceu.common.machine.electric.BatteryBufferMachine;
 import com.gregtechceu.gtceu.common.machine.multiblock.steam.SteamParallelMultiblockMachine;
 import com.gregtechceu.gtceu.utils.FormattingUtil;
+import com.norwood.wfcore.integration.combinedassault.rail.RailStations;
 import com.norwood.wfcore.WFCore;
 import com.norwood.wfcore.common.machine.*;
 import com.norwood.wfcore.radar.RadarProfile;
@@ -1422,6 +1423,9 @@ public class WFMachines {
 
         if (WarforgeIntegration.isLoaded()) {
             WarforgeMachines.init();
+        }
+        if (RailStations.isLoaded()) {
+            RailStations.init();
         }
     }
 

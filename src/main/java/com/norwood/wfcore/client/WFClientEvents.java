@@ -1,6 +1,8 @@
 package com.norwood.wfcore.client;
 
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
+import com.norwood.wfcore.integration.combinedassault.rail.RailStations;
+import com.norwood.wfcore.integration.combinedassault.rail.RailStationsClient;
 import com.norwood.wfcore.common.rank.PlayerRankUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -75,6 +77,9 @@ public class WFClientEvents {
             visualize(WFMachines.INTERCEPTOR.getBlockEntityType(),
                     GemRenderMachineVisual.of(IRON_DOME_MODEL, new BlockPos(0, 1, 1), new BlockPos(0, 1, 3),
                             new BlockPos(0, 3, 6)));
+            if (RailStations.isLoaded()) {
+                RailStationsClient.init();
+            }
         });
     }
 
