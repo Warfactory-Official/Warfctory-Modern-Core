@@ -1,5 +1,7 @@
 package com.norwood.wfcore.integration.combinedassault.rail;
 
+import java.util.function.Supplier;
+
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.network.chat.Component;
 import net.neoforged.fml.ModList;
@@ -9,9 +11,11 @@ import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.data.RotationState;
 import com.gregtechceu.gtceu.api.data.chemical.material.stack.MaterialEntry;
 import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
+import com.gregtechceu.gtceu.api.machine.MachineInstanceFactory;
 import com.gregtechceu.gtceu.api.machine.MultiblockMachineDefinition;
 import com.gregtechceu.gtceu.api.machine.multiblock.PartAbility;
 import com.gregtechceu.gtceu.api.multiblock.pattern.MultiblockPatternBuilder;
+import com.gregtechceu.gtceu.api.multiblock.MultiPredicate;
 import com.gregtechceu.gtceu.api.multiblock.util.RelativeDirection;
 import com.gregtechceu.gtceu.api.registry.registrate.entry.MachineEntry;
 import com.gregtechceu.gtceu.common.data.GTBlocks;
@@ -33,6 +37,8 @@ import static com.norwood.wfcore.WFCore.WF_MACHINES;
 public final class RailStations {
 
     public static MachineEntry<MultiblockMachineDefinition> LOADER;
+    public static MachineEntry<MultiblockMachineDefinition> UNLOADER;
+    public static MachineEntry<MultiblockMachineDefinition> FLUID;
 
     private RailStations() {}
 
@@ -41,25 +47,38 @@ public final class RailStations {
     }
 
     public static void init() {
-        LOADER = WF_MACHINES.multiblock("rail_loader", RailLoaderMachine::new)
-                .langValue("Wagon Loader")
+        LOADER = station("rail_loader", "Wagon Loader", RailLoaderMachine::new, RailLoaderMachine.SLICES,
+                () -> abilities(PartAbility.IMPORT_ITEMS).setMinGlobalLimited(1));
+        UNLOADER = station("rail_unloader", "Wagon Unloader", RailUnloaderMachine::new, RailUnloaderMachine.SLICES,
+                () -> abilities(PartAbility.EXPORT_ITEMS).setMinGlobalLimited(1));
+        FLUID = station("rail_fluid", "Tank Car Station", RailFluidMachine::new, RailFluidMachine.SLICES,
+                () -> abilities(PartAbility.IMPORT_FLUIDS_1X, PartAbility.EXPORT_FLUIDS_1X).setMinGlobalLimited(1).setMaxGlobalLimited(1));
+    }
+
+    /** @param cargo built with the pattern: abilities() caches its hatch list, incomplete during registration */
+    private static MachineEntry<MultiblockMachineDefinition> station(String name, String title,
+                                                                     MachineInstanceFactory<? extends RailStationMachine> machine,
+                                                                     String[][] slices, Supplier<MultiPredicate> cargo) {
+        return WF_MACHINES.multiblock(name, machine)
+                .langValue(title)
                 .rotationState(RotationState.NON_Y_AXIS)
                 .allowExtendedFacing(false)
                 .allowFlip(false)
                 .hasBER(false)
                 .appearanceBlock(GTBlocks.CASING_STEEL_SOLID)
-                .tooltips(Component.translatable("wfcore.machine.rail_loader.tooltip"))
+                .tooltips(Component.translatable("wfcore.machine." + name + ".tooltip"))
                 .pattern(definition -> {
                     var pattern = MultiblockPatternBuilder.start(
                             RelativeDirection.RIGHT, RelativeDirection.UP, RelativeDirection.FRONT);
-                    for (String[] slice : RailLoaderMachine.SLICES) {
+                    for (String[] slice : slices) {
                         pattern.slice(slice);
                     }
                     return pattern
                             .where('C', controller(blocks(definition.getBlock())))
                             .where('S', blocks(GTBlocks.CASING_STEEL_SOLID.get())
                                     .or(abilities(PartAbility.INPUT_ENERGY).setMinGlobalLimited(1).setMaxGlobalLimited(2, 1))
-                                    .or(abilities(PartAbility.IMPORT_ITEMS).setMinGlobalLimited(1).setPreviewCount(1)))
+                                    .or(cargo.get().setPreviewCount(1)))
+                            .where('T', blocks(GTBlocks.CASING_STEEL_SOLID.get()))
                             .where('F', frames(GTMaterials.Steel))
                             .where('G', blocks(GTBlocks.CASING_STEEL_GEARBOX.get()))
                             .where('P', blocks(GTBlocks.CASING_STEEL_PIPE.get()))
@@ -76,6 +95,17 @@ public final class RailStations {
         VanillaRecipeHelper.addShapedRecipe(provider, WFCore.id("rail_loader"), LOADER.asStack(), "CMC", "GHG", "PMP",
                 'C', CustomTags.LV_CIRCUITS, 'M', GTItems.CONVEYOR_MODULE_LV,
                 'G', new MaterialEntry(TagPrefix.gear, GTMaterials.Bronze),
+                'H', GTMachines.HULL[GTValues.LV].asStack(),
+                'P', new MaterialEntry(TagPrefix.plate, GTMaterials.Steel));
+        VanillaRecipeHelper.addShapedRecipe(provider, WFCore.id("rail_unloader"), UNLOADER.asStack(), "CMC", "GHG", "PAP",
+                'C', CustomTags.LV_CIRCUITS, 'M', GTItems.ELECTRIC_MOTOR_LV,
+                'G', new MaterialEntry(TagPrefix.gear, GTMaterials.Steel),
+                'H', GTMachines.HULL[GTValues.LV].asStack(),
+                'P', new MaterialEntry(TagPrefix.plate, GTMaterials.Steel),
+                'A', GTItems.ROBOT_ARM_LV);
+        VanillaRecipeHelper.addShapedRecipe(provider, WFCore.id("rail_fluid"), FLUID.asStack(), "CMC", "GHG", "PMP",
+                'C', CustomTags.LV_CIRCUITS, 'M', GTItems.ELECTRIC_PUMP_LV,
+                'G', new MaterialEntry(TagPrefix.pipeNormalFluid, GTMaterials.Bronze),
                 'H', GTMachines.HULL[GTValues.LV].asStack(),
                 'P', new MaterialEntry(TagPrefix.plate, GTMaterials.Steel));
     }

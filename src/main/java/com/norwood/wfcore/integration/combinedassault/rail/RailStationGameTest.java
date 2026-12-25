@@ -16,8 +16,12 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -40,30 +44,34 @@ public class RailStationGameTest {
     }
 
     /** {@code front}: from the track to the controller. Hatch and bus take two footings on the controller's side. */
-    static RailLoaderMachine build(ServerLevel level, BlockPos middle, Direction front) {
-        BlockPos controller = middle.relative(front, 3).above(2).relative(front.getClockWise());
-        for (int z = 0; z < RailLoaderMachine.SLICES.length; z++) {
-            for (int y = 0; y < RailLoaderMachine.SLICES[z].length; y++) {
-                for (int x = 0; x < RailLoaderMachine.SLICES[z][y].length(); x++) {
-                    BlockPos at = middle.relative(front, x - 3).above(y).relative(front.getClockWise(), z - 2);
-                    BlockState state = switch (RailLoaderMachine.SLICES[z][y].charAt(x)) {
-                        case 'S' -> x == 6 && y == 0 && z == 0 ? facing(GTMachines.ENERGY_INPUT_HATCH[GTValues.LV].getBlock(), front)
-                                : x == 6 && y == 0 && z == 4 ? facing(GTMachines.ITEM_IMPORT_BUS[GTValues.LV].getBlock(), front)
+    static RailStationMachine build(ServerLevel level, BlockPos middle, Direction front, String[][] slices, Block machine, Block bus) {
+        int half = slices.length / 2, edge = slices[half][0].length() - 1, hatch = edge == 6 ? -half : slices == RailFluidMachine.SLICES ? -2 : -1;
+        BlockPos controller = null;
+        for (int z = 0; z < slices.length; z++) {
+            for (int y = 0; y < slices[z].length; y++) {
+                for (int x = 0; x <= edge; x++) {
+                    BlockPos at = middle.relative(front, x - 3).above(y).relative(front.getClockWise(), z - half);
+                    BlockState state = switch (slices[z][y].charAt(x)) {
+                        case 'S' -> x == edge && y == 0 && z - half == hatch ? facing(GTMachines.ENERGY_INPUT_HATCH[GTValues.LV].getBlock(), front)
+                                : x == edge && y == 0 && z - half == -hatch ? facing(bus, front)
                                 : GTBlocks.CASING_STEEL_SOLID.getDefaultState();
+                        case 'T' -> GTBlocks.CASING_STEEL_SOLID.getDefaultState();
                         case 'F' -> frame().defaultBlockState();
                         case 'G' -> GTBlocks.CASING_STEEL_GEARBOX.getDefaultState();
                         case 'P' -> GTBlocks.CASING_STEEL_PIPE.getDefaultState();
                         case 'B' -> GTBlocks.CASING_BRONZE_BRICKS.getDefaultState();
                         default -> null;
                     };
-                    if (state != null) {
+                    if (slices[z][y].charAt(x) == 'C') {
+                        controller = at;
+                    } else if (state != null) {
                         level.setBlockAndUpdate(at, state);
                     }
                 }
             }
         }
-        level.setBlockAndUpdate(controller, facing(RailStations.LOADER.getBlock(), front));
-        return (RailLoaderMachine) level.getBlockEntity(controller);
+        level.setBlockAndUpdate(controller, facing(machine, front));
+        return (RailStationMachine) level.getBlockEntity(controller);
     }
 
     private static BlockState facing(Block block, Direction front) {
@@ -85,12 +93,12 @@ public class RailStationGameTest {
         BlockPos hatch = middle.relative(front, 3).relative(front.getClockWise(), -2), bus = middle.relative(front, 3).relative(front.getClockWise(), 2);
         int[] edge = new int[1];
         RailCar[] car = new RailCar[1];
-        RailLoaderMachine[] loader = new RailLoaderMachine[1];
+        RailStationMachine[] loader = new RailStationMachine[1];
         helper.startSequence()
                 .thenWaitUntil(ForcedChunks.ticking(level, chunks))
                 .thenExecute(() -> {
                     edge[0] = TrainGameTest.lay(helper, from, 60);
-                    loader[0] = build(level, middle, front);
+                    loader[0] = build(level, middle, front, RailLoaderMachine.SLICES, RailStations.LOADER.getBlock(), GTMachines.ITEM_IMPORT_BUS[GTValues.LV].getBlock());
                     car[0] = TrainGameTest.car(helper, "rail_wagon", from.add(0, 0.5, 30));
                 })
                 .thenWaitUntil(() -> helper.assertTrue(loader[0].isFormed(), "not formed"))
@@ -119,5 +127,138 @@ public class RailStationGameTest {
                     ForcedChunks.set(level, chunks, false);
                 })
                 .thenSucceed();
+    }
+
+    @GameTest(template = "powerline_arena", timeoutTicks = 1200)
+    public static void theUnloaderEmptiesAWagonIntoItsBus(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RailLevel rail = RailLevel.get(level);
+        Vec3 from = TrainGameTest.lane(helper, 2);
+        List<ChunkPos> chunks = ForcedChunks.along(from.add(-8, 0, 0), from.add(8, 0, 60));
+        ForcedChunks.set(level, chunks, true);
+        BlockPos middle = BlockPos.containing(from.add(0, 0, 30));
+        Direction front = Direction.WEST;
+        BlockPos hatch = middle.relative(front, 6).relative(front.getClockWise(), -1), bus = middle.relative(front, 6).relative(front.getClockWise(), 1);
+        BlockPos post = middle.relative(front, -3).above(4).relative(front.getClockWise(), 4);
+        int[] edge = new int[1];
+        long[] spent = new long[1];
+        RailCar[] car = new RailCar[1];
+        RailUnloaderMachine[] unloader = new RailUnloaderMachine[1];
+        helper.startSequence()
+                .thenWaitUntil(ForcedChunks.ticking(level, chunks))
+                .thenExecute(() -> {
+                    edge[0] = TrainGameTest.lay(helper, from, 60);
+                    unloader[0] = (RailUnloaderMachine) build(level, middle, front, RailUnloaderMachine.SLICES, RailStations.UNLOADER.getBlock(),
+                            GTMachines.ITEM_EXPORT_BUS[GTValues.LV].getBlock());
+                    car[0] = TrainGameTest.car(helper, "rail_wagon", from.add(0, 0.5, 30));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(unloader[0].isFormed(), "not formed"))
+                .thenWaitUntil(() -> helper.assertTrue(car[0].isRailed(), "not on the track"))
+                .thenExecute(() -> {
+                    helper.assertTrue(unloader[0].middle().distanceTo(Vec3.atBottomCenterOf(middle)) < 1e-6, "grab at " + unloader[0].middle());
+                    helper.assertTrue(unloader[0].machinery().stream().noneMatch(at -> level.getBlockState(at).isAir()), "hides air");
+                    ItemHandlerHelper.insertItemStacked(car[0].getItemHandler(), new ItemStack(Items.RAW_IRON, 64), false);
+                })
+                .thenExecuteAfter(80, () -> helper.assertTrue(car[0].countItem(Items.RAW_IRON) == 64, "takes without power"))
+                .thenExecute(() -> supply(level, hatch, front))
+                .thenWaitUntil(() -> {
+                    spent[0] += supply(level, hatch, front);
+                    helper.assertTrue(car[0].countItem(Items.RAW_IRON) == 0, "still in the wagon");
+                })
+                .thenExecute(() -> {
+                    helper.assertTrue(spent[0] > 0, "cost nothing");
+                    level.setBlockAndUpdate(post, Blocks.AIR.defaultBlockState());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(!unloader[0].isFormed(), "formed without a post"))
+                .thenExecute(() -> {
+                    helper.assertTrue(!unloader[0].unloading().samples().isEmpty(), "lost the load with the structure");
+                    level.setBlockAndUpdate(post, frame().defaultBlockState());
+                })
+                .thenWaitUntil(() -> {
+                    supply(level, hatch, front);
+                    var items = level.getCapability(Capabilities.ItemHandler.BLOCK, bus, front);
+                    int count = 0;
+                    for (int slot = 0; slot < items.getSlots(); slot++) {
+                        count += items.getStackInSlot(slot).getCount();
+                    }
+                    helper.assertTrue(count == 64, "bus holds " + count);
+                })
+                .thenExecute(() -> car[0].discard())
+                .thenWaitUntil(() -> helper.assertTrue(rail.trains().of(car[0].getUUID()) == null, "left behind"))
+                .thenExecute(() -> {
+                    helper.assertTrue(rail.remove(edge[0]), "track still held");
+                    ForcedChunks.set(level, chunks, false);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "powerline_arena", timeoutTicks = 1200)
+    public static void theFluidStationFollowsItsHatch(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RailLevel rail = RailLevel.get(level);
+        Vec3 from = TrainGameTest.lane(helper, 3);
+        List<ChunkPos> chunks = ForcedChunks.along(from.add(-8, 0, 0), from.add(8, 0, 60));
+        ForcedChunks.set(level, chunks, true);
+        BlockPos middle = BlockPos.containing(from.add(0, 0, 30));
+        Direction front = Direction.WEST;
+        BlockPos power = middle.relative(front, 6).relative(front.getClockWise(), -2), hatch = middle.relative(front, 6).relative(front.getClockWise(), 2);
+        int[] edge = new int[1];
+        long[] spent = new long[1];
+        RailCar[] car = new RailCar[1];
+        RailFluidMachine[] station = new RailFluidMachine[1];
+        helper.startSequence()
+                .thenWaitUntil(ForcedChunks.ticking(level, chunks))
+                .thenExecute(() -> {
+                    edge[0] = TrainGameTest.lay(helper, from, 60);
+                    station[0] = (RailFluidMachine) build(level, middle, front, RailFluidMachine.SLICES, RailStations.FLUID.getBlock(),
+                            GTMachines.FLUID_IMPORT_HATCH[GTValues.LV].getBlock());
+                    car[0] = TrainGameTest.car(helper, "rail_tanker", from.add(0, 0.5, 30));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(station[0].isFormed(), "not formed"))
+                .thenWaitUntil(() -> helper.assertTrue(car[0].isRailed(), "not on the track"))
+                .thenExecute(() -> {
+                    helper.assertTrue(station[0].middle().distanceTo(Vec3.atBottomCenterOf(middle)) < 1e-6, "drawn at " + station[0].middle());
+                    helper.assertTrue(station[0].machinery().stream().noneMatch(at -> level.getBlockState(at).isAir()), "hides air");
+                    var fluids = level.getCapability(Capabilities.FluidHandler.BLOCK, hatch, front);
+                    helper.assertTrue(fluids.fill(new FluidStack(Fluids.WATER, 4000), IFluidHandler.FluidAction.EXECUTE) == 4000, "hatch refused");
+                })
+                .thenExecuteAfter(80, () -> helper.assertTrue(water(car[0]) == 0 && station[0].tank().getFluidAmount() == 4000,
+                        "without power: car " + water(car[0]) + ", tank " + station[0].tank().getFluidAmount()))
+                .thenExecute(() -> supply(level, power, front))
+                .thenWaitUntil(() -> {
+                    spent[0] += supply(level, power, front);
+                    helper.assertTrue(water(car[0]) == 4000, "car holds " + water(car[0]));
+                })
+                .thenExecute(() -> {
+                    helper.assertTrue(spent[0] > 0, "cost nothing");
+                    level.setBlockAndUpdate(hatch, facing(GTMachines.FLUID_EXPORT_HATCH[GTValues.LV].getBlock(), front));
+                })
+                .thenWaitUntil(() -> {
+                    supply(level, power, front);
+                    helper.assertTrue(station[0].isFormed() && water(car[0]) == 0, "car still holds " + water(car[0]));
+                })
+                .thenWaitUntil(() -> {
+                    int there = level.getCapability(Capabilities.FluidHandler.BLOCK, hatch, front).getFluidInTank(0).getAmount();
+                    helper.assertTrue(there == 4000, "hatch holds " + there);
+                })
+                .thenExecute(() -> level.setBlockAndUpdate(middle.relative(front, 3).above(4).relative(front.getClockWise(), 2), Blocks.AIR.defaultBlockState()))
+                .thenExecuteAfter(5, () -> helper.assertTrue(!station[0].isFormed(), "formed without a post"))
+                .thenExecute(() -> car[0].discard())
+                .thenWaitUntil(() -> helper.assertTrue(rail.trains().of(car[0].getUUID()) == null, "left behind"))
+                .thenExecute(() -> {
+                    helper.assertTrue(rail.remove(edge[0]), "track still held");
+                    ForcedChunks.set(level, chunks, false);
+                })
+                .thenSucceed();
+    }
+
+    /** A hatch holds a second of work. Returns what was missing. */
+    private static long supply(ServerLevel level, BlockPos hatch, Direction front) {
+        var energy = GTCapabilityHelper.getEnergyContainer(level, hatch, front);
+        return energy.changeEnergy(energy.getEnergyCapacity() - energy.getEnergyStored());
+    }
+
+    private static int water(RailCar car) {
+        return car.cargoTank().getFluidInTank(0).getAmount();
     }
 }
