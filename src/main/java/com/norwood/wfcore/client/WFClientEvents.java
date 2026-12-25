@@ -49,9 +49,6 @@ public class WFClientEvents {
     /** Shared research-unit model; every research unit visual reuses the same imported asset. */
     public static final MachineModel RESEARCH_MODEL = new MachineModel(WFCore.id("model/research_render.gltf"));
 
-    /** Shared iron-dome model for the interceptor battery; rides above the controller's casing. */
-    public static final MachineModel IRON_DOME_MODEL = new MachineModel(WFCore.id("model/iron_dome.gltf"));
-
     /** tools/engine_models.py; vehicle factories and the engine items. */
     public static final MachineModel ENGINE_MODEL = new MachineModel(WFCore.id("model/assembly_engine.glb"));
     public static final MachineModel ENGINE_TANK_MODEL = new MachineModel(WFCore.id("model/assembly_engine_tank.glb"));
@@ -74,9 +71,6 @@ public class WFClientEvents {
                     GemRenderMachineVisual.of(DRILL_RIG_MODEL, new BlockPos(0, -2, 1)));
             visualize(WFMachines.RESEARCH_UNIT.getBlockEntityType(),
                     GemRenderMachineVisual.of(RESEARCH_MODEL, new BlockPos(4, 0, 3)));
-            visualize(WFMachines.INTERCEPTOR.getBlockEntityType(),
-                    GemRenderMachineVisual.of(IRON_DOME_MODEL, new BlockPos(0, 1, 1), new BlockPos(0, 1, 3),
-                            new BlockPos(0, 3, 6)));
             if (RailStations.isLoaded()) {
                 RailStationsClient.init();
             }

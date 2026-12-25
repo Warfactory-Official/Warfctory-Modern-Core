@@ -27,7 +27,7 @@ import java.util.function.Supplier;
  * A reusable scrollable missile pick-list: a header, a fixed pool of row widgets each bound to entry <i>i</i>
  * of a live {@code id -> count} snapshot (item icon + "Name xCount", blue highlight on the selection), and a
  * centred empty-state hint. Clicking a row writes the missile's registry id through a {@link StringSyncValue}
- * (C2S). Shared by the Missile Launch Silo (strike missiles) and the Interceptor Battery (interceptors).
+ * (C2S).
  * <p>
  * The icon and label are drawn directly in each row's draw lambda at explicit x — a child {@code TextWidget}
  * gets centred by the {@code ButtonWidget} layout regardless of its pos/alignment, so we bypass it to

@@ -6,7 +6,6 @@ import com.gregtechceu.gtceu.api.multiblock.util.RelativeDirection;
 import com.mojang.math.Axis;
 import com.norwood.wfcore.client.debug.ModelTransformDebug;
 import com.norwood.wfcore.client.render.mask.RenderMaskManager;
-import com.wf.gemrender.gltf.AnimationDrive;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.render.GemRenderInstance;
 import com.wf.gemrender.render.GemRenderInstanceTypes;
@@ -45,8 +44,6 @@ public class GemRenderMachineVisual<T extends MetaMachine> extends AbstractBlock
 
     private GemRenderInstance instance;
 
-    /** Built once per clip, for the machines that drive their pose by parameter rather than by clock. */
-    private AnimationDrive drive;
 
     /** Rebuilt only when the machine's facing or the debug editor's offsets change. */
     private final Matrix4f pose = new Matrix4f();
@@ -99,7 +96,7 @@ public class GemRenderMachineVisual<T extends MetaMachine> extends AbstractBlock
         controller.advance(animated, animations, level.getGameTime() + ctx.partialTick());
 
         MachineClip clip = animations.get(controller.getCurrent());
-        float time = clip == null ? 0f : timeOf(animated, clip);
+        float time = clip == null ? 0f : clip.timeAt(controller.getTime());
 
         // Distance decides how coarse the pose is, never whether there is one. An instance carries an
         // offset into a bone palette that is rebuilt from nothing every frame, so a machine that sits a
@@ -129,26 +126,6 @@ public class GemRenderMachineVisual<T extends MetaMachine> extends AbstractBlock
         if (changed) {
             instance.setChanged();
         }
-    }
-
-    /**
-     * Clip-local time: the controller's own clock, unless the machine drives the pose directly.
-     * <p>
-     * An override is a fraction of the clip rather than a moment in it — the interceptor ramps its dome
-     * open and closed off {@code deployProgress}, which is a position, not a time. {@link AnimationDrive}
-     * is the GemRender API for exactly that: it maps a parameter onto the clip and holds the end frames
-     * outside the range, so a dome that is 40% deployed is at 40% of the animation whether it is opening
-     * or closing.
-     */
-    private float timeOf(IAnimatedMachine animated, MachineClip clip) {
-        float override = animated.getAnimationOverride();
-        if (override < 0f) {
-            return clip.timeAt(controller.getTime());
-        }
-        if (drive == null || drive.clip() != clip.clip()) {
-            drive = AnimationDrive.ranged(clip.clip(), 0f, 1f);
-        }
-        return drive.timeAt(override);
     }
 
     @Override

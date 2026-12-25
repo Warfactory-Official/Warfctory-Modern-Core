@@ -72,11 +72,6 @@ public class MissileFactoryMachine extends WorkableElectricMultiblockMachine imp
         return stored(MissileLauncherMachine::isLaunchableMissile);
     }
 
-    /** Stored interceptor missiles by item registry id — what a linked Interceptor Battery may draw. */
-    public Map<String, Integer> storedInterceptors() {
-        return stored(InterceptorMachine::isInterceptorMissile);
-    }
-
     /** Every stored missile (strike + interceptor) by item registry id, for the factory's own readout. */
     public Map<String, Integer> storedAll() {
         return stored(stack -> stack.getItem() instanceof MissileItem);
@@ -110,11 +105,6 @@ public class MissileFactoryMachine extends WorkableElectricMultiblockMachine imp
     /** Extracts one launchable missile of the given registry id from the core, or EMPTY if none is stored. */
     public ItemStack extractMissile(String missileId) {
         return extract(missileId, MissileLauncherMachine::isLaunchableMissile);
-    }
-
-    /** Extracts one interceptor missile of the given registry id from the core, or EMPTY if none is stored. */
-    public ItemStack extractInterceptor(String missileId) {
-        return extract(missileId, InterceptorMachine::isInterceptorMissile);
     }
 
     private ItemStack extract(String missileId, Predicate<ItemStack> filter) {

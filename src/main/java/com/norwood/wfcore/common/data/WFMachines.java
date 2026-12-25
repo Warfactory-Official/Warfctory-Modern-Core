@@ -92,7 +92,6 @@ public class WFMachines {
     public static MachineEntry<MultiblockMachineDefinition> STEAM_WIREMILL;
     public static MachineEntry<MultiblockMachineDefinition> MISSILE_FACTORY;
     public static MachineEntry<MultiblockMachineDefinition> MISSILE_LAUNCHER;
-    public static MachineEntry<MultiblockMachineDefinition> INTERCEPTOR;
     public static MachineEntry<MultiblockMachineDefinition> GREENHOUSE;
     public static MachineEntry<MultiblockMachineDefinition> MOB_FARMER;
     public static MachineEntry<MultiblockMachineDefinition> CRAFTING_STATION;
@@ -1310,38 +1309,6 @@ public class WFMachines {
                 .workableCasingModel(WFCore.id("block/casings/reinforced_stainless_casing"),
                         GTCEu.id("block/machines/assembler"))
                 .register();
-
-        INTERCEPTOR = WF_MACHINES.multiblock("interceptor", InterceptorMachine::new)
-                .langValue("Interceptor Battery")
-                // Auto-added from the "...machine.interceptor.tooltip" lang key (see missile_factory).
-                .hasBER(false)
-                .rotationState(RotationState.NON_Y_AXIS)
-                .appearanceBlock(GTBlocks.STEEL_HULL)
-                .allowFlip(false)
-                .pattern(definition -> {
-                    var pattern = MultiblockPatternBuilder.start(
-                                RelativeDirection.RIGHT, RelativeDirection.UP, RelativeDirection.FRONT);
-                    for (String[] aisle : InterceptorStructure.AISLES) {
-                        pattern.slice(aisle);
-                    }
-                    return pattern
-                            .where('S', controller(blocks(definition.getBlock())))
-                            .where('A', blocks(GTBlocks.CASING_STEEL_SOLID.get()) // gtceu:solid_machine_casing x22
-                                    .or(abilities(PartAbility.INPUT_ENERGY).setMinGlobalLimited(1)
-                                            .setMaxGlobalLimited(2, 1))
-                                    // Maintenance Hatch (required once maintenance is enabled in the GT config).
-                                    .or(autoAbilities(true, false, false)))
-                            .where('B', frames(GTMaterials.BlackSteel)) // gtceu:black_steel_frame x4
-                            .where('C', blocks(WFBlocks.GALVANIZED_STEEL_CASING.get()))
-                            .where('D', frames(WFMaterials.GalvanizedSteel)) // wfcore:galvanized_steel_frame x4
-                            .where(' ', any())
-                            .build();
-                })
-                // Same casing + assembler front as the Light Plane Assembler.
-                .workableCasingModel(GTCEu.id("block/casings/steam/steel/side"),
-                        GTCEu.id("block/machines/assembler"))
-                .register();
-
 
         GREENHOUSE = WF_MACHINES.multiblock("greenhouse", WorkableElectricMultiblockMachine::new)
                 .langValue("Greenhouse")

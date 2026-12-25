@@ -16,8 +16,7 @@ import java.util.List;
 
 /**
  * A reusable terminal-style status readout: a black CRT box with a green prompt, the status text typed out one
- * character at a time whenever the state changes, a blinking block cursor, and two-line word-wrapping. Shared
- * by the Missile Launch Silo and the Interceptor Battery so both read identically.
+ * character at a time whenever the state changes, a blinking block cursor, and two-line word-wrapping.
  * <p>
  * All animation state lives client-side in a captured {@link Anim}, driven by the widget's per-tick
  * {@code onUpdateListener} and painted in its {@code background} draw lambda — both run only on the client, so

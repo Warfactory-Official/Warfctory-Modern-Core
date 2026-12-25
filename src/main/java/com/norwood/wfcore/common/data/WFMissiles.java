@@ -24,7 +24,7 @@ import static com.norwood.wfcore.WFCore.WF_MACHINES;
  * with WF-B's public builder (see {@link #missile}); the warheads come from {@link WFWarheads}.
  *
  * <h2>Families</h2>
- * The Missile Factory / Launch Silo / Interceptor Battery all unlock at <b>HV</b>, so the whole suite is gated
+ * The Missile Factory / Launch Silo unlock at <b>HV</b>, so the whole suite is gated
  * HV-and-up; tiers below are relative <b>within</b> that (HV entry → EV → IV apex). Balance is tuned against the
  * interceptor engine, whose kill math is (verified in {@code MissileEntity.tryIntercept}/{@code evadeBoost}):
  * <pre>
@@ -351,7 +351,7 @@ public class WFMissiles {
                         .accel(0.5, 0.5).fuel(MissileEntity.FuelType.LIQUID, 14000));
 
         // =========================== INTERCEPTORS ==========================================================
-        // .interceptor(chance) flags preset().isInterceptor() (routes to the Interceptor Battery) and sets the
+        // .interceptor(chance) flags preset().isInterceptor() and sets the
         // base kill roll. Speed matters twice: to run a target down (else the crossing-shot penalty), and to
         // deny its evasion (min(1, missileSpeed/interceptorSpeed) in evadeBoost).
 

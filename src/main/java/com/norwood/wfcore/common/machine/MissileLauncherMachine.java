@@ -1097,7 +1097,6 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
     }
 
     // ---------------------------------------------------------------------------------------------
-    // Merged in from the former MissileLauncherBlockEntity (see InterceptorMachine for the rationale).
     // The missile-listener registration lived on the block entity because that was the object with a
     // level and a position; the machine now has both.
     // ---------------------------------------------------------------------------------------------

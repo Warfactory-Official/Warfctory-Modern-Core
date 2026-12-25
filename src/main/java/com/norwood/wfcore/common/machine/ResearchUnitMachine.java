@@ -1027,7 +1027,6 @@ public class ResearchUnitMachine extends MultiblockControllerMachine
     }
 
     // ---------------------------------------------------------------------------------------------
-    // Merged in from the former ResearchUnitBlockEntity (see InterceptorMachine for the rationale).
     // ---------------------------------------------------------------------------------------------
 
     @Override
