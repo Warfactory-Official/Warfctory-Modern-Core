@@ -118,7 +118,7 @@ public class LargeTransformerMachine extends MultiblockControllerMachine
         rig.coolantInput = new FluidHandlerList(coolant);
         rig.heat.set(temperatureDeciK / 10.0);
         if (!isRemote()) {
-            tickSub = subscribeServerTick(this::tickTransformer);
+            tickSub = subscribeServerTick(tickSub, this::tickTransformer);
         }
     }
 

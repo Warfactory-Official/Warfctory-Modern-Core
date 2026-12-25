@@ -99,7 +99,7 @@ public class ChunkReinforcerMachine extends MultiblockControllerMachine
             }
         }
         if (!isRemote()) {
-            tickSub = subscribeServerTick(this::tickReinforcer);
+            tickSub = subscribeServerTick(tickSub, this::tickReinforcer);
         }
     }
 

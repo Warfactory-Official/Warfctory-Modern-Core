@@ -110,7 +110,7 @@ public class DrillRigMachine extends WorkableMultiblockMachine implements IAnima
         this.lastScanTick = Long.MIN_VALUE;
         invalidateClusterCache();
         if (!isRemote()) {
-            this.displayTickSub = subscribeServerTick(this::refreshDisplayTick);
+            this.displayTickSub = subscribeServerTick(displayTickSub, this::refreshDisplayTick);
         }
     }
 

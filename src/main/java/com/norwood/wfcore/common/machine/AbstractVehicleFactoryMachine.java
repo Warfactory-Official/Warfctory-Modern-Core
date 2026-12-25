@@ -130,7 +130,7 @@ public abstract class AbstractVehicleFactoryMachine extends WorkableElectricMult
         this.spawnPosKey = resolved != null ? resolved.asLong() : NO_POS;
         syncDataHolder.markClientSyncFieldDirty("spawnPosKey");
         if (!isRemote()) {
-            deploySub = subscribeServerTick(this::tryDeploy);
+            deploySub = subscribeServerTick(deploySub, this::tryDeploy);
         }
     }
 

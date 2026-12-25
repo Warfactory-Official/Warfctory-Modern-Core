@@ -175,7 +175,7 @@ public class RadarMachine extends MultiblockControllerMachine
         this.energyContainer = new EnergyContainerList(containers);
         this.voltageTier = GTUtil.getTierByVoltage(energyContainer.getInputVoltage());
         if (!isRemote()) {
-            tickSub = subscribeServerTick(this::tickRadar);
+            tickSub = subscribeServerTick(tickSub, this::tickRadar);
         }
     }
 
