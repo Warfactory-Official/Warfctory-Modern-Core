@@ -39,8 +39,7 @@
     "NeoForgeLoadingOverlayMixin",
     "PlayerTabRankMixin",
     "ScreenPanoramaMixin",
-    "SlotHighlightMixin",
-    "TrueTypeGlyphProviderMixin"
+    "SlotHighlightMixin"
   ],
   "injectors": {
     "defaultRequire": 1
