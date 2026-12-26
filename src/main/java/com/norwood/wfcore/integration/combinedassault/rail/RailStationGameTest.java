@@ -11,11 +11,14 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -488,6 +491,22 @@ public class RailStationGameTest {
                     ForcedChunks.set(level, chunks, false);
                 })
                 .thenSucceed();
+    }
+
+    /** Chunk sent to a player before the station's first tick. */
+    @GameTest(template = "powerline_arena")
+    public static void aStationSentEarlyShowsItsState(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        for (Block station : List.of(RailStations.SHOP.getBlock(), RailStations.CRANE.getBlock(), RailStations.LOADER.getBlock(),
+                RailStations.UNLOADER.getBlock(), RailStations.FLUID.getBlock(), RailStations.CHARGER.getBlock())) {
+            BlockEntity machine = ((EntityBlock) station).newBlockEntity(helper.absolutePos(new BlockPos(2, 2, 2)),
+                    station.defaultBlockState());
+            machine.setLevel(level);
+            machine.getUpdateTag(level.registryAccess());
+            CompoundTag shown = machine instanceof RailShopMachine shop ? shop.shown : ((RailStationMachine) machine).shown;
+            helper.assertFalse(shown.isEmpty(), station + " shows nothing");
+        }
+        helper.succeed();
     }
 
     /** Hatch and bus in the footing beside the cabinet. */

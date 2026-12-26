@@ -7,6 +7,7 @@ import java.util.function.Consumer;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.AABB;
@@ -55,7 +56,7 @@ public abstract class RailStationMachine extends MultiblockControllerMachine
     private final BlockPos controller;
     private final IO io;
     @SyncToClient
-    private CompoundTag shown = new CompoundTag();
+    CompoundTag shown = new CompoundTag();
     private CompoundTag seen = shown;
     @SyncToClient
     protected boolean powered = true;
@@ -232,6 +233,13 @@ public abstract class RailStationMachine extends MultiblockControllerMachine
         }
         tickModel();
         clientTick.accept(this);
+    }
+
+    /** Chunk packet may precede the first tick. */
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider lookup) {
+        shown = show();
+        return super.getUpdateTag(lookup);
     }
 
     @Override

@@ -9,6 +9,7 @@ import java.util.function.Consumer;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -77,7 +78,7 @@ public class RailShopMachine extends AbstractVehicleFactoryMachine
     private final Hoisting hoisting = new Hoisting();
     private final Mending mending = new Mending();
     @SyncToClient
-    private CompoundTag shown = new CompoundTag();
+    CompoundTag shown = new CompoundTag();
     private CompoundTag seen = shown;
     private volatile boolean track;
     private boolean open;
@@ -291,13 +292,7 @@ public class RailShopMachine extends AbstractVehicleFactoryMachine
         }
         if (turned | hoisting.takeChanged() | mending.takeChanged() | id != null && logic.getProgress() % RESEND == 0) {
             setChanged();
-            shown = hoisting.save();
-            shown.putBoolean("mending", mending.working());
-            if (id != null) {
-                shown.putString("building", id.toString());
-                shown.putInt("progress", logic.getProgress());
-                shown.putInt("duration", logic.getDuration());
-            }
+            shown = look();
             syncDataHolder.markClientSyncFieldDirty("shown");
         }
     }
@@ -336,6 +331,24 @@ public class RailShopMachine extends AbstractVehicleFactoryMachine
         }
         hoisting.tickClient(getLevel(), middle());
         clientTick.accept(this);
+    }
+
+    /** Chunk packet may precede the first tick. */
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider lookup) {
+        shown = look();
+        return super.getUpdateTag(lookup);
+    }
+
+    private CompoundTag look() {
+        CompoundTag tag = hoisting.save();
+        tag.putBoolean("mending", mending.working());
+        if (building != null) {
+            tag.putString("building", building.toString());
+            tag.putInt("progress", getRecipeLogic().getProgress());
+            tag.putInt("duration", getRecipeLogic().getDuration());
+        }
+        return tag;
     }
 
     @Override
