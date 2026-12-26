@@ -111,6 +111,7 @@ neoForge {
         }
         gameTestServer {
             type = 'gameTestServer'
+            jvmArgument('-Xmx4g')
             gameDirectory = project.file('run/gametest')
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
