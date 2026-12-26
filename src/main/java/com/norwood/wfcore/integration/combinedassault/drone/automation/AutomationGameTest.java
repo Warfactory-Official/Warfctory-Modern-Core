@@ -21,7 +21,9 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -30,6 +32,7 @@ import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.block.property.GTBlockStateProperties;
 import com.gregtechceu.gtceu.api.blockentity.PipeBlockEntity;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
+import com.gregtechceu.gtceu.api.misc.LockableFluidTank;
 import com.gregtechceu.gtceu.api.machine.trait.notifiable.NotifiableEnergyContainer;
 import com.gregtechceu.gtceu.api.cover.filter.SimpleItemFilter;
 import com.gregtechceu.gtceu.common.cover.ConveyorCover;
@@ -44,9 +47,12 @@ import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.machine.multiblock.part.EnergyHatchPartMachine;
 import com.gregtechceu.gtceu.common.machine.multiblock.part.FluidHatchPartMachine;
 import com.gregtechceu.gtceu.common.machine.multiblock.part.ItemBusPartMachine;
+import com.gregtechceu.gtceu.common.machine.storage.QuantumChestMachine;
 import com.gregtechceu.gtceu.common.machine.storage.QuantumTankMachine;
 import com.mojang.authlib.GameProfile;
 import com.norwood.wfcore.WFCore;
+import com.norwood.wfcore.mixin.QuantumChestLockAccessor;
+import com.norwood.wfcore.mixin.QuantumTankLockInvoker;
 import com.wf.wflib.build.api.Blueprint;
 import com.wf.wflib.build.api.BlueprintFormat.BlueprintException;
 import com.wf.wflib.build.plan.AreaScan;
@@ -186,6 +192,7 @@ public class AutomationGameTest {
                 MachineSettings wanted = MachineSettings.parse(turned.settings().get(cell)).turned(turn);
                 MachineSettings got = MachineSettings.parse(copy.settings().get(cell));
                 helper.assertTrue(wanted.values().equals(got.values()), turn + " cell " + cell + ": " + got.values() + ", wanted " + wanted.values());
+                helper.assertTrue(wanted.lock().equals(got.lock()), turn + " cell " + cell + ": " + got.lock());
                 helper.assertTrue(covers(wanted).equals(covers(got)), turn + " cell " + cell + ": " + covers(got) + ", wanted " + covers(wanted));
             }
             helper.assertTrue(fit(level, AutomationFitting.of(turned, turn, corner), paid) == null && paid.size() == 3, "paid twice: " + paid);
@@ -445,6 +452,95 @@ public class AutomationGameTest {
                 }
             }
         }
+        helper.succeed();
+    }
+
+    private static QuantumTankMachine tank(ServerLevel level, BlockPos corner) {
+        return (QuantumTankMachine) level.getBlockEntity(corner);
+    }
+
+    private static QuantumChestMachine chest(ServerLevel level, BlockPos corner) {
+        return (QuantumChestMachine) level.getBlockEntity(corner.east());
+    }
+
+    private static FluidHatchPartMachine hatch(ServerLevel level, BlockPos corner) {
+        return (FluidHatchPartMachine) level.getBlockEntity(corner.east(2));
+    }
+
+    private static LockableFluidTank locking(FluidHatchPartMachine hatch) {
+        return (LockableFluidTank) hatch.tank;
+    }
+
+    @GameTest(template = "powerline_arena")
+    public static void locksAreCopiedAndContentsAreNot(GameTestHelper helper) throws BlueprintException {
+        ServerLevel level = helper.getLevel();
+        BlockPos from = helper.absolutePos(new BlockPos(2, 2, 2)), to = from.offset(8, 0, 0);
+        floor(level, from);
+        floor(level, to);
+        put(level, from, facing(gt("lv_super_tank"), Direction.NORTH));
+        put(level, from.east(), facing(gt("lv_super_chest"), Direction.NORTH));
+        put(level, from.east(2), facing(gt("lv_output_hatch"), Direction.NORTH));
+        FluidStack oxygen = GTMaterials.Oxygen.getFluid(1000), water = new FluidStack(Fluids.WATER, 1000);
+        tank(level, from).getFluidHandlerCap(null, false).fill(oxygen, IFluidHandler.FluidAction.EXECUTE);
+        ((QuantumTankLockInvoker) tank(level, from)).wfcore$setLocked(oxygen.copy());
+        chest(level, from).getItemHandlerCap(null, false).insertItem(0, new ItemStack(Items.IRON_INGOT, 64), false);
+        ((QuantumChestLockAccessor) chest(level, from)).wfcore$lockedItem().setStackInSlot(0, new ItemStack(Items.IRON_INGOT));
+        hatch(level, from).tank.fillInternal(oxygen.copy(), IFluidHandler.FluidAction.EXECUTE);
+        locking(hatch(level, from)).setLocked(true);
+        helper.assertTrue(locking(hatch(level, from)).isLocked() && !hatch(level, from).tank.getFluidInTank(0).isEmpty(), "hatch not set up");
+
+        Blueprint stores = scan(level, from, new BlockPos(3, 1, 1));
+        AutomationFitting fitting = AutomationFitting.of(stores, Rotation.NONE, to);
+        place(level, stores, to);
+        List<Item> paid = new ArrayList<>();
+        helper.assertTrue(fit(level, fitting, paid) == null && paid.isEmpty(), fitting.waiting() + " " + paid);
+
+        QuantumTankMachine tank = tank(level, to);
+        helper.assertTrue(tank.isLocked() && tank.getLockedFluid().is(oxygen.getFluid()), "tank " + tank.getLockedFluid());
+        helper.assertTrue(tank.getStored().isEmpty() && tank.getStoredAmount() == 0, "tank came with " + tank.getStored());
+        helper.assertTrue(tank.getFluidHandlerCap(null, false).fill(water, IFluidHandler.FluidAction.SIMULATE) == 0, "tank takes water");
+        QuantumChestMachine chest = chest(level, to);
+        helper.assertTrue(chest.getLockedItem().is(Items.IRON_INGOT), "chest " + chest.getLockedItem());
+        helper.assertTrue(chest.getStored().isEmpty() && chest.getStoredAmount() == 0, "chest came with " + chest.getStored());
+        FluidHatchPartMachine hatch = hatch(level, to);
+        helper.assertTrue(locking(hatch).isLocked() && locking(hatch).getLockedFluid().getFluid().is(oxygen.getFluid()), "hatch not locked");
+        helper.assertTrue(hatch.tank.getFluidInTank(0).isEmpty(), "hatch came with " + hatch.tank.getFluidInTank(0));
+        helper.assertTrue(hatch.tank.fillInternal(water, IFluidHandler.FluidAction.SIMULATE) == 0 &&
+                hatch.tank.fillInternal(oxygen, IFluidHandler.FluidAction.SIMULATE) == 1000, "hatch filter");
+        helper.succeed();
+    }
+
+    @GameTest(template = "powerline_arena")
+    public static void forgedLocksAreDropped(GameTestHelper helper) throws BlueprintException {
+        ServerLevel level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(2, 2, 2));
+        floor(level, at);
+        put(level, at, facing(gt("lv_super_tank"), Direction.NORTH));
+        put(level, at.east(), facing(gt("lv_super_chest"), Direction.NORTH));
+        put(level, at.east(2), facing(gt("lv_output_hatch"), Direction.NORTH));
+        put(level, at.east(3), facing(gt("lv_input_hatch"), Direction.NORTH));
+        for (String id : List.of("\"\"", "\"gtceu:nothing\"", "\"minecraft:air\"", "\"minecraft:empty\"", "\"a b\"", "7", "[]",
+                "\"minecraft:" + "a".repeat(1900) + "\"")) {
+            MachineSettings forged = MachineSettings.parse("{lockedFluid:" + id + ",lockedItem:" + id + "}");
+            helper.assertTrue(forged.lock().fluid() == null && forged.lock().item() == null, "took " + id);
+            for (int i = 0; i < 3; i++) {
+                forged.apply(level.getBlockEntity(at.east(i)), cost -> true);
+            }
+        }
+        helper.assertTrue(!tank(level, at).isLocked() && chest(level, at).getLockedItem().isEmpty() && !locking(hatch(level, at)).isLocked(), "locked");
+
+        MachineSettings water = MachineSettings.parse("{lockedFluid:\"minecraft:water\"}");
+        FluidHatchPartMachine input = (FluidHatchPartMachine) level.getBlockEntity(at.east(3));
+        water.apply(input, cost -> true);
+        helper.assertTrue(input.tank.fillInternal(GTMaterials.Oxygen.getFluid(1000), IFluidHandler.FluidAction.SIMULATE) > 0, "locked an input hatch");
+        hatch(level, at).tank.fillInternal(GTMaterials.Oxygen.getFluid(1000), IFluidHandler.FluidAction.EXECUTE);
+        water.apply(hatch(level, at), cost -> true);
+        helper.assertTrue(!locking(hatch(level, at)).isLocked() &&
+                hatch(level, at).tank.fillInternal(GTMaterials.Oxygen.getFluid(1000), IFluidHandler.FluidAction.SIMULATE) > 0, "oxygen hatch locked to water");
+
+        MachineSettings old = MachineSettings.parse("{on:1L}");
+        old.apply(tank(level, at), cost -> true);
+        helper.assertTrue(!tank(level, at).isLocked() && old.lock().fluid() == null, "lock from nowhere");
         helper.succeed();
     }
 

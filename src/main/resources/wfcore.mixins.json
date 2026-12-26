@@ -19,6 +19,8 @@
     "PipeBlockEntitySpanMixin",
     "PipeBlockSpanMixin",
     "PlayerListMaintenanceGateMixin",
+    "QuantumChestLockAccessor",
+    "QuantumTankLockInvoker",
     "SplashPotionMixin"
   ],
   "client": [

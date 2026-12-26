@@ -38,7 +38,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.wf.wflib.build.api.BlueprintFormat.BlueprintException;
 
 /** What a GregTech machine or pipe is set to. Everything {@link #parse} lets through is safe to {@link #apply}. */
-record MachineSettings(Map<String, Long> values, Map<Direction, CoverSettings> covers) {
+record MachineSettings(Map<String, Long> values, Map<Direction, CoverSettings> covers, LockSettings lock) {
 
     static final String OPEN = "open";
     static final String SHUT = "shut";
@@ -110,6 +110,7 @@ record MachineSettings(Map<String, Long> values, Map<Direction, CoverSettings> c
         }
         CompoundTag tag = new CompoundTag();
         Option.read(OPTIONS, block, tag);
+        LockSettings.read(block, tag);
         CompoundTag covers = new CompoundTag();
         for (Direction side : GTUtil.DIRECTIONS) {
             CoverBehavior cover = holder.getCoverAtSide(side);
@@ -142,7 +143,7 @@ record MachineSettings(Map<String, Long> values, Map<Direction, CoverSettings> c
                     out.put(side, CoverSettings.parse(covers.getCompound(side.getName())));
                 }
             }
-            return new MachineSettings(Option.parse(OPTIONS, tag), out);
+            return new MachineSettings(Option.parse(OPTIONS, tag), out, LockSettings.parse(tag));
         } catch (CommandSyntaxException e) {
             throw new BlueprintException("blueprint has damaged machine settings");
         }
@@ -169,7 +170,7 @@ record MachineSettings(Map<String, Long> values, Map<Direction, CoverSettings> c
         }
         Map<Direction, CoverSettings> around = new EnumMap<>(Direction.class);
         covers.forEach((side, cover) -> around.put(turn.rotate(side), cover.turned(turn)));
-        return new MachineSettings(out, around);
+        return new MachineSettings(out, around, lock);
     }
 
     int open() {
@@ -188,6 +189,7 @@ record MachineSettings(Map<String, Long> values, Map<Direction, CoverSettings> c
             }
         }
         Option.write(OPTIONS, block, values);
+        lock.apply(block);
         block.setChanged();
         return true;
     }
