@@ -40,7 +40,9 @@
     "NeoForgeLoadingOverlayMixin",
     "PlayerTabRankMixin",
     "ScreenPanoramaMixin",
-    "SlotHighlightMixin"
+    "SlotHighlightMixin",
+    "SodiumBlockOcclusionMixin",
+    "SodiumBlockRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

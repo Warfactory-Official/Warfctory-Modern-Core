@@ -26,7 +26,7 @@ import java.util.function.Supplier;
  * {@code wfcore.api.util.RenderMaskManager}.
  * <p>
  * The masked set is published as an immutable snapshot behind a {@code volatile} reference so the
- * Sodium/Embeddium chunk-build worker threads can read it safely while the main thread mutates it (the
+ * Sodium chunk-build worker threads can read it safely while the main thread mutates it (the
  * 1.12.2 version was main-thread only and relied on the single-threaded chunk builder). The per-machine
  * mapping is only ever touched on the render/main thread.
  */

@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * Vanilla chunk-mesh path of the render mask: skip masked structure blocks so the machine's GLTF model
  * replaces them. Targets the 9-arg Forge {@code renderBatched} overload (the one the chunk rebuild task
  * actually calls); it is Forge-added so its name is stable in prod, hence {@code remap = false}.
- * (Sodium/Embeddium replace this path entirely — see {@code EmbeddiumBlockRendererMixin}.)
+ * (Sodium replaces this path: {@code SodiumBlockRendererMixin}.)
  */
 @Mixin(BlockRenderDispatcher.class)
 public class BlockRenderDispatcherMixin {
