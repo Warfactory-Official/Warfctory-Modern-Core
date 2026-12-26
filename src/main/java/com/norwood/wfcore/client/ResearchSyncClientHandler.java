@@ -7,8 +7,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
 import com.norwood.wfcore.WFCore;
-import com.norwood.wfcore.api.research.ResearchCategoryRegistry;
-import com.norwood.wfcore.api.research.ResearchRegistry;
+import com.norwood.wfcore.common.research.ResearchSyncMessage;
 
 
 @EventBusSubscriber(modid = WFCore.MOD_ID, value = Dist.CLIENT)
@@ -19,10 +18,9 @@ public final class ResearchSyncClientHandler {
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         Connection connection = event.getConnection();
-        if (connection != null && connection.isMemoryConnection()) {
-            return;
+        // null: fired by every world load, before there is a connection
+        if (connection != null && !connection.isMemoryConnection()) {
+            ResearchSyncMessage.restoreLocal();
         }
-        ResearchRegistry.clear();
-        ResearchCategoryRegistry.clear();
     }
 }

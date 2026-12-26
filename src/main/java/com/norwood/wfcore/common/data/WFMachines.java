@@ -381,24 +381,19 @@ public class WFMachines {
                 // WFClientEvents). GTM's default BER would clobber it (see RadarMachine), so disable it;
                 // the casing/front overlay still render from the chunk-mesh baked model.
                 .hasBER(false)
-                .appearanceBlock(() -> WFBlocks.ALUMINIUM_SHEET_CASING.get())
-                .pattern(definition -> MultiblockPatternBuilder.start(
-                                RelativeDirection.RIGHT, RelativeDirection.UP, RelativeDirection.FRONT)
-                        .slice(" XXXXX ", " BBBBB ", " BBBBB ", " BBBBB ", " BBBBB ", "       ", "       ")
-                        .slice(" XXXXX ", " DEEED ", " DEEED ", " DEEED ", " BBBBB ", "       ", "       ")
-                        .slice(" XXXXX ", " BBBBB ", " BBBBB ", " BBBBB ", " BBBBB ", "       ", "       ")
-                        .slice("AAAAAAA", "CCCCCCC", "CGGGGGC", "CGGGGGC", "CGGGGGC", "CCCCCCC", "AAAAAAA")
-                        .slice("AAAAAAA", "CCCCCCC", "CG   GS", "CG   GC", "CG   GC", "CCCCCCC", "AAAAAAA")
-                        .slice("AAAAAAA", "CCCCCCC", "CGGGGGC", "CGGGGGC", "CGGGGGC", "CCCCCCC", "AAAAAAA")
-                        .slice(" XXXXX ", " BBBBB ", " BBBBB ", " BBBBB ", " BBBBB ", "       ", "       ")
-                        .slice(" XXXXX ", " D   F ", " D   F ", " D   F ", " BBBBB ", "       ", "       ")
-                        .slice(" XXXXX ", " B   F ", " B   F ", " B   F ", " BBBBB ", "       ", "       ")
-                        .slice(" XXXXX ", " D   F ", " D   F ", " D   F ", " BBBBB ", "       ", "       ")
-                        .slice(" XXXXX ", " BBBBB ", " BBBBB ", " BBBBB ", " BBBBB ", "       ", "       ")
-                        .where('S', controller(blocks(definition.getBlock())))
-                        .where('A', blocks(GTBlocks.STEEL_HULL.get()))
-                        .where('B', blocks(GTBlocks.MACHINE_CASING_LV.get()))
-                        .where('X', blocks(GTBlocks.MACHINE_CASING_LV.get())
+                .appearanceBlock(() -> GTBlocks.CASING_STEEL_SOLID.get())
+                .rotationState(RotationState.NON_Y_AXIS)
+                .allowExtendedFacing(false)
+                .allowFlip(false)
+                .pattern(definition -> {
+                    var pattern = MultiblockPatternBuilder.start(
+                            RelativeDirection.RIGHT, RelativeDirection.UP, RelativeDirection.FRONT);
+                    for (String[] slice : ResearchUnitMachine.SLICES) {
+                        pattern.slice(slice);
+                    }
+                    return pattern
+                        .where('C', controller(blocks(definition.getBlock())))
+                        .where('S', blocks(GTBlocks.CASING_STEEL_SOLID.get())
                                 .or(abilities(PartAbility.INPUT_ENERGY).setMinGlobalLimited(1).setMaxGlobalLimited(2,
                                         1))
                                 .or(abilities(PartAbility.IMPORT_ITEMS).setMinGlobalLimited(1).setMaxGlobalLimited(1,
@@ -411,14 +406,16 @@ public class WFMachines {
                                 .or(abilities(PartAbility.COMPUTATION_DATA_RECEPTION))
                                 // Maintenance Hatch (required once maintenance is enabled in the GT config).
                                 .or(autoAbilities(true, false, false)))
-                        .where('C', blocks(GTBlocks.CASING_STEEL_SOLID.get()))
-                        .where('D', frames(WFMaterials.GalvanizedSteel))
-                        .where('E', blocks(GTBlocks.FIREBOX_STEEL.get()))
-                        .where('F', blocks(GTBlocks.CASING_TEMPERED_GLASS.get()))
-                        .where('G', blocks(GTBlocks.COIL_CUPRONICKEL.get()))
+                        .where('T', blocks(GTBlocks.CASING_STEEL_SOLID.get()))
+                        .where('F', frames(WFMaterials.GalvanizedSteel))
+                        .where('P', blocks(GTBlocks.CASING_STEEL_PIPE.get()))
+                        .where('L', blocks(GTBlocks.CASING_TEMPERED_GLASS.get()))
+                        .where('K', blocks(GTBlocks.COIL_CUPRONICKEL.get()))
+                        .where('G', blocks(GTBlocks.CASING_STEEL_GEARBOX.get()))
                         .where(' ', any())
-                        .build())
-                .workableCasingModel(GTCEu.id("block/casings/voltage/lv/side"),
+                        .build();
+                })
+                .workableCasingModel(GTCEu.id("block/casings/solid/machine_casing_solid_steel"),
                         WFCore.id("block/multiblock/research_unit"))
                 .register();
 

@@ -19,7 +19,8 @@ final class ResearchGuiClient {
     private ResearchGuiClient() {}
 
     /** Total top+bottom breathing room left around the panel so it never touches the screen edges / JEI. */
-    private static final int VERTICAL_MARGIN = 40;
+    private static final int VERTICAL_MARGIN = 20;
+    private static final int HORIZONTAL_MARGIN = 192;
 
     /**
      * The research panel's height for the current GUI scale: the fixed design height, grown to fill whatever
@@ -29,6 +30,12 @@ final class ResearchGuiClient {
     static int panelHeight(int designH, int maxH) {
         int available = Minecraft.getInstance().getWindow().getGuiScaledHeight() - VERTICAL_MARGIN;
         return Math.max(designH, Math.min(available, maxH));
+    }
+
+    /** As {@link #panelHeight}; the margin leaves the item list its room. */
+    static int panelWidth(int designW, int maxW) {
+        int available = Minecraft.getInstance().getWindow().getGuiScaledWidth() - HORIZONTAL_MARGIN;
+        return Math.max(designW, Math.min(available, maxW));
     }
 
     /** A stack's full vanilla tooltip lines (name + description), exactly as shown when hovering it in a slot. */

@@ -209,7 +209,7 @@
   "wfcore.gui.research.title": "Research Tree",
   "wfcore.gui.research.not_formed": "Structure is not formed",
   "wfcore.gui.research.info_unformed_title": "Structure Incomplete",
-  "wfcore.gui.research.info_unformed_desc": "This controller isn't part of a complete Research Unit. Assemble the full 3x3x3 multiblock exactly and it forms automatically.",
+  "wfcore.gui.research.info_unformed_desc": "This controller isn't part of a complete Research Unit. Build the full 9x9x6 dome and it forms by itself.",
   "wfcore.gui.research.info_needs": "Required parts:",
   "wfcore.gui.research.info_part_energy": "• Energy Input Hatch (LV or higher)",
   "wfcore.gui.research.info_part_items": "• Item Input Bus",

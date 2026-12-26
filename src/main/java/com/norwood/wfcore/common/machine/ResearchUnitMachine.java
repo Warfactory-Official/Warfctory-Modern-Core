@@ -47,12 +47,14 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 
+import com.norwood.wfcore.common.gui.ResearchTreeGui;
 import brachy.modularui.factory.BlockEntityUIFactory;
 import com.norwood.wfcore.api.research.Research;
 import com.norwood.wfcore.api.research.ResearchInput;
 import com.norwood.wfcore.api.research.ResearchDataItem;
 import com.norwood.wfcore.api.research.ResearchRegistry;
 import com.norwood.wfcore.api.research.ResearchState;
+import com.norwood.wfcore.client.render.gltf.AnimTransition;
 import com.norwood.wfcore.client.render.gltf.IAnimatedMachine;
 import com.norwood.wfcore.integration.warforge.WarforgeIntegration;
 import com.norwood.wfcore.integration.warforge.WarforgeNotifications;
@@ -62,6 +64,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -99,8 +102,22 @@ import net.minecraft.network.chat.Component;
  * inherits everything the team has researched instead of grinding it again.
  */
 public class ResearchUnitMachine extends MultiblockControllerMachine
-                                 implements IOpticalComputationReceiver, IControllable, IAnimatedMachine, IWideRenderBoundsMachine {
+                                 implements IMuiMachine, IOpticalComputationReceiver, IControllable, IAnimatedMachine, IWideRenderBoundsMachine {
 
+    /** Along the front's clockwise, then up, then back to front. */
+    public static final String[][] SLICES = {
+            {"  SSSSS  ", "  PPPPP  ", "  LLFLL  ", "  LLFLL  ", "         ", "         "},
+            {" STTTTTS ", " P     P ", " F     F ", " F     F ", "   LFL   ", "         "},
+            {"STTTTTTTS", "P       P", "L       L", "L       L", "  F   F  ", "   LFL   "},
+            {"STTTTTTTS", "P  KKK  P", "L       L", "L       L", " L     L ", "  LLFLL  "},
+            {"STTTTTTTS", "P  KGK  C", "F       F", "F       F", " F     F ", "  FFFFF  "},
+            {"STTTTTTTS", "P  KKK  P", "L       L", "L       L", " L     L ", "  LLFLL  "},
+            {"STTTTTTTS", "P       P", "L       L", "L       L", "  F   F  ", "   LFL   "},
+            {" STTTTTS ", " P     P ", " F     F ", " F     F ", "   LFL   ", "         "},
+            {"  SSSSS  ", "  PPPPP  ", "  LLFLL  ", "  LLFLL  ", "         ", "         "},
+    };
+    private static final int MIDDLE = 4;
+    private static final String MACHINERY = "PLFKG";
 
     public enum Mode {
         CONTROL,
@@ -297,6 +314,7 @@ public class ResearchUnitMachine extends MultiblockControllerMachine
         this.bankResearchIds.clear();
         this.animAdvancing = false;
         this.runStatus = RunStatus.IDLE.ordinal();
+        pushResearchSync();
         // The tick subscription is intentionally left alive (see onLoad()); tickResearch() no-ops while unformed.
         // Jobs are NOT cleared: the queue is banked and resumes when the structure re-forms (e.g. after the
         // provider-null re-form above), so a transient invalidation never wipes the player's research queue.
@@ -549,6 +567,7 @@ public class ResearchUnitMachine extends MultiblockControllerMachine
         }
 
 
+        changed |= status.ordinal() != runStatus;
         animAdvancing = (status == RunStatus.WORKING);
         this.runStatus = status.ordinal();
         if (changed || tickCounter % 10 == 0) pushResearchSync();
@@ -828,17 +847,21 @@ public class ResearchUnitMachine extends MultiblockControllerMachine
     @Override
     public void setWorkingEnabled(boolean workingEnabled) {
         this.isWorkingEnabled = workingEnabled;
+        syncDataHolder.markClientSyncFieldDirty("isWorkingEnabled");
     }
 
     /** GUI working-enabled toggle (server-side); persists and re-syncs the new state. */
     public void toggleWorkingEnabled() {
-        this.isWorkingEnabled = !isWorkingEnabled;
+        setWorkingEnabled(!isWorkingEnabled);
         markAsChanged();
     }
 
     //////////////////// client snapshot for the research-tree GUI ////////////////////
 
-    /** Rebuilds the {@link #researchSync} snapshot (state + queue) sent to clients for the tree GUI. */
+    private static final List<String> SYNCED = List.of("researchSync", "isWorkingEnabled", "slaveMode", "slaveCount",
+            "animAdvancing", "runStatus");
+
+    /** Rebuilds the {@link #researchSync} snapshot sent to clients for the tree GUI. */
     private void pushResearchSync() {
         CompoundTag tag = new CompoundTag();
         tag.put("state", state.serializeNBT());
@@ -854,8 +877,9 @@ public class ResearchUnitMachine extends MultiblockControllerMachine
         ListTag bank = new ListTag();
         for (String id : bankResearchIds) bank.add(StringTag.valueOf(id));
         tag.put("bank", bank);
+        tag.putInt("cwu", computationProvider == null ? 0 : computationProvider.getMaxCWUt());
         this.researchSync = tag;
-        syncDataHolder.markClientSyncFieldDirty("researchSync");
+        for (String field : SYNCED) syncDataHolder.markClientSyncFieldDirty(field);
     }
 
     private void ensureParsed() {
@@ -878,6 +902,11 @@ public class ResearchUnitMachine extends MultiblockControllerMachine
         for (int i = 0; i < bank.size(); i++) {
             clientBankResearch.add(bank.getString(i));
         }
+    }
+
+    /** Client-side: the computation on offer to this unit. */
+    public int getClientMaxCwu() {
+        return researchSync.getInt("cwu");
     }
 
     /** True if the given research is currently stored on a Data Bank wired to this unit (server + client). */
@@ -937,22 +966,16 @@ public class ResearchUnitMachine extends MultiblockControllerMachine
         return InteractionResult.SUCCESS;
     }
 
-    //////////////////// animated model (drawn by GemRenderMachineVisual) ////////////////////
-
-    /**
-     * The model has a single clip ({@code lasering_loop}, key {@code "lasering"}) rather than separate
-     * idle/running poses, so there's only ever one state to target - the on/off distinction instead gates
-     * the animation clock itself (see {@link #isAnimationRunning()}), like {@code RadarMachine} does for
-     * power loss.
-     */
     @Override
-    public String getAnimState() {
-        return "lasering";
+    public ModularPanel<?> buildUI(PosGuiData data, PanelSyncManager syncManager, UISettings settings) {
+        return ResearchTreeGui.build(this, data, syncManager, settings);
     }
 
+    //////////////////// animated model (drawn by GemRenderMachineVisual) ////////////////////
+
     @Override
-    public boolean isAnimationRunning() {
-        return animAdvancing;
+    public String getAnimState() {
+        return animAdvancing ? "work" : "idle";
     }
 
     @Override
@@ -961,19 +984,31 @@ public class ResearchUnitMachine extends MultiblockControllerMachine
     }
 
     @Override
-    public Vec3 getModelTransform() {
-        return switch (getFrontFacing()) {
-            case WEST -> new Vec3(3.5, -1, -3.5);
-            case EAST -> new Vec3(-2.5, -1, 4.5);
-            case NORTH -> new Vec3(4.5, -1, 3.5);
-            case SOUTH -> new Vec3(-3.5, -1, -2.5);
-            default -> Vec3.ZERO;
-        };
+    public AnimTransition getAnimTransition(String from, String to) {
+        return to.equals("work") ? AnimTransition.SNAP : AnimTransition.FINISH_LOOP;
     }
 
     @Override
-    public Vec3 getModelScale() {
-        return new Vec3(1, 1, 1);
+    public Vec3 getModelTransform() {
+        return new Vec3(0.5, 0, 0.5);
+    }
+
+    @Override
+    public Collection<BlockPos> getHiddenBlocks() {
+        Direction front = getFrontFacing();
+        List<BlockPos> cells = new ArrayList<>();
+        for (int side = 0; side < SLICES.length; side++) {
+            for (int y = 0; y < SLICES[side].length; y++) {
+                String row = SLICES[side][y];
+                for (int x = 0; x < row.length(); x++) {
+                    if (MACHINERY.indexOf(row.charAt(x)) >= 0) {
+                        cells.add(getBlockPos().relative(front, x - 2 * MIDDLE).above(y - 1)
+                                .relative(front.getClockWise(), side - MIDDLE));
+                    }
+                }
+            }
+        }
+        return cells;
     }
 
     //////////////////// job ////////////////////

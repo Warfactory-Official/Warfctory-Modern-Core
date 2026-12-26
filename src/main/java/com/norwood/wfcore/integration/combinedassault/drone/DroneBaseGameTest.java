@@ -60,6 +60,11 @@ public class DroneBaseGameTest {
 
     private static final Direction FRONT = Direction.WEST;
 
+    /** Apart along z too: arenas differ in x by whole lanes. */
+    private static Vec3 lane(GameTestHelper helper, int lane) {
+        return TrainGameTest.lane(helper, lane).add(0, 0, 1024 * (lane - 17));
+    }
+
     private static BlockState facing(Block block) {
         BlockState state = block.defaultBlockState();
         return state.hasProperty(BlockStateProperties.FACING) ? state.setValue(BlockStateProperties.FACING, FRONT)
@@ -117,7 +122,7 @@ public class DroneBaseGameTest {
     @GameTest(template = "powerline_arena", timeoutTicks = 3600)
     public static void thePortDeliversAndTakesItsDroneBack(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        Vec3 from = TrainGameTest.lane(helper, 18);
+        Vec3 from = lane(helper, 18);
         List<ChunkPos> chunks = ForcedChunks.along(from.add(-24, 0, -8), from.add(24, 0, 72));
         ForcedChunks.set(level, chunks, true);
         BlockPos corner = BlockPos.containing(from), drop = corner.offset(0, 0, 44);
@@ -168,7 +173,7 @@ public class DroneBaseGameTest {
     @GameTest(template = "powerline_arena", timeoutTicks = 3600)
     public static void theDepotSalvagesIntoItsBus(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        Vec3 from = TrainGameTest.lane(helper, 19);
+        Vec3 from = lane(helper, 19);
         List<ChunkPos> chunks = ForcedChunks.along(from.add(-24, 0, -8), from.add(24, 0, 56));
         ForcedChunks.set(level, chunks, true);
         BlockPos corner = BlockPos.containing(from), site = corner.offset(0, 0, 28);
@@ -203,7 +208,7 @@ public class DroneBaseGameTest {
     @GameTest(template = "powerline_arena", timeoutTicks = 3600)
     public static void theDepotBuildsThePlayersBlueprint(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        Vec3 from = TrainGameTest.lane(helper, 20);
+        Vec3 from = lane(helper, 20);
         List<ChunkPos> chunks = ForcedChunks.along(from.add(-24, 0, -8), from.add(24, 0, 56));
         ForcedChunks.set(level, chunks, true);
         BlockPos corner = BlockPos.containing(from), site = corner.offset(0, 0, 28);
@@ -256,7 +261,7 @@ public class DroneBaseGameTest {
     @GameTest(template = "powerline_arena", timeoutTicks = 3600)
     public static void theDepotWiresWithItsUpgrade(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        Vec3 from = TrainGameTest.lane(helper, 21);
+        Vec3 from = lane(helper, 21);
         List<ChunkPos> chunks = ForcedChunks.along(from.add(-24, 0, -8), from.add(24, 0, 56));
         ForcedChunks.set(level, chunks, true);
         BlockPos corner = BlockPos.containing(from), site = corner.offset(0, 0, 28);

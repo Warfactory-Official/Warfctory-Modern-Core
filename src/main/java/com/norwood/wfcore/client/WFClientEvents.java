@@ -48,7 +48,7 @@ public class WFClientEvents {
     public static final MachineModel DRILL_RIG_MODEL = new MachineModel(WFCore.id("model/drill_rig.gltf"));
 
     /** Shared research-unit model; every research unit visual reuses the same imported asset. */
-    public static final MachineModel RESEARCH_MODEL = new MachineModel(WFCore.id("model/research_render.gltf"));
+    public static final MachineModel RESEARCH_MODEL = new MachineModel(WFCore.id("model/research_lab.glb"));
 
     /** tools/engine_models.py; vehicle factories and the engine items. */
     public static final MachineModel ENGINE_MODEL = new MachineModel(WFCore.id("model/assembly_engine.glb"));
@@ -71,7 +71,7 @@ public class WFClientEvents {
             visualize(WFMachines.DRILL_RIG.getBlockEntityType(),
                     GemRenderMachineVisual.of(DRILL_RIG_MODEL, new BlockPos(0, -2, 1)));
             visualize(WFMachines.RESEARCH_UNIT.getBlockEntityType(),
-                    GemRenderMachineVisual.of(RESEARCH_MODEL, new BlockPos(4, 0, 3)));
+                    GemRenderMachineVisual.of(RESEARCH_MODEL, new BlockPos(0, 6, 4)));
             if (RailStations.isLoaded()) {
                 RailStationsClient.init();
                 DroneBasesClient.init();

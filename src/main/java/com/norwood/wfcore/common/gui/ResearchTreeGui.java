@@ -13,6 +13,7 @@ import brachy.modularui.api.drawable.IDrawable;
 import brachy.modularui.api.drawable.Text;
 import brachy.modularui.api.widget.IWidget;
 import brachy.modularui.drawable.FluidDrawable;
+import brachy.modularui.drawable.GuiDraw;
 import brachy.modularui.drawable.GuiTextures;
 import brachy.modularui.drawable.ItemDrawable;
 import brachy.modularui.drawable.Rectangle;
@@ -21,8 +22,8 @@ import brachy.modularui.factory.PosGuiData;
 import brachy.modularui.screen.ModularPanel;
 import brachy.modularui.screen.RichTooltip;
 import brachy.modularui.screen.UISettings;
+import brachy.modularui.screen.viewport.GuiContext;
 import brachy.modularui.utils.Alignment;
-import brachy.modularui.utils.Color;
 import brachy.modularui.value.sync.InteractionSyncHandler;
 import brachy.modularui.value.sync.ItemSlotSyncHandler;
 import brachy.modularui.value.sync.PanelSyncManager;
@@ -46,33 +47,24 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiConsumer;
+import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
+import java.util.function.Function;
 import java.util.function.IntFunction;
-import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
 
 /**
- * Research-tree GUI on the ModularUI (brachy) fork. Layout:
- * <ul>
- * <li>category tabs across the top (one research tree per {@link Research#getCategory()});</li>
- * <li>the big ~16:10 central panel: a 2D drag/scroll node graph for the active category (click a node to
- * select it);</li>
- * <li>bottom-left detail panel (only shown while a node is selected): name, description, inputs/run, the
- * compute + power cost per run, the unlocked item, a start/cancel button, and a fill bar (tooltip = %);</li>
- * <li>bottom-right queue strip: square slots showing the running/queued researches; click one to drop it.</li>
- * </ul>
- * Per-research progress is banked in the controller's {@link ResearchState}, so the bar and queue keep their
- * progress when the player switches between researches.
+ * Research Unit screen: left the queue, the selected research and the machine's status, right the tree. Progress is
+ * banked in the controller's {@link ResearchState}, so it survives switching between researches.
  */
 public final class ResearchTreeGui {
 
-    // Sized to fit a 1080p screen at GUI scale 3 (640x360 effective) while staying centred clear of the
-    // JEI/EMI side panels: ~96px of margin remains on each side at that scale. PANEL_H is the design MINIMUM:
-    // a smaller GUI scale frees up vertical space, and the panel grows into it (up to MAX_PANEL_H) with every
-    // pixel of the gained height poured into the tree pane - see ResearchGuiClient.panelHeight and Layout.
+    /** Smallest panel; {@link ResearchGuiClient} grows it with the window, all of it for the tree. */
     private static final int PANEL_W = 448;
     private static final int PANEL_H = 340;
+    private static final int MAX_PANEL_W = 640;
     private static final int MAX_PANEL_H = 520;
 
     /**
@@ -93,56 +85,42 @@ public final class ResearchTreeGui {
     private static final int TAB_INSET = 4;
 
     private static final int POWER_SIZE = 18;
-    private static final int QUEUE_H = 48;
     private static final int QUEUE_SLOT = 24;
 
     private static final int TITLE_H = 24;
-    private static final int TITLE_W = 140;
+    private static final int TOP = TAB_TEX_H - TAB_INSET;
+    private static final int LEFT_W = 164;
+    private static final int WELL_W = LEFT_W - 2 * INSET;
+    private static final int DETAIL_Y = 44;
+    private static final int COST_H = 118;
+    private static final int SCREEN_H = 61;
+    private static final int TREE_X = PAD + LEFT_W + 2;
 
-    private static final int DETAIL_W = 280;
-    private static final int DETAIL_H = 126;
-
-    // title: a TAB_TOP-textured nameplate (block icon + name) attached to the top-left of the tree pane
-    private static final int TITLE_X = PAD;
-    private static final int TITLE_Y = PAD;
-    private static final int TREE_Y = TITLE_Y + TITLE_H - TAB_INSET;
-    // bottom-left detail panel, anchored to the panel's bottom edge
-    private static final int DETAIL_X = PAD;
-    private static final int QUEUE_X = DETAIL_X + DETAIL_W + PAD;
-    private static final int QUEUE_W = PANEL_W - PAD - QUEUE_X - POWER_SIZE - PAD;
-    private static final int SCREEN_X = QUEUE_X;
-    private static final int SCREEN_W = PANEL_W - PAD - SCREEN_X;
-    // tree pane: from just under the attached title (its inset overlaps the title) down to where tabs connect
-    private static final int TREE_X = PAD;
-    private static final int TREE_W = PANEL_W - 2 * PAD;
-    // right column: a shortened queue with the GT power button to its right, status screen filling below them
-    private static final int POWER_X = PANEL_W - PAD - POWER_SIZE;
-    // Every height-dependent vertical position (detail/queue/screen top, the tab row, the tree height and the
-    // two right-column buttons) is derived from the CHOSEN panel height in Layout, since that height is dynamic.
-    private static final int NODE = 26;
-    private static final int COL_SPACING = 46;
-    private static final int ROW_SPACING = 40;
-    /**
-     * Half the empty gap between adjacent columns / rows; connector legs route through these gutters.
-     */
-    private static final int GUTTER = (COL_SPACING - NODE) / 2;
-    private static final int ROWGUT = (ROW_SPACING - NODE) / 2;
+    private static final int NODE_W = 30;
+    private static final int NODE_H = 40;
+    private static final int STRIP_H = 11;
+    private static final int COL_SPACING = 52;
+    private static final int ROW_SPACING = 54;
+    /** Half the gap between columns / rows; connectors run in these. */
+    private static final int GUTTER = (COL_SPACING - NODE_W) / 2;
+    private static final int ROWGUT = (ROW_SPACING - NODE_H) / 2;
     private static final int MARGIN = 12;
-    private static final int BAR_SEGMENTS = 20;
+    private static final int GRID = 18;
     private static final int ARROW_LEN = 5;
 
     private static final int COLOR_BORDER = 0xFF101010;
-    private static final int COLOR_PANEL = 0xFF202024;
     private static final int COLOR_SLOT = 0xFF101014;
     private static final int COLOR_BAR_BG = 0xFF0A0A0A;
     private static final int COLOR_BAR_FILL = 0xFF44A050;
-    private static final int COLOR_LOCKED = 0xFF555555;
-    private static final int COLOR_AVAILABLE = 0xFF2F6BD8;
-    private static final int COLOR_QUEUED = 0xFFB07818;
-    private static final int COLOR_ACTIVE = 0xFFE0A020;
+    private static final int COLOR_LOCKED = 0xFF5A302A;
+    private static final int COLOR_AVAILABLE = 0xFFC07A24;
+    private static final int COLOR_QUEUED = 0xFF356CB0;
+    private static final int COLOR_ACTIVE = 0xFFE8C040;
     private static final int COLOR_COMPLETE = 0xFF44A050;
-    private static final int COLOR_BUTTON_DISABLED = 0xFF3A3A40;
-    private static final int COLOR_BUTTON_SHADE = 0x55000000;
+    private static final int COLOR_LABEL = 0xFFF0ECE4;
+    private static final int COLOR_GRID = 0x0EFFFFFF;
+    private static final int ABOVE_ITEMS = 200;
+    private static final int COLOR_STRIP = 0xFF1B1917;
     private static final int COLOR_NODE_HOVER = 0x60FFFFFF;
 
     // Floating library window: kept in the same dark family as the main GUI, with the two actions colour-coded -
@@ -150,7 +128,7 @@ public final class ResearchTreeGui {
     private static final int COLOR_LIB_WELL = 0xFF08080C;      // recessed list background
     private static final int COLOR_LIB_ROW_HOVER = 0x33FFFFFF; // translucent brighten over an un-selected row
     private static final int COLOR_LIB_READ = COLOR_COMPLETE;  // green: item -> unit
-    private static final int COLOR_LIB_WRITE = COLOR_AVAILABLE; // blue: unit -> item
+    private static final int COLOR_LIB_WRITE = COLOR_QUEUED; // blue: unit -> item
     private static final int COLOR_HEADER = 0xFFFFD37A;        // warm title text
     private static final int COLOR_SUBTEXT = 0xFF9A9AA4;       // muted section-label / hint text
 
@@ -167,24 +145,18 @@ public final class ResearchTreeGui {
 
     private ResearchTreeGui() {}
 
-    /**
-     * Every vertical position that depends on the (now dynamic) panel height, computed once per open from the
-     * chosen height. Widths and the top-anchored title stay fixed constants; only the height flexes, and all of
-     * the gained height lands in the tree pane ({@link #treeH}) - the bottom block (detail/queue/screen) keeps
-     * its fixed size and simply slides down.
-     */
-    private record Layout(int panelH, int bottomY, int tabY, int treeH, int queueY,
-                          int workingY, int libraryY, int screenY, int screenH) {
-        static Layout of(int panelH) {
-            int bottomY = panelH - PAD - DETAIL_H;
-            int tabY = bottomY - 2 - TAB_TEX_H;
-            int treeH = tabY + TAB_INSET - TREE_Y;
-            int queueY = TREE_Y + treeH + PAD;
-            int workingY = queueY + 4;
-            int libraryY = workingY + POWER_SIZE + 2;
-            int screenY = queueY + QUEUE_H + PAD;
-            int screenH = panelH - PAD - screenY;
-            return new Layout(panelH, bottomY, tabY, treeH, queueY, workingY, libraryY, screenY, screenH);
+    private record Layout(int panelW, int panelH) {
+
+        int bodyH() {
+            return panelH - PAD - TOP;
+        }
+
+        int treeW() {
+            return panelW - PAD - TREE_X;
+        }
+
+        int detailH() {
+            return bodyH() - DETAIL_Y - PAD - SCREEN_H - INSET;
         }
     }
 
@@ -202,22 +174,28 @@ public final class ResearchTreeGui {
             return buildEmptyResearchPanel(mte);
         }
 
-        // A smaller GUI scale frees up vertical space; grow the panel into it (client-only read) and pour the
-        // gained height into the tree pane. The server keeps the design height - sync handlers key off widget
-        // names, not geometry, so the two sides needn't agree on the exact size.
-        int panelH = data.isClient() ? ResearchGuiClient.panelHeight(PANEL_H, MAX_PANEL_H) : PANEL_H;
-        Layout layout = Layout.of(panelH);
+        // Sync handlers key off widget names, so the server's copy may keep the smallest size.
+        Layout layout = data.isClient() ?
+                new Layout(ResearchGuiClient.panelWidth(PANEL_W, MAX_PANEL_W), ResearchGuiClient.panelHeight(PANEL_H, MAX_PANEL_H)) :
+                new Layout(PANEL_W, PANEL_H);
+        if (data.isClient()) {
+            SELECTED[0] = null;
+        }
 
-        ModularPanel<?> panel = ModularPanel.defaultPanel("research_unit", PANEL_W, panelH);
+        ModularPanel<?> panel = ModularPanel.defaultPanel("research_unit", layout.panelW(), layout.panelH());
         panel.invisible();
-        // Tree first so the title (added next) draws over the tree's top-left edge and merges into it.
         buildTabsAndTree(panel, mte, syncManager, layout);
+
+        ParentWidget<?> left = new ParentWidget<>();
+        left.name("left").pos(PAD, TOP).size(LEFT_W, layout.bodyH()).background(GuiTextures.MC_BACKGROUND);
+        buildQueue(left, mte, syncManager);
+        left.child(buildWorkingButton(mte, syncManager));
+        left.child(buildLibraryButton(mte, syncManager));
+        left.child(buildDetail(mte, syncManager, layout.detailH()));
+        left.child(buildScreen(mte, layout.bodyH() - INSET - SCREEN_H));
+        panel.child(left);
+        // Over the column's top edge, which it merges into.
         panel.child(buildTitle(mte));
-        panel.child(buildWorkingButton(mte, syncManager, layout));
-        panel.child(buildLibraryButton(mte, syncManager, layout));
-        panel.child(buildScreen(mte, layout));
-        panel.child(buildDetail(mte, syncManager, layout));
-        panel.child(buildQueue(mte, syncManager, layout));
         return panel;
     }
 
@@ -243,7 +221,7 @@ public final class ResearchTreeGui {
         // status heading — red "structure incomplete", or gold "slave mode"
         panel.child(new TextWidget<>(Text.of(Component.translatable(slave ?
                 "wfcore.gui.research.info_slave_title" : "wfcore.gui.research.info_unformed_title")
-                .withStyle(slave ? ChatFormatting.GOLD : ChatFormatting.RED)))
+                .withStyle(slave ? ChatFormatting.GOLD : ChatFormatting.DARK_RED)))
                 .pos(8, 33).name("info_heading"));
 
         // wrapped body: why the tree is unavailable and what to do about it
@@ -256,19 +234,19 @@ public final class ResearchTreeGui {
                 rt.addLine(gray("wfcore.gui.research.info_slave_desc"));
                 rt.newLine();
                 rt.addLine(Component.translatable("wfcore.gui.research.info_slave_hint")
-                        .withStyle(ChatFormatting.YELLOW));
+                        .withStyle(ChatFormatting.GOLD));
             } else {
                 rt.addLine(gray("wfcore.gui.research.info_unformed_desc"));
                 rt.newLine();
                 rt.addLine(Component.translatable("wfcore.gui.research.info_needs")
-                        .withStyle(ChatFormatting.WHITE));
+                        .withStyle(ChatFormatting.BLACK));
                 rt.addLine(gray("wfcore.gui.research.info_part_energy"));
                 rt.addLine(gray("wfcore.gui.research.info_part_items"));
                 rt.addLine(gray("wfcore.gui.research.info_part_computation"));
                 rt.addLine(gray("wfcore.gui.research.info_part_data"));
                 rt.newLine();
                 rt.addLine(Component.translatable("wfcore.gui.research.info_hint_preview")
-                        .withStyle(ChatFormatting.YELLOW));
+                        .withStyle(ChatFormatting.GOLD));
             }
         });
         panel.child(body);
@@ -292,7 +270,7 @@ public final class ResearchTreeGui {
                 .pos(7, 27).size(w - 14, 1).name("info_divider"));
 
         panel.child(new TextWidget<>(Text.of(Component.translatable("wfcore.gui.research.info_empty_title")
-                .withStyle(ChatFormatting.YELLOW))).pos(8, 33).name("info_heading"));
+                .withStyle(ChatFormatting.GOLD))).pos(8, 33).name("info_heading"));
 
         RichTextWidget body = new RichTextWidget();
         body.name("info_body");
@@ -304,7 +282,7 @@ public final class ResearchTreeGui {
     }
 
     private static Component gray(String langKey) {
-        return Component.translatable(langKey).withStyle(ChatFormatting.GRAY);
+        return Component.translatable(langKey).withStyle(ChatFormatting.DARK_GRAY);
     }
 
     //////////////////// title nameplate (attached tab) ////////////////////
@@ -317,13 +295,13 @@ public final class ResearchTreeGui {
     private static ParentWidget<?> buildTitle(ResearchUnitMachine mte) {
         ParentWidget<?> title = new ParentWidget<>();
         title.name("title");
-        title.pos(TITLE_X, TITLE_Y).size(TITLE_W, TITLE_H);
+        title.pos(PAD, TOP + TAB_INSET - TITLE_H).size(LEFT_W, TITLE_H);
         title.background(titleTabBackground());
 
         ItemStack block = mte.getDefinition().asStack();
         title.child(itemIcon(() -> block, 16).pos(INSET, 3).name("title_icon"));
         title.child(new TextWidget<>(Text.of(block.getHoverName()))
-                .pos(INSET + 20, 6).name("title_name"));
+                .color(COLOR_LABEL).shadow(true).pos(INSET + 20, 6).name("title_name"));
         return title;
     }
 
@@ -348,7 +326,7 @@ public final class ResearchTreeGui {
     /**
      * GT-style power button to the right of the queue: lit while working is enabled, dim while paused.
      */
-    private static ButtonWidget<?> buildWorkingButton(ResearchUnitMachine mte, PanelSyncManager sync, Layout layout) {
+    private static ButtonWidget<?> buildWorkingButton(ResearchUnitMachine mte, PanelSyncManager sync) {
         InteractionSyncHandler toggle = new InteractionSyncHandler()
                 .setOnMousePressed(d -> mte.toggleWorkingEnabled());
         sync.syncValue("working_enabled", 0, toggle);
@@ -358,7 +336,7 @@ public final class ResearchTreeGui {
 
         ButtonWidget<?> button = new ButtonWidget<>();
         button.name("working_toggle");
-        button.pos(POWER_X, layout.workingY()).size(POWER_SIZE, POWER_SIZE).syncHandler("working_enabled", 0);
+        button.pos(LEFT_W - INSET - 2 * POWER_SIZE - 2, 18).size(POWER_SIZE, POWER_SIZE).syncHandler("working_enabled", 0);
         button.background((ctx, x, y, w, h, theme) -> (mte.isWorkingEnabled() ? on : off).draw(ctx, x, y, w, h, theme));
 
         button.tooltipDynamic(t -> t.addLine(Text.lang(mte.isWorkingEnabled() ?
@@ -374,14 +352,14 @@ public final class ResearchTreeGui {
      * player has obtained, a slot for a data item/paper, and two actions on that item - Read imports the item's
      * blueprints into this unit's database, Write imprints the picked blueprint onto the item.
      */
-    private static ButtonWidget<?> buildLibraryButton(ResearchUnitMachine mte, PanelSyncManager sync, Layout layout) {
+    private static ButtonWidget<?> buildLibraryButton(ResearchUnitMachine mte, PanelSyncManager sync) {
         IPanelHandler library = sync.syncedPanel("research_library", true,
                 (mgr, handler) -> buildLibraryPanel(mte, mgr));
 
         ButtonWidget<?> button = new ButtonWidget<>();
         button.name("library_button");
-        button.pos(POWER_X, layout.libraryY()).size(POWER_SIZE, POWER_SIZE);
-        button.background(mcBackground(() -> COLOR_PANEL));
+        button.pos(LEFT_W - INSET - POWER_SIZE, 18).size(POWER_SIZE, POWER_SIZE);
+        button.background(buttonBackground(button, () -> true));
         button.overlay(new ItemDrawable(new ItemStack(GTItems.TOOL_DATA_ORB.asItem())).asIcon().size(14));
         button.onMousePressed((context, btn) -> {
             library.openPanel();
@@ -567,12 +545,12 @@ public final class ResearchTreeGui {
         return (a << 24) | (argb & 0x00FFFFFF);
     }
 
-    /** Lightens each RGB channel of an ARGB colour by {@code amount} (clamped), keeping alpha. */
+    /** Shifts each RGB channel of an ARGB colour by {@code amount} (clamped), keeping alpha. */
     private static int brighten(int argb, int amount) {
         int a = (argb >>> 24) & 0xFF;
-        int r = Math.min(255, ((argb >> 16) & 0xFF) + amount);
-        int g = Math.min(255, ((argb >> 8) & 0xFF) + amount);
-        int b = Math.min(255, (argb & 0xFF) + amount);
+        int r = Math.clamp(((argb >> 16) & 0xFF) + amount, 0, 255);
+        int g = Math.clamp(((argb >> 8) & 0xFF) + amount, 0, 255);
+        int b = Math.clamp((argb & 0xFF) + amount, 0, 255);
         return (a << 24) | (r << 16) | (g << 8) | b;
     }
 
@@ -592,23 +570,20 @@ public final class ResearchTreeGui {
         List<ResearchCategory> categories = categories();
         int[] nodeCounter = { 0 };
 
-        int treeH = layout.treeH();
+        int treeH = layout.bodyH(), treeW = layout.treeW();
         PagedWidget.Controller controller = new PagedWidget.Controller();
         PagedWidget<?> paged = new PagedWidget<>();
         paged.name("tree_paged");
         paged.background(GuiTextures.MC_BACKGROUND);
         paged.controller(controller);
-        paged.pos(TREE_X, TREE_Y).size(TREE_W, treeH);
+        paged.pos(TREE_X, TOP).size(treeW, treeH);
 
-        // Each page is a fixed-size parent the size of the paged area; the canvas is inset by INSET on every
-        // side so the scroll viewport sits inside a clean frame and never spills onto the tabs/panels (the old
-        // coverChildren + padding wrapper grew the page past the paged area, which caused the overlap).
-        int viewW = TREE_W - 2 * INSET;
+        int viewW = treeW - 2 * INSET;
         int viewH = treeH - 2 * INSET;
         for (ResearchCategory category : categories) {
             paged.addPage(new ParentWidget<>()
                     .name("tree_page_" + category.getId())
-                    .size(TREE_W, treeH)
+                    .size(treeW, treeH)
                     .child(buildCategoryCanvas(mte, category, sync, nodeCounter, viewW, viewH)));
         }
         paged.initialPage(0);
@@ -617,21 +592,21 @@ public final class ResearchTreeGui {
         int n = categories.size();
         for (int i = 0; i < n; i++) {
             int location = n == 1 ? 0 : i == 0 ? -1 : i == n - 1 ? 1 : 0;
-            panel.child(buildTab(controller, categories.get(i), i, location, layout.tabY()));
+            panel.child(buildTab(controller, categories.get(i), i, location));
         }
     }
 
     /**
      * A GT-multiblock-style tab that switches the active page. {@link PageButton} draws the connected
-     * {@link GuiTextures#TAB_BOTTOM} texture (the active/inactive swap is driven by the shared controller) and
+     * {@link GuiTextures#TAB_TOP} texture (the active/inactive swap is driven by the shared controller) and
      * handles the page switch itself; {@code location} is the strip position: -1 start cap, 0 middle, +1 end.
      */
     private static PageButton buildTab(PagedWidget.Controller controller, ResearchCategory category,
-                                       int index, int location, int tabY) {
+                                       int index, int location) {
         PageButton tab = new PageButton(index, controller);
         tab.name("tab_" + category.getId());
-        tab.tab(GuiTextures.TAB_BOTTOM, location);          // sets the 28x32 size + active/inactive backgrounds
-        tab.pos(TREE_X + index * TAB_W, tabY);              // flush, so the start/middle/end caps form one strip
+        tab.tab(GuiTextures.TAB_TOP, location); // sets the 28x32 size + active/inactive backgrounds
+        tab.pos(TREE_X + index * TAB_W, 0); // flush, so the start/middle/end caps form one strip
         tab.overlay(new ItemDrawable(tabIcon(category)).asIcon().size(16));
         tab.tooltipBuilder(t -> t.addLine(Text.lang(category.getNameKey())));
         return tab;
@@ -663,9 +638,14 @@ public final class ResearchTreeGui {
         PanViewport<?> canvas = new PanViewport<>();
         canvas.name("tree_canvas_" + id);
         canvas.pos(INSET, INSET).size(viewW, viewH);
-        canvas.background(categoryBackground(category));
-        canvas.contentSize(MARGIN * 2 + (maxX - minX + 1) * COL_SPACING,
-                MARGIN * 2 + (maxY - minY + 1) * ROW_SPACING);
+        canvas.background(grid(canvas, categoryBackground(category)));
+        int contentW = MARGIN * 2 + (maxX - minX) * COL_SPACING + NODE_W;
+        int contentH = MARGIN * 2 + (maxY - minY) * ROW_SPACING + NODE_H;
+        canvas.contentSize(contentW, contentH);
+        ParentWidget<?> sheet = new ParentWidget<>();
+        sheet.name("tree_sheet_" + id).size(contentW, contentH)
+                .pos(Math.max(0, (viewW - contentW) / 2), Math.max(0, (viewH - contentH) / 2));
+        canvas.child(sheet);
 
         // connectors are added before the nodes, so the nodes (opaque tiles) always draw over them
         int connectorColor = category.getConnectorColor();
@@ -677,7 +657,7 @@ public final class ResearchTreeGui {
                 Research prereq = ResearchRegistry.get(prereqId);
                 if (prereq != null && prereq.getCategory().equals(id)) {
                     int[] from = layout.get(prereq.getId());
-                    addConnector(canvas, from[0], from[1], to[0], to[1], ox, oy, connectorColor, occupied);
+                    addConnector(sheet, from[0], from[1], to[0], to[1], ox, oy, connectorColor, occupied);
                 }
             }
             for (List<String> group : research.getAnyOfGroups()) {
@@ -685,14 +665,14 @@ public final class ResearchTreeGui {
                     Research any = ResearchRegistry.get(anyId);
                     if (any != null && any.getCategory().equals(id)) {
                         int[] from = layout.get(any.getId());
-                        addConnector(canvas, from[0], from[1], to[0], to[1], ox, oy, anyOfColor, occupied);
+                        addConnector(sheet, from[0], from[1], to[0], to[1], ox, oy, anyOfColor, occupied);
                     }
                 }
             }
         }
         for (Research research : nodes) {
             int[] cell = layout.get(research.getId());
-            canvas.child(buildNode(mte, research, nodeCounter[0]++, cell[0], cell[1], ox, oy, sync));
+            sheet.child(buildNode(mte, research, nodeCounter[0]++, cell[0], cell[1], ox, oy, sync));
         }
         return canvas;
     }
@@ -718,6 +698,23 @@ public final class ResearchTreeGui {
                 .build();
     }
 
+    /** Lines that pan with the content. */
+    private static IDrawable grid(PanViewport<?> canvas, IDrawable below) {
+        return (ctx, x, y, w, h, theme) -> {
+            below.draw(ctx, x, y, w, h, theme);
+            for (int at = GRID - canvas.getOffsetX() % GRID; at < w; at += GRID) {
+                rect(ctx, x + at, y, 1, h, COLOR_GRID);
+            }
+            for (int at = GRID - canvas.getOffsetY() % GRID; at < h; at += GRID) {
+                rect(ctx, x, y + at, w, 1, COLOR_GRID);
+            }
+        };
+    }
+
+    private static void rect(GuiContext ctx, int x, int y, int w, int h, int color) {
+        GuiDraw.drawRect(ctx.getGraphics(), x, y, w, h, color);
+    }
+
     private static ItemStack tabIcon(ResearchCategory category) {
         if (!category.getIcon().isEmpty()) return category.getIcon();
         List<Research> nodes = ResearchRegistry.byCategory(category.getId());
@@ -734,12 +731,8 @@ public final class ResearchTreeGui {
 
         ButtonWidget<?> node = new ButtonWidget<>();
         node.name("node_" + rid);
-        node.pos(nodeX(col, ox), nodeY(row, oy)).size(NODE, NODE);
-        // every node gets the opaque status tile so it always occludes the connectors routed behind it
+        node.pos(nodeX(col, ox), nodeY(row, oy)).size(NODE_W, NODE_H);
         node.background(nodeBackground(mte, research, node));
-        if (!research.getIcon().isEmpty()) {
-            node.overlay(new ItemDrawable(research.getIcon()).asIcon().size(16));
-        }
         node.tooltipDynamic(t -> {
             t.titleMargin();
             t.addLine(Text.lang(research.getNameKey()));
@@ -771,22 +764,22 @@ public final class ResearchTreeGui {
      */
     private static void addConnector(ParentWidget<?> canvas, int fromCol, int fromRow, int toCol, int toRow,
                                      int ox, int oy, int color, Set<String> occupied) {
-        int py = nodeY(fromRow, oy) + NODE / 2;
-        int cy = nodeY(toRow, oy) + NODE / 2;
+        int py = nodeY(fromRow, oy) + NODE_H / 2;
+        int cy = nodeY(toRow, oy) + NODE_H / 2;
 
         // Same column: a straight vertical run into the child's near (top/bottom) edge.
         if (fromCol == toCol) {
-            int x = nodeX(fromCol, ox) + NODE / 2;
+            int x = nodeX(fromCol, ox) + NODE_W / 2;
             int dir = cy >= py ? 1 : -1;
-            int tipY = dir > 0 ? nodeY(toRow, oy) - 1 : nodeY(toRow, oy) + NODE;
-            verticalLeg(canvas, x, py + dir * (NODE / 2), tipY, color);
+            int tipY = dir > 0 ? nodeY(toRow, oy) - 1 : nodeY(toRow, oy) + NODE_H;
+            verticalLeg(canvas, x, py + dir * (NODE_H / 2), tipY, color);
             addArrowhead(canvas, x, tipY, 0, dir, color);
             return;
         }
 
         boolean rightward = toCol > fromCol;
-        int exitX = rightward ? nodeX(fromCol, ox) + NODE : nodeX(fromCol, ox);
-        int tipX = rightward ? nodeX(toCol, ox) - 1 : nodeX(toCol, ox) + NODE;
+        int exitX = rightward ? nodeX(fromCol, ox) + NODE_W : nodeX(fromCol, ox);
+        int tipX = rightward ? nodeX(toCol, ox) - 1 : nodeX(toCol, ox) + NODE_W;
         int riser1 = rightward ? exitX + GUTTER : exitX - GUTTER; // gutter just past the parent
 
         if (Math.abs(toCol - fromCol) == 1) {
@@ -804,8 +797,8 @@ public final class ResearchTreeGui {
         } else {
             // Spans intermediate columns: detour the long run through the row gutter beside the child's row,
             // so it crosses those columns only where no node sits.
-            int riser2 = rightward ? nodeX(toCol, ox) - GUTTER : nodeX(toCol, ox) + NODE + GUTTER;
-            int channelY = cy >= py ? nodeY(toRow, oy) - ROWGUT : nodeY(toRow, oy) + NODE + ROWGUT;
+            int riser2 = rightward ? nodeX(toCol, ox) - GUTTER : nodeX(toCol, ox) + NODE_W + GUTTER;
+            int channelY = cy >= py ? nodeY(toRow, oy) - ROWGUT : nodeY(toRow, oy) + NODE_H + ROWGUT;
             horizontalLeg(canvas, exitX, riser1, py, color);
             verticalLeg(canvas, riser1, py, channelY, color);
             horizontalLeg(canvas, riser1, riser2, channelY, color);
@@ -850,96 +843,92 @@ public final class ResearchTreeGui {
                 .size(Math.max(1, w), Math.max(1, h));
     }
 
-    /// ///////////////// bottom-left detail panel ////////////////////
+    /// ///////////////// selected research ////////////////////
 
-    private static ParentWidget<?> buildDetail(ResearchUnitMachine mte, PanelSyncManager sync, Layout layout) {
-        int innerW = DETAIL_W - 2 * INSET;
+    private static ParentWidget<?> buildDetail(ResearchUnitMachine mte, PanelSyncManager sync, int height) {
+        int innerW = WELL_W - 2 * INSET;
         ParentWidget<?> detail = new ParentWidget<>();
-        detail.name("detail");
-        detail.pos(DETAIL_X, layout.bottomY()).size(DETAIL_W, DETAIL_H);
-        detail.background(GuiTextures.MC_BACKGROUND);
-        // Only visible while a research node is selected.
-        detail.setEnabledIf(w -> selected() != null);
+        detail.name("detail").pos(INSET, DETAIL_Y).size(WELL_W, height).background(GuiTextures.DISPLAY);
+        detail.child(new TextWidget<>(Text.lang("wfcore.gui.research.select_hint")).color(COLOR_SUBTEXT)
+                .alignment(Alignment.Center).pos(0, 0).size(WELL_W, height).name("detail_hint")
+                .setEnabledIf(w -> selected() == null));
 
-        // Title: a TAB_TOP nameplate (research icon + name) matching the category tabs and the main title, its
-        // connecting lip merging down into the detail body below it.
-        ParentWidget<?> nameplate = new ParentWidget<>();
-        nameplate.name("detail_nameplate");
-        nameplate.pos(PAD, 0).size(DETAIL_W - 2 * PAD, 18);
-        nameplate.background(titleTabBackground());
-        nameplate.child(itemIcon(() -> {
+        ParentWidget<?> card = new ParentWidget<>();
+        card.name("detail_card").pos(0, 0).size(WELL_W, height).setEnabledIf(w -> selected() != null);
+        ParentWidget<?> tile = new ParentWidget<>();
+        tile.name("detail_icon").pos(INSET, INSET).size(24, 24);
+        tile.background((ctx, x, y, w, h, theme) -> {
             Research r = selected();
-            return r == null ? ItemStack.EMPTY : r.getIcon();
-        }, 14).pos(INSET, 2).name("detail_icon"));
-        nameplate.child(new TextWidget<>(Text.dynamic(() -> {
-            Research r = selected();
-            return r == null ? Component.empty() : Component.translatable(r.getNameKey());
-        })).pos(INSET + 17, 5).name("detail_name"));
-        detail.child(nameplate);
-
-        RichTextWidget description = new RichTextWidget();
-        description.name("detail_description");
-        description.pos(INSET, 21).size(innerW, 27);
-        description.autoUpdate(true);
-        // DARK_GRAY (not GRAY) so the wrapped body reads with more contrast against the light MC background.
-        description.textBuilder(rt -> {
-            Research r = selected();
-            if (r != null) rt.add(Component.translatable(r.getDescKey())
-                    .withStyle(ChatFormatting.DARK_GRAY));
+            if (r != null) {
+                plate(ctx, x, y, w, h, nodeTint(mte, r));
+                icon(ctx, r.getIcon(), x + 3, y + 3, 18);
+            }
         });
-        detail.child(description);
+        card.child(tile);
+        card.child(paragraph("detail_name", () -> Component.translatable(selected().getNameKey())
+                .withStyle(ChatFormatting.WHITE)).pos(INSET + 29, INSET + 2).size(innerW - 29, 22));
+        int cost = height - COST_H;
+        card.child(paragraph("detail_description", () -> Component.translatable(selected().getDescKey())
+                .withStyle(ChatFormatting.GRAY)).pos(INSET, 34).size(innerW, cost - 38));
 
-        // per-run inputs: up to 4 item costs, then up to 3 fluid costs on the same row (before the unlocks column)
-        addItemRow(detail, INSET, 50, ResearchTreeGui::inputPerRunAt, 4, "input_item");
-        addFluidRow(detail, INSET + 4 * 17, 50, 3);
+        card.child(new TextWidget<>(Text.lang("wfcore.gui.research.per_run")).color(COLOR_HEADER)
+                .pos(INSET, cost).name("cost_label"));
+        addItemRow(card, INSET, cost + 10, ResearchTreeGui::inputPerRunAt, 4, "input_item");
+        addFluidRow(card, INSET + 4 * 17, cost + 10, 3);
 
-        // "Steps: N" - hover for the length of one step and of the whole research, in seconds.
-        detail.child(new TextWidget<>(Text.dynamic(() -> {
-            Research r = selected();
-            return r == null ? Component.empty() :
-                    Component.translatable("wfcore.gui.research.steps", r.getRunsRequired());
-        })).pos(INSET, 68).name("detail_steps")
-                .tooltipDynamic(t -> {
-                    Research r = selected();
-                    if (r == null) return;
+        card.child(figure("detail_steps", INSET, cost + 30,
+                r -> Component.translatable("wfcore.gui.research.steps", r.getRunsRequired()), (r, t) -> {
                     int per = r.getTicksPerRun();
                     t.addLine(Text.lang("wfcore.gui.research.tip_step_length", formatDuration(per)));
                     t.addLine(Text.lang("wfcore.gui.research.tip_total_length",
                             formatDuration(per * r.getRunsRequired())));
-                }).tooltipAutoUpdate(true));
+                }));
+        card.child(figure("detail_time", INSET + 76, cost + 30,
+                r -> Component.literal(formatDuration(r.getTicksPerRun() * r.getRunsRequired())),
+                (r, t) -> t.addLine(Text.lang("wfcore.gui.research.tip_total_length",
+                        formatDuration(r.getTicksPerRun() * r.getRunsRequired())))));
+        card.child(figure("detail_cwu", INSET, cost + 41,
+                r -> Component.translatable("wfcore.gui.research.cwu_per_tick",
+                        Math.ceilDiv(r.getCwuPerRun(), Math.max(1, r.getTicksPerRun()))),
+                (r, t) -> t.addLine(Text.lang("wfcore.gui.research.tip_cwu_total", r.getCwuPerRun()))));
+        card.child(figure("detail_eut", INSET + 76, cost + 41,
+                r -> Component.translatable("wfcore.gui.research.eu_per_tick", r.getEut()),
+                (r, t) -> t.addLine(Text.lang("wfcore.gui.research.tip_eu_total", r.getEut() * r.getTicksPerRun()))));
 
-        // Cost is split so each metric carries its own "total per step" tooltip: compute (CWU/t) and power (EU/t).
-        detail.child(new TextWidget<>(Text.dynamic(() -> {
-            Research r = selected();
-            return r == null ? Component.empty() : Component.translatable("wfcore.gui.research.cwu_per_tick",
-                    r.getCwuPerRun() / Math.max(1, r.getTicksPerRun()));
-        })).pos(INSET, 80).name("detail_cwu")
-                .tooltipDynamic(t -> {
-                    Research r = selected();
-                    if (r == null) return;
-                    t.addLine(Text.lang("wfcore.gui.research.tip_cwu_total", r.getCwuPerRun()));
-                }).tooltipAutoUpdate(true));
+        card.child(new TextWidget<>(Text.lang("wfcore.gui.research.unlocks")).color(COLOR_HEADER)
+                .pos(INSET, cost + 53).name("unlocks_label"));
+        // A click opens the item's recipe page.
+        addItemRow(card, INSET, cost + 63, ResearchTreeGui::unlockedAt, 8, "unlock_item", true);
 
-        detail.child(new TextWidget<>(Text.dynamic(() -> {
-            Research r = selected();
-            return r == null ? Component.empty() :
-                    Component.translatable("wfcore.gui.research.eu_per_tick", r.getEut());
-        })).pos(INSET + 96, 80).name("detail_eut")
-                .tooltipDynamic(t -> {
-                    Research r = selected();
-                    if (r == null) return;
-                    t.addLine(Text.lang("wfcore.gui.research.tip_eu_total", r.getEut() * r.getTicksPerRun()));
-                }).tooltipAutoUpdate(true));
-
-        detail.child(buildActionButton(mte, sync));
-
-        detail.child(
-                new TextWidget<>(Text.lang("wfcore.gui.research.unlocks")).pos(INSET + 140, 50).name("unlocks_label"));
-        // Unlocks are clickable: a click opens the recipe viewer (JEI) page for that item.
-        addItemRow(detail, INSET + 140, 61, ResearchTreeGui::unlockedAt, 4, "unlock_item", true);
-
-        addProgressBar(detail, mte, INSET, 116, innerW, 6);
+        card.child(progressBar("progress_bar", INSET, cost + 84, innerW, 6, () -> barProgress(mte)));
+        card.child(buildActionButton(mte, sync, cost + 94, innerW));
+        detail.child(card);
         return detail;
+    }
+
+    private static RichTextWidget paragraph(String name, Supplier<Component> text) {
+        RichTextWidget widget = new RichTextWidget();
+        widget.name(name);
+        widget.autoUpdate(true);
+        widget.textBuilder(rt -> {
+            if (selected() != null) rt.add(text.get());
+        });
+        return widget;
+    }
+
+    /** One number of the selected research; its tooltip carries the totals. */
+    private static TextWidget<?> figure(String name, int x, int y, Function<Research, Component> text,
+                                        BiConsumer<Research, RichTooltip> tooltip) {
+        TextWidget<?> widget = new TextWidget<>(Text.dynamic(() -> {
+            Research r = selected();
+            return r == null ? Component.empty() : text.apply(r);
+        }));
+        widget.color(0xFFFFFFFF).pos(x, y).name(name);
+        widget.tooltipDynamic(t -> {
+            Research r = selected();
+            if (r != null) tooltip.accept(r, t);
+        }).tooltipAutoUpdate(true);
+        return widget;
     }
 
     /**
@@ -947,27 +936,16 @@ public final class ResearchTreeGui {
      * research is complete (or otherwise can't be started) the button is greyed-out and pressed-in, with a
      * tooltip naming the blocker(s).
      */
-    private static ButtonWidget<?> buildActionButton(ResearchUnitMachine mte, PanelSyncManager sync) {
+    private static ButtonWidget<?> buildActionButton(ResearchUnitMachine mte, PanelSyncManager sync, int y, int width) {
         InteractionSyncHandler action = new InteractionSyncHandler().setOnMousePressed(d -> mte.toggleSelected());
         sync.syncValue("research_action", 0, action);
 
         ButtonWidget<?> button = new ButtonWidget<>();
         button.name("action_button");
-        button.pos(INSET, 94).size(108, 16).syncHandler("research_action", 0);
-        button.background(new Rectangle().color(COLOR_BUTTON_DISABLED));
-
-        ParentWidget<?> activeFill = new ParentWidget<>();
-        activeFill.name("action_active").background(new Rectangle().color(COLOR_AVAILABLE)).pos(0, 0).size(108, 16);
-        activeFill.setEnabledIf(w -> canAct(mte));
-        button.child(activeFill);
-
-        ParentWidget<?> pressedShade = new ParentWidget<>();
-        pressedShade.name("action_shade").background(new Rectangle().color(COLOR_BUTTON_SHADE)).pos(0, 0).size(108, 16);
-        pressedShade.setEnabledIf(w -> !canAct(mte));
-        button.child(pressedShade);
-
-        button.backgroundOverlay(new Rectangle().color(COLOR_BORDER).hollow(1f));
-        button.child(new TextWidget<>(Text.dynamic(() -> actionLabel(mte))).pos(6, 4).name("action_label"));
+        button.pos(INSET, y).size(width, 18).syncHandler("research_action", 0);
+        button.background(buttonBackground(button, () -> canAct(mte)));
+        button.child(new TextWidget<>(Text.dynamic(() -> actionLabel(mte))).color(0xFFFFFFFF)
+                .alignment(Alignment.Center).pos(0, 0).size(width, 18).name("action_label"));
         button.tooltipDynamic(t -> {
             Research r = selected();
             if (r == null) return;
@@ -1028,57 +1006,36 @@ public final class ResearchTreeGui {
         return s == StartState.START || s == StartState.CANCEL;
     }
 
-    private static void addProgressBar(ParentWidget<?> detail, ResearchUnitMachine mte, int x, int y, int w, int h) {
-        addSegmentBar(detail, x, y, w, h, () -> barProgress(mte), "progress_bar");
-    }
-
-    /**
-     * A segmented achievement-style fill bar that lights segments up to {@code progress} (0..1) with a live "NN%"
-     * tooltip. Returns the bar widget so callers can gate its visibility.
-     */
-    private static ParentWidget<?> addSegmentBar(ParentWidget<?> parent, int x, int y, int w, int h,
-                                                 DoubleSupplier progress, String name) {
+    private static ParentWidget<?> progressBar(String name, int x, int y, int w, int h, DoubleSupplier progress) {
         ParentWidget<?> bar = new ParentWidget<>();
-        bar.name(name);
-        bar.pos(x, y).size(w, h);
-        bar.background(new Rectangle().color(COLOR_BAR_BG));
-        int segW = Math.max(1, w / BAR_SEGMENTS);
-        for (int i = 0; i < BAR_SEGMENTS; i++) {
-            final float threshold = (i + 1) / (float) BAR_SEGMENTS;
-            ParentWidget<?> seg = new ParentWidget<>();
-            seg.name(name + "_seg_" + i);
-            seg.pos(i * segW, 0).size(Math.max(1, segW - 1), h);
-            seg.background(new Rectangle().color(COLOR_BAR_FILL));
-            seg.setEnabledIf(s -> progress.getAsDouble() >= threshold);
-            bar.child(seg);
-        }
-        bar.tooltipDynamic(t -> t.addLine(Text.str(percentOf(progress.getAsDouble()) + "%")))
-                .tooltipAutoUpdate(true);
-        parent.child(bar);
+        bar.name(name).pos(x, y).size(w, h);
+        bar.background((ctx, bx, by, bw, bh, theme) -> gauge(ctx, bx, by, bw, bh, progress.getAsDouble()));
+        bar.tooltipDynamic(t -> t.addLine(Text.str(percentOf(progress.getAsDouble()) + "%"))).tooltipAutoUpdate(true);
         return bar;
     }
 
-    /// ///////////////// bottom-right queue strip ////////////////////
+    private static void gauge(GuiContext ctx, int x, int y, int w, int h, double progress) {
+        rect(ctx, x, y, w, h, COLOR_BAR_BG);
+        int fill = (int) Math.round(Math.min(1, progress) * (w - 2));
+        if (fill > 0) {
+            rect(ctx, x + 1, y + 1, fill, h - 2, COLOR_BAR_FILL);
+            rect(ctx, x + 1, y + 1, fill, 1, brighten(COLOR_BAR_FILL, 50));
+        }
+    }
 
-    private static ParentWidget<?> buildQueue(ResearchUnitMachine mte, PanelSyncManager sync, Layout layout) {
-        ParentWidget<?> queue = new ParentWidget<>();
-        queue.name("queue");
-        queue.pos(QUEUE_X, layout.queueY()).size(QUEUE_W, QUEUE_H);
-        queue.background(GuiTextures.MC_BACKGROUND);
-        queue.child(new TextWidget<>(Text.lang("wfcore.gui.research.queue")).pos(INSET, 4).name("queue_label"));
+    /// ///////////////// queue ////////////////////
 
-        int slots = ResearchUnitMachine.QUEUE_SIZE;
-        int slotGap = Math.max(2, (QUEUE_W - 2 * INSET - slots * QUEUE_SLOT) / Math.max(1, slots - 1));
-        for (int i = 0; i < slots; i++) {
+    private static void buildQueue(ParentWidget<?> left, ResearchUnitMachine mte, PanelSyncManager sync) {
+        left.child(new TextWidget<>(Text.lang("wfcore.gui.research.queue")).color(COLOR_LABEL).shadow(true).pos(INSET + 1, 5).name("queue_label"));
+        for (int i = 0; i < ResearchUnitMachine.QUEUE_SIZE; i++) {
             final int slot = i;
             InteractionSyncHandler remove = new InteractionSyncHandler().setOnMousePressed(d -> mte.dequeueAt(slot));
             sync.syncValue("research_dequeue", slot, remove);
 
             ButtonWidget<?> qb = new ButtonWidget<>();
             qb.name("queue_slot_" + i);
-            qb.pos(INSET + i * (QUEUE_SLOT + slotGap), 14).size(QUEUE_SLOT, QUEUE_SLOT);
+            qb.pos(INSET + i * (QUEUE_SLOT + 3), 15).size(QUEUE_SLOT, QUEUE_SLOT);
             qb.background(queueBackground(mte, slot));
-            qb.overlay(itemIconDrawable(() -> queueIcon(mte, slot)).asIcon().size(18));
             qb.tooltipDynamic(t -> {
                 List<String> q = mte.getClientQueue();
                 if (slot >= q.size()) return;
@@ -1092,37 +1049,25 @@ public final class ResearchTreeGui {
                 t.addLine(Text.lang("wfcore.gui.research.remove_hint"));
             }).tooltipAutoUpdate(true);
             qb.syncHandler("research_dequeue", slot);
-            queue.child(qb);
+            left.child(qb);
         }
-        return queue;
     }
 
-    /**
-     * The dark GT "display" screen below the queue, showing the controller's live machine status: available
-     * compute, parallel job capacity, how many jobs are active, and a coloured working/idling/paused line.
-     */
-    private static ParentWidget<?> buildScreen(ResearchUnitMachine mte, Layout layout) {
+    private static ParentWidget<?> buildScreen(ResearchUnitMachine mte, int y) {
         ParentWidget<?> screen = new ParentWidget<>();
-        screen.name("status_screen");
-        screen.pos(SCREEN_X, layout.screenY()).size(SCREEN_W, layout.screenH());
-        screen.background(GuiTextures.DISPLAY);
-
-        int lh = 12;
-        screen.child(screenLine(() -> Component.translatable("wfcore.gui.research.screen_compute", maxCwu(mte)),
-                INSET).name("screen_compute"));
-        screen.child(screenLine(() -> Component.translatable("wfcore.gui.research.screen_capacity",
-                mte.getJobCapacity()), INSET + lh).name("screen_capacity"));
+        screen.name("status_screen").pos(INSET, y).size(WELL_W, SCREEN_H).background(GuiTextures.DISPLAY);
+        int lh = 11;
+        // Carries its own colour.
+        screen.child(new TextWidget<>(Text.dynamic(() -> statusLine(mte))).pos(INSET, INSET).name("screen_status"));
+        screen.child(screenLine(() -> Component.translatable("wfcore.gui.research.screen_compute", mte.getClientMaxCwu()),
+                INSET + lh).name("screen_compute"));
         screen.child(screenLine(() -> Component.translatable("wfcore.gui.research.screen_active",
                 activeJobs(mte), mte.getJobCapacity()), INSET + 2 * lh).name("screen_active"));
-        // status line carries its own colour, so it isn't forced white like the readout lines above
-        screen.child(new TextWidget<>(Text.dynamic(() -> statusLine(mte)))
-                .pos(INSET, INSET + 3 * lh + 3).name("screen_status"));
-        // the research step ("recipe") currently in progress + a fill bar of its completion; hidden when idle
-        screen.child(new TextWidget<>(Text.dynamic(() -> currentStepText(mte))).color(0xFFFFFFFF)
-                .pos(INSET, INSET + 4 * lh + 6).name("screen_step"));
-        addSegmentBar(screen, INSET, INSET + 5 * lh + 4, SCREEN_W - 2 * INSET, 5,
-                () -> stepProgress(mte), "screen_step_bar")
-                .setEnabledIf(wid -> leadingActiveId(mte) != null);
+        screen.child(screenLine(() -> currentStepText(mte), INSET + 3 * lh).name("screen_step"));
+        ParentWidget<?> bar = progressBar("screen_step_bar", INSET, INSET + 4 * lh + 1, WELL_W - 2 * INSET, 5,
+                () -> stepProgress(mte));
+        bar.setEnabledIf(w -> leadingActiveId(mte) != null);
+        screen.child(bar);
         return screen;
     }
 
@@ -1151,11 +1096,6 @@ public final class ResearchTreeGui {
      */
     private static TextWidget<?> screenLine(Supplier<Component> text, int y) {
         return new TextWidget<>(Text.dynamic(text)).color(0xFFFFFFFF).pos(INSET, y);
-    }
-
-    private static int maxCwu(ResearchUnitMachine mte) {
-        var provider = mte.getComputationProvider();
-        return provider == null ? 0 : provider.getMaxCWUt();
     }
 
     private static int activeJobs(ResearchUnitMachine mte) {
@@ -1451,32 +1391,49 @@ public final class ResearchTreeGui {
         return MARGIN + (row - oy) * ROW_SPACING;
     }
 
-    /**
-     * A live node tile, re-evaluated every frame: a status-tinted nine-slice MC background, overlaid with a
-     * green completion fill that rises from the bottom edge as the research's progress climbs to 100%, plus a
-     * brighten-on-hover highlight so the tile visibly reacts to the cursor.
-     */
     private static IDrawable nodeBackground(ResearchUnitMachine mte, Research research, IWidget node) {
-        final String rid = research.getId();
-        final Rectangle fill = new Rectangle().color(COLOR_BAR_FILL);
-        final Rectangle highlight = new Rectangle().color(COLOR_NODE_HOVER);
+        String id = research.getId();
+        List<ResearchInput> inputs = research.getItemInputs();
+        int shown = Math.min(3, inputs.size());
         return (ctx, x, y, w, h, theme) -> {
-            Color.setGlColor(nodeTint(mte, research));
-            GuiTextures.MC_BACKGROUND.draw(ctx, x, y, w, h);
-            Color.resetGlColor();
-
-            float progress = mte.getResearchState().getProgress(rid);
-            if (progress > 0f) {
-                int inset = 3;
-                int fillH = Math.round(progress * (h - 2 * inset));
-                if (fillH > 0) {
-                    fill.draw(ctx, x + inset, y + h - inset - fillH, w - 2 * inset, fillH, theme);
-                }
+            NodeStatus status = statusOf(mte, id);
+            if (id.equals(SELECTED[0])) {
+                rect(ctx, x - 2, y - 2, w + 4, h + 4, 0xFFF4F0E8);
             }
-            if (node.isHovering()) {
-                highlight.draw(ctx, x, y, w, h, theme);
+            plate(ctx, x, y, w, h, nodeTint(mte, research));
+            icon(ctx, research.getIcon(), x + (w - 20) / 2, y + (h - STRIP_H - 20) / 2 + 1, 20);
+            int strip = y + h - STRIP_H - 1;
+            rect(ctx, x + 1, strip, w - 2, STRIP_H, COLOR_STRIP);
+            for (int i = 0; i < shown; i++) {
+                icon(ctx, inputs.get(i).cyclingStack(), x + w / 2 - shown * 9 / 2 + i * 9, strip + 1, 8);
+            }
+            float progress = mte.getResearchState().getProgress(id);
+            if (progress > 0 && status != NodeStatus.COMPLETE) {
+                rect(ctx, x + 1, y + h - 3, Math.max(1, Math.round(progress * (w - 2))), 2, brighten(COLOR_BAR_FILL, 40));
+            }
+            int veil = node.isHovering() ? 0x38FFFFFF : status == NodeStatus.LOCKED ? 0x78000000 : 0;
+            if (veil != 0) {
+                var pose = ctx.getGraphics().pose();
+                pose.pushPose();
+                pose.translate(0, 0, ABOVE_ITEMS);
+                rect(ctx, x + 1, y + 1, w - 2, h - 2, veil);
+                pose.popPose();
             }
         };
+    }
+
+    /** Raised tile. */
+    private static void plate(GuiContext ctx, int x, int y, int w, int h, int color) {
+        rect(ctx, x, y, w, h, COLOR_BORDER);
+        rect(ctx, x + 1, y + 1, w - 2, h - 2, brighten(color, 45));
+        rect(ctx, x + 2, y + 2, w - 3, h - 3, brighten(color, -45));
+        GuiDraw.drawVerticalGradientRect(ctx.getGraphics(), x + 2, y + 2, w - 4, h - 4, brighten(color, 12), brighten(color, -28));
+    }
+
+    private static void icon(GuiContext ctx, ItemStack stack, int x, int y, int size) {
+        if (!stack.isEmpty()) {
+            GuiDraw.drawItem(ctx.getGraphics(), stack, x, y, size, size, 0);
+        }
     }
 
     /**
@@ -1493,26 +1450,21 @@ public final class ResearchTreeGui {
     }
 
     private static IDrawable queueBackground(ResearchUnitMachine mte, int slot) {
-        return mcBackground(() -> queueTint(mte, slot));
-    }
-
-    /**
-     * Empty slots stay dim; a running job glows active, a waiting one shows the queued colour.
-     */
-    private static int queueTint(ResearchUnitMachine mte, int slot) {
-        if (slot >= mte.getClientQueue().size()) return COLOR_SLOT;
-        return slot < mte.getJobCapacity() ? COLOR_ACTIVE : COLOR_QUEUED;
-    }
-
-    /**
-     * Tints the nine-slice {@code MC_BACKGROUND} with an ARGB colour fetched each frame (achievement-tile look).
-     */
-    private static IDrawable mcBackground(IntSupplier color) {
         return (ctx, x, y, w, h, theme) -> {
-            Color.setGlColor(color.getAsInt());
-            GuiTextures.MC_BACKGROUND.draw(ctx, x, y, w, h);
-            Color.resetGlColor();
+            List<String> queue = mte.getClientQueue();
+            if (slot >= queue.size()) {
+                GuiTextures.SLOT_ITEM.draw(ctx, x, y, w, h, theme);
+                return;
+            }
+            plate(ctx, x, y, w, h, slot < mte.getJobCapacity() ? COLOR_ACTIVE : COLOR_QUEUED);
+            icon(ctx, queueIcon(mte, slot), x + 4, y + 2, 16);
+            gauge(ctx, x + 2, y + h - 6, w - 4, 4, mte.getClientProgress(queue.get(slot)));
         };
+    }
+
+    private static IDrawable buttonBackground(IWidget button, BooleanSupplier usable) {
+        return (ctx, x, y, w, h, theme) -> (!usable.getAsBoolean() ? GuiTextures.MC_BUTTON_DISABLED :
+                button.isHovering() ? GuiTextures.MC_BUTTON_HOVERED : GuiTextures.MC_BUTTON).draw(ctx, x, y, w, h, theme);
     }
 
     private enum StartState {

@@ -16,6 +16,8 @@ import com.norwood.wfcore.api.research.ResearchCategoryRegistry;
 import com.norwood.wfcore.api.research.ResearchInput;
 import com.norwood.wfcore.api.research.ResearchRegistry;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -39,6 +41,20 @@ public record ResearchSyncMessage(List<ResearchCategory> categories, List<Resear
         return new ResearchSyncMessage(
                 new ArrayList<>(ResearchCategoryRegistry.all()),
                 new ArrayList<>(ResearchRegistry.all()));
+    }
+
+    /** This game's own registrations, while a server's replace them. */
+    @Nullable
+    private static ResearchSyncMessage local;
+
+    public static void restoreLocal() {
+        if (local != null) {
+            ResearchRegistry.clear();
+            ResearchCategoryRegistry.clear();
+            local.categories.forEach(ResearchCategoryRegistry::register);
+            local.researches.forEach(ResearchRegistry::register);
+            local = null;
+        }
     }
 
     public static void write(RegistryFriendlyByteBuf buf, ResearchSyncMessage msg) {
@@ -67,6 +83,9 @@ public record ResearchSyncMessage(List<ResearchCategory> categories, List<Resear
                 return;
             }
 
+            if (local == null) {
+                local = snapshot();
+            }
             if (!msg.researches.isEmpty()) {
                 for (Research research : msg.researches) ResearchRegistry.register(research);
                 Set<String> live = new HashSet<>();
