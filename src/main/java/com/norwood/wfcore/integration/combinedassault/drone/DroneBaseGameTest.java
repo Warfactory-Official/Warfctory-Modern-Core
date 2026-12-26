@@ -9,6 +9,7 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -52,6 +53,7 @@ import com.wf.wflib.drone.api.CrateEntity;
 import com.wf.wflib.drone.api.DroneMission;
 import com.wf.wflib.drone.api.DroneProgram;
 import com.wf.wflib.drone.api.DroneTask;
+import com.wf.wflib.drone.api.ExchangeMode;
 import com.wf.wflib.testkit.api.ForcedChunks;
 
 @GameTestHolder(WFCore.MOD_ID)
@@ -121,8 +123,17 @@ public class DroneBaseGameTest {
 
     @GameTest(template = "powerline_arena", timeoutTicks = 3600)
     public static void thePortDeliversAndTakesItsDroneBack(GameTestHelper helper) {
+        deliver(helper, 18, ExchangeMode.DIRECT);
+    }
+
+    @GameTest(template = "powerline_arena", timeoutTicks = 3600)
+    public static void anIndirectDeliveryHidesAndComesBack(GameTestHelper helper) {
+        deliver(helper, 22, ExchangeMode.INDIRECT);
+    }
+
+    private static void deliver(GameTestHelper helper, int lane, ExchangeMode mode) {
         ServerLevel level = helper.getLevel();
-        Vec3 from = lane(helper, 18);
+        Vec3 from = lane(helper, lane);
         List<ChunkPos> chunks = ForcedChunks.along(from.add(-24, 0, -8), from.add(24, 0, 72));
         ForcedChunks.set(level, chunks, true);
         BlockPos corner = BlockPos.containing(from), drop = corner.offset(0, 0, 44);
@@ -151,13 +162,17 @@ public class DroneBaseGameTest {
                 .thenExecute(() -> {
                     before[0] = held(level, port[0]);
                     DroneMission.Result result = port[0].dispatch(FakePlayerFactory.getMinecraft(level),
-                            DroneProgram.of(List.of(DroneTask.Kind.DELIVER.at(Vec3.atBottomCenterOf(drop)))));
+                            DroneProgram.of(List.of(DroneTask.Kind.DELIVER.at(Vec3.atBottomCenterOf(drop)))), mode);
                     helper.assertTrue(result.ok(), "refused: " + result.error());
+                    helper.assertTrue(result.drones().getFirst().orders().isClassified() == mode.classified(), "tracked wrongly");
                     helper.assertTrue(port[0].drones() == 0 && held(level, port[0]) < before[0] && count(port[0].inputs, Items.BREAD) == 0,
                             "not paid: " + port[0].drones() + " drones, " + port[0].stored() + " EU");
                 })
                 .thenWaitUntil(() -> {
                     List<CrateEntity> crates = level.getEntitiesOfClass(CrateEntity.class, AABB.ofSize(Vec3.atCenterOf(drop), 14, 10, 14));
+                    if (mode.classified()) {
+                        reportsNothing(helper, port[0]);
+                    }
                     helper.assertTrue(crates.size() == 1 && crates.getFirst().onGround(), crates.size() + " crates at the drop");
                 })
                 .thenWaitUntil(() -> helper.assertTrue(port[0].drones() == 1, "drone not back"))
@@ -168,6 +183,15 @@ public class DroneBaseGameTest {
                     ForcedChunks.set(level, chunks, false);
                 })
                 .thenSucceed();
+    }
+
+    private static void reportsNothing(GameTestHelper helper, DronePortMachine port) {
+        ServerLevel level = helper.getLevel();
+        if (!port.cameras(level).isEmpty() ||
+                !port.flights(level).stream().allMatch(flight -> flight.distance() < 0 && flight.percent() < 0 &&
+                        flight.name().equals(Component.translatable("wfcore.gui.drone_port.flight.confidential")))) {
+            helper.fail("confidential flight shown: " + port.flights(level) + ", cameras " + port.cameras(level));
+        }
     }
 
     @GameTest(template = "powerline_arena", timeoutTicks = 3600)

@@ -4,6 +4,10 @@ import java.util.function.Supplier;
 
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SoundType;
 
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTValues;
@@ -26,6 +30,11 @@ import com.gregtechceu.gtceu.data.recipe.VanillaRecipeHelper;
 import com.norwood.wfcore.WFCore;
 import com.norwood.wfcore.common.data.WFItems;
 import com.norwood.wfcore.integration.combinedassault.drone.automation.AutomationFitting;
+import net.neoforged.neoforge.common.NeoForge;
+
+import com.tterrag.registrate.util.entry.BlockEntityEntry;
+import com.tterrag.registrate.util.entry.BlockEntry;
+import com.tterrag.registrate.util.nullness.NonNullBiConsumer;
 
 import static com.gregtechceu.gtceu.api.multiblock.Predicates.abilities;
 import static com.gregtechceu.gtceu.api.multiblock.Predicates.any;
@@ -40,13 +49,28 @@ public final class DroneBases {
     public static MachineEntry<MultiblockMachineDefinition> PORT;
     public static MachineEntry<MultiblockMachineDefinition> DEPOT;
 
+    public static BlockEntry<DroneScreenBlock> SCREEN;
+    public static BlockEntityEntry<DroneScreenBlockEntity> SCREEN_BE;
+
     private DroneBases() {}
 
 
     public static void init() {
         AutomationFitting.register();
+        NeoForge.EVENT_BUS.addListener(DroneScreenBlock::onUse);
         PORT = base("drone_port", "Drone Port", DronePortMachine::new, DronePortMachine.SLICES);
         DEPOT = base("construction_depot", "Construction Depot", ConstructionDepotMachine::new, ConstructionDepotMachine.SLICES);
+        SCREEN = WF_MACHINES.block("drone_screen", DroneScreenBlock::new)
+                .initialProperties(() -> Blocks.IRON_BLOCK)
+                .properties(p -> p.strength(3, 6).sound(SoundType.METAL).noOcclusion().lightLevel(state -> 4)
+                        .isValidSpawn((state, level, pos, entity) -> false))
+                .blockstate(NonNullBiConsumer.noop())
+                .tag(CustomTags.MINEABLE_WITH_CONFIG_VALID_PICKAXE_WRENCH)
+                .item(BlockItem::new)
+                .model(NonNullBiConsumer.noop())
+                .build()
+                .register();
+        SCREEN_BE = WF_MACHINES.blockEntity("drone_screen", DroneScreenBlockEntity::new).validBlock(SCREEN).register();
     }
 
     private static MachineEntry<MultiblockMachineDefinition> base(String name, String title,
@@ -97,6 +121,9 @@ public final class DroneBases {
                 'C', CustomTags.MV_CIRCUITS, 'S', GTItems.SENSOR_MV, 'A', GTItems.CONVEYOR_MODULE_MV,
                 'H', GTMachines.HULL[GTValues.MV].asStack(), 'M', GTItems.ROBOT_ARM_MV,
                 'P', new MaterialEntry(TagPrefix.plate, GTMaterials.Steel));
+        VanillaRecipeHelper.addShapedRecipe(provider, WFCore.id("drone_screen"), SCREEN.asStack(4), "GGG", "SCS", "PPP",
+                'G', Items.GLASS_PANE, 'S', GTItems.COVER_SCREEN, 'C', CustomTags.MV_CIRCUITS,
+                'P', new MaterialEntry(TagPrefix.plate, GTMaterials.Aluminium));
         VanillaRecipeHelper.addShapedRecipe(provider, WFCore.id("automation_upgrade"), WFItems.AUTOMATION_UPGRADE.asStack(), "CWC", "AMA", "CPC",
                 'C', CustomTags.MV_CIRCUITS, 'W', new MaterialEntry(TagPrefix.cableGtSingle, GTMaterials.Copper), 'A', GTItems.ROBOT_ARM_MV, 'M', GTItems.MACHINE_MEMORY_CARD,
                 'P', new MaterialEntry(TagPrefix.plate, GTMaterials.Aluminium));

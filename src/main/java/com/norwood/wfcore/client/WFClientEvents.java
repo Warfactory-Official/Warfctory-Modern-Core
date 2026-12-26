@@ -1,7 +1,9 @@
 package com.norwood.wfcore.client;
 
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
+import com.norwood.wfcore.integration.combinedassault.drone.DroneBases;
 import com.norwood.wfcore.integration.combinedassault.drone.DroneBasesClient;
+import com.norwood.wfcore.integration.combinedassault.drone.DroneScreenRenderer;
 import com.norwood.wfcore.integration.combinedassault.rail.RailStations;
 import com.norwood.wfcore.integration.combinedassault.rail.RailStationsClient;
 import com.norwood.wfcore.common.rank.PlayerRankUtil;
@@ -96,6 +98,9 @@ public class WFClientEvents {
                 MissileLauncherRenderer::new);
         event.registerBlockEntityRenderer(WFBlocks.DEPOSIT_BE.get(), DepositBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(WFBlocks.FOUNDRY_CASTING_BE.get(), FoundryCastingRenderer::new);
+        if (RailStations.isLoaded()) {
+            event.registerBlockEntityRenderer(DroneBases.SCREEN_BE.get(), DroneScreenRenderer::new);
+        }
     }
 
     @SubscribeEvent

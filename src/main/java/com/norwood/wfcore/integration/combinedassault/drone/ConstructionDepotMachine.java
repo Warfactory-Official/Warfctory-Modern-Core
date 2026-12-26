@@ -1,11 +1,14 @@
 package com.norwood.wfcore.integration.combinedassault.drone;
 
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Vec3i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
@@ -14,25 +17,23 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
+import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.Nullable;
 
-import brachy.modularui.api.drawable.Text;
 import brachy.modularui.factory.PosGuiData;
+import brachy.modularui.screen.ModularPanel;
+import brachy.modularui.screen.UISettings;
 import brachy.modularui.value.sync.PanelSyncManager;
-import brachy.modularui.value.sync.StringSyncValue;
-import brachy.modularui.widgets.layout.Flow;
-import brachy.modularui.widgets.slot.ItemSlot;
-import brachy.modularui.widgets.slot.ModularSlot;
 import com.gregtechceu.gtceu.api.blockentity.BlockEntityCreationInfo;
 import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.api.machine.trait.notifiable.NotifiableItemStackHandler;
 import com.gregtechceu.gtceu.api.sync_system.annotations.SaveField;
-import com.gregtechceu.gtceu.common.mui.GTGuiTextures;
 import com.norwood.wfcore.client.render.gltf.AnimTransition;
 import com.norwood.wfcore.common.data.WFItems;
 import com.norwood.wfcore.common.sound.WFSounds;
@@ -40,6 +41,7 @@ import com.norwood.wfcore.integration.combinedassault.drone.automation.Automatio
 import com.wf.wflib.build.BlueprintLibrary;
 import com.wf.wflib.build.BuildSystem;
 import com.wf.wflib.build.ConstructionPlan;
+import com.wf.wflib.build.Placement;
 import com.wf.wflib.build.SalvagePlan;
 import com.wf.wflib.build.SiteRules;
 import com.wf.wflib.build.api.Blueprint;
@@ -55,6 +57,8 @@ import com.wf.wflib.drone.api.DroneEntity;
 import com.wf.wflib.drone.api.DroneMission;
 import com.wf.wflib.work.api.WorkData;
 import com.wf.wflib.work.api.WorkJob;
+import com.wf.wflib.work.api.WorkQueue;
+import com.wf.wflib.work.api.WorkStatus;
 
 /** Builds blueprints and takes buildings down; materials and rubble over its buses. */
 public class ConstructionDepotMachine extends DroneBaseMachine implements WorkBase {
@@ -71,13 +75,14 @@ public class ConstructionDepotMachine extends DroneBaseMachine implements WorkBa
             {"SSSSSSSSSSS", "        PP ", "        PP ", "        PP ", "        FF "}
     };
     /** Corners of the site from here, m. */
-    private static final double RANGE = 128;
+    static final int RANGE = 128;
     private static final double CRUISE = 12;
     private static final int LAUNCH = 30;
     /** Trolley one way and load down, tools/drone_base_models.py. */
     private static final int HOIST_HALF = 80;
     private static final int PADS = 4;
-    private static final int COORD = 30_000_000;
+    private static final String KEY = "wfcore.gui.construction_depot.";
+    private static final int COUNTED_PER_TICK = 2000;
     private static final int RETRY = 20;
     private static final String AGAIN = ". Build again to go ahead";
 
@@ -92,6 +97,9 @@ public class ConstructionDepotMachine extends DroneBaseMachine implements WorkBa
     long from;
     @SaveField
     long to;
+    @SaveField
+    private boolean salvage;
+    private Map<Item, Integer> returning = Map.of();
     @SaveField
     final NotifiableItemStackHandler upgrade;
     /** Job whose blueprint is still to be fitted, "" = none; the rest as it was ordered. */
@@ -295,14 +303,16 @@ public class ConstructionDepotMachine extends DroneBaseMachine implements WorkBa
 
     void salvage() {
         ServerLevel level = (ServerLevel) getLevel();
-        BoundingBox box = BoundingBox.fromCorners(BlockPos.of(from), BlockPos.of(to));
+        BoundingBox box = box();
         if (!near(box)) {
             refuse("site is out of range");
             return;
         }
         try {
             WorkPlan plan = SalvagePlan.of(level, box);
-            order(level, plan, box, BuildJobs.salvage(level, plan, null, owner()));
+            if (order(level, plan, box, BuildJobs.salvage(level, plan, null, owner()))) {
+                returning = plan.bill();
+            }
         } catch (IllegalArgumentException e) {
             refuse(e.getMessage());
         }
@@ -336,7 +346,7 @@ public class ConstructionDepotMachine extends DroneBaseMachine implements WorkBa
         return false;
     }
 
-    private void cancel() {
+    void cancel() {
         ServerLevel level = (ServerLevel) getLevel();
         WorkBases.jobs(level, id()).stream().filter(job -> id().equals(BuildJobs.baseOf(job)))
                 .forEach(job -> WorkData.get(level).cancel(job.id()));
@@ -346,30 +356,148 @@ public class ConstructionDepotMachine extends DroneBaseMachine implements WorkBa
 
     //////////////////// screen ////////////////////
 
-    @Override
-    protected void status(List<Component> lines, ServerLevel level) {
-        WorkJob job = current(level);
-        if (job == null && fitting != null) {
-            lines.add(Component.translatable("wfcore.gui.construction_depot.fitting", fitting.done(), fitting.size()));
-            if (fitting.waiting() != null) {
-                lines.add(Component.literal(fitting.waiting()).withStyle(ChatFormatting.GOLD));
+    /** Of the chosen blueprint, or of the box to clear. */
+    private BlueprintSketch sketch = BlueprintSketch.EMPTY;
+    private String sketched = "";
+    private Vec3i size = Vec3i.ZERO;
+    private int blocks;
+    private Map<Item, Integer> bill = Map.of();
+    /** Of the running job, recounted every so often. */
+    private Map<Item, Integer> left = Map.of();
+    private UUID counted;
+    private long countAt;
+
+    BlueprintSketch sketch() {
+        return sketch;
+    }
+
+    private BoundingBox box() {
+        return BoundingBox.fromCorners(BlockPos.of(from), BlockPos.of(to));
+    }
+
+    private void draw(ServerLevel level) {
+        BoundingBox box = box();
+        String wanted = salvage ? box.getLength().toShortString() : blueprint;
+        if (wanted.equals(sketched)) {
+            return;
+        }
+        sketched = wanted;
+        bill = Map.of();
+        blocks = 0;
+        size = Vec3i.ZERO;
+        sketch = BlueprintSketch.EMPTY;
+        if (salvage) {
+            size = box.getLength().offset(1, 1, 1);
+            sketch = BlueprintSketch.box(size);
+            return;
+        }
+        if (blueprint.isEmpty()) {
+            return;
+        }
+        try {
+            Blueprint site = BlueprintLibrary.load(level.getServer(), blueprint);
+            size = site.size();
+            blocks = site.blocks();
+            sketch = BlueprintSketch.of(site);
+            int[] counts = new int[site.palette().size()];
+            for (int cell : site.cells()) {
+                counts[cell]++;
             }
-            return;
-        }
-        if (job == null) {
-            lines.add(Component.translatable("wfcore.gui.construction_depot.idle"));
-            return;
-        }
-        lines.add(Component.translatable("wfcore.gui.construction_depot.job", job.label(), job.queue().done(), job.queue().size(), out));
-        if (job.suspended() != null) {
-            lines.add(Component.literal(job.suspended()));
-        } else if (job.queue().pending() > 0 && !supplied(level, job)) {
-            Component wanted = WorkBases.needs(level, job).iterator().next().getDescription();
-            lines.add(Component.translatable("wfcore.gui.construction_depot.needs", wanted));
+            bill = bill(site.palette(), counts);
+        } catch (BlueprintFormat.BlueprintException e) {
+            refuse(e.getMessage());
         }
     }
 
-    private void next(int step) {
+    private static Map<Item, Integer> bill(List<BlockState> palette, int[] counts) {
+        Map<Item, Integer> bill = new HashMap<>();
+        for (int i = 1; i < counts.length; i++) {
+            BlockState state = palette.get(i);
+            Item item = counts[i] == 0 || Placement.derived(state) ? null : WorkPlan.itemFor(state);
+            if (item != null) {
+                bill.merge(item, counts[i] * WorkPlan.costOf(state), Integer::sum);
+            }
+        }
+        return bill;
+    }
+
+    private Map<Item, Integer> left(ServerLevel level, WorkJob job) {
+        WorkQueue queue = job.queue();
+        if (job.id().equals(counted) && getOffsetTimer() < countAt) {
+            return left;
+        }
+        counted = job.id();
+        countAt = getOffsetTimer() + Math.max(RETRY, queue.size() / COUNTED_PER_TICK);
+        try {
+            List<BlockState> palette = BlueprintLibrary.palette(level.getServer(), BuildJobs.blueprintOf(job));
+            int[] counts = new int[palette.size()];
+            for (int id = queue.first(); id < queue.size(); id++) {
+                if (queue.statusOf(id) != WorkStatus.DONE) {
+                    counts[queue.order(id).data()]++;
+                }
+            }
+            left = bill(palette, counts);
+        } catch (BlueprintFormat.BlueprintException e) {
+            left = Map.of();
+        }
+        return left;
+    }
+
+    DepotView view() {
+        ServerLevel level = (ServerLevel) getLevel();
+        if (!isFormed()) {
+            return DepotView.EMPTY;
+        }
+        draw(level);
+        WorkJob job = current(level);
+        boolean clearing = job != null && BuildJobs.blueprintOf(job) == null;
+        boolean busy = job != null || !fitJob.isEmpty();
+        Map<Item, Integer> goods = salvage ? clearing || out > 0 ? returning : Map.of() : job != null && !clearing ? left(level, job) : busy ? Map.of() : bill;
+        List<DepotView.Material> materials = goods.entrySet().stream().map(entry -> new DepotView.Material(
+                new PortView.Goods(new ItemStack(entry.getKey())), salvage ? -1
+                        : inputs.stream().mapToInt(bus -> bus.countItem(entry.getKey())).sum(), entry.getValue()))
+                .sorted(Comparator.comparing((DepotView.Material material) -> material.have() >= material.count())
+                        .thenComparing(DepotView.Material::count, Comparator.reverseOrder())
+                        .thenComparing(material -> material.item().stack().getDescriptionId()))
+                .limit(DepotView.MATERIALS).toList();
+        int tone = DroneScreen.PLAIN;
+        Component head = Component.translatable(KEY + (salvage ? "ready.salvage" : blueprint.isEmpty() ? "no_blueprint" : "ready.build"));
+        Component help = Component.translatable(KEY + (salvage ? "ready.salvage.help" : blueprint.isEmpty() ? "choose" : "ready.build.help"));
+        if (!note.isEmpty()) {
+            tone = note.endsWith(AGAIN) || busy ? DroneScreen.WAITING : DroneScreen.BAD;
+            head = Component.translatable(KEY + (busy ? "careful" : tone == DroneScreen.WAITING ? "check" : "refused"));
+            help = Component.literal(StringUtils.capitalize(note));
+        } else if (busy && out == 0 && flyable() == 0) {
+            tone = DroneScreen.WAITING;
+            head = Component.translatable("wfcore.gui.drone_port.note." + (drones() == 0 ? "no_drones" : "no_charge"));
+            help = Component.translatable("wfcore.gui.drone_port.note." + (drones() == 0 ? "no_drones" : "no_charge") + ".help");
+        } else if (job != null && job.suspended() != null) {
+            tone = DroneScreen.WAITING;
+            head = Component.translatable(KEY + "paused");
+            help = Component.literal(job.suspended());
+        } else if (job != null && !clearing && job.queue().pending() > 0 && !supplied(level, job)) {
+            Item wanted = WorkBases.needs(level, job).iterator().next();
+            tone = DroneScreen.WAITING;
+            head = Component.translatable(KEY + "needs", wanted.getDescription());
+            help = Component.translatable(KEY + "needs.help", Math.max(1, left(level, job).getOrDefault(wanted, 1)));
+        } else if (job != null) {
+            tone = DroneScreen.GOOD;
+            head = Component.translatable(KEY + (clearing ? "clearing" : "building"));
+            help = Component.translatable(KEY + (clearing ? "clearing.help" : "building.help"), out);
+        } else if (busy) {
+            tone = fitting != null && fitting.waiting() != null ? DroneScreen.WAITING : DroneScreen.GOOD;
+            head = Component.translatable(KEY + "joining");
+            help = tone == DroneScreen.WAITING ? Component.literal(fitting.waiting()) : Component.translatable(KEY + "joining.help");
+        }
+        BlockPos middle = salvage ? box().getCenter() : BlockPos.of(from);
+        Vec3i shown = salvage || turn % 2 == 0 ? size : new Vec3i(size.getZ(), size.getY(), size.getX());
+        return new DepotView(stored(), drones(), flyable(), out, title(), blocks, shown, turn, salvage,
+                Math.max(Math.abs(middle.getX() - getBlockPos().getX()), Math.abs(middle.getZ() - getBlockPos().getZ())), busy, clearing,
+                job != null ? job.queue().done() : busy ? 1 : 0, job != null ? job.queue().size() : busy ? 1 : 0,
+                fitting != null ? fitting.done() : 0, fitting != null ? fitting.size() : 0, goods.size(), materials, tone, head, help);
+    }
+
+    void next(int step) {
         List<String> names = BlueprintLibrary.names(((ServerLevel) getLevel()).getServer());
         if (names.isEmpty()) {
             refuse("no blueprints on this server");
@@ -377,6 +505,13 @@ public class ConstructionDepotMachine extends DroneBaseMachine implements WorkBa
         }
         int at = names.indexOf(blueprint);
         blueprint = names.get(at < 0 ? 0 : Math.floorMod(at + step, names.size()));
+        note = "";
+        setChanged();
+    }
+
+    void salvage(boolean on) {
+        salvage = on;
+        note = "";
         setChanged();
     }
 
@@ -401,7 +536,7 @@ public class ConstructionDepotMachine extends DroneBaseMachine implements WorkBa
         setChanged();
     }
 
-    private void turn() {
+    void turn() {
         turn = (turn + 1) % 4;
         setChanged();
     }
@@ -410,40 +545,8 @@ public class ConstructionDepotMachine extends DroneBaseMachine implements WorkBa
         return getLevel() instanceof ServerLevel level && !blueprint.isEmpty() ? BlueprintLibrary.title(level.getServer(), blueprint) : "";
     }
 
-    private Flow corner(PosGuiData data, String key, java.util.function.LongSupplier get, java.util.function.LongConsumer set) {
-        java.util.function.LongConsumer store = v -> {
-            set.accept(v);
-            setChanged();
-        };
-        return row().child(button(key, 34, () -> store.accept(data.getPlayer().blockPosition().asLong())))
-                .child(number(44, -COORD, COORD, () -> BlockPos.getX(get.getAsLong()),
-                        v -> store.accept(BlockPos.asLong(v, BlockPos.getY(get.getAsLong()), BlockPos.getZ(get.getAsLong())))))
-                .child(number(32, -2032, 2031, () -> BlockPos.getY(get.getAsLong()),
-                        v -> store.accept(BlockPos.asLong(BlockPos.getX(get.getAsLong()), v, BlockPos.getZ(get.getAsLong())))))
-                .child(number(44, -COORD, COORD, () -> BlockPos.getZ(get.getAsLong()),
-                        v -> store.accept(BlockPos.asLong(BlockPos.getX(get.getAsLong()), BlockPos.getY(get.getAsLong()), v))));
-    }
-
     @Override
-    protected void controls(Flow column, PosGuiData data, PanelSyncManager sync) {
-        StringSyncValue chosen = sync.getOrCreateSyncHandler("blueprint", StringSyncValue.class,
-                () -> new StringSyncValue(this::title));
-        StringSyncValue turned = sync.getOrCreateSyncHandler("turn", StringSyncValue.class,
-                () -> new StringSyncValue(() -> Integer.toString(turn * 90)));
-        column.child(row().child(button("wfcore.gui.construction_depot.previous", 16, () -> next(-1)))
-                .child(Text.dynamic(() -> chosen.getStringValue().isEmpty() ? Component.translatable("wfcore.gui.construction_depot.no_blueprint")
-                        : Component.literal(chosen.getStringValue())).asWidget().width(128))
-                .child(button("wfcore.gui.construction_depot.next", 16, () -> next(1))));
-        column.child(row().child(button("wfcore.gui.construction_depot.insert", 108, () -> insert(data.getPlayer())))
-                .child(button("wfcore.gui.construction_depot.turn", 30, this::turn))
-                .child(Text.dynamic(() -> Component.literal(turned.getStringValue() + "\u00b0")).asWidget().width(22)));
-        sync.registerSlotGroup("upgrade", 1);
-        column.child(corner(data, "wfcore.gui.construction_depot.from", () -> from, v -> from = v));
-        column.child(corner(data, "wfcore.gui.construction_depot.to", () -> to, v -> to = v));
-        column.child(row().child(new ItemSlot().slot(new ModularSlot(upgrade.storage, 0).slotGroup("upgrade")).background(GTGuiTextures.SLOT)
-                .tooltip(tip -> tip.addLine(Text.lang("wfcore.gui.construction_depot.upgrade"))))
-                .child(button("wfcore.gui.construction_depot.build", 43, this::build))
-                .child(button("wfcore.gui.construction_depot.salvage", 43, this::salvage))
-                .child(button("wfcore.gui.construction_depot.cancel", 43, this::cancel)));
+    public ModularPanel<?> buildUI(PosGuiData data, PanelSyncManager sync, UISettings settings) {
+        return isFormed() ? ConstructionDepotGui.build(this, data, sync) : super.buildUI(data, sync, settings);
     }
 }

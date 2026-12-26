@@ -1,8 +1,10 @@
 package com.norwood.wfcore.integration.combinedassault.drone;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -23,11 +25,16 @@ import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
 
 import brachy.modularui.factory.PosGuiData;
+import brachy.modularui.screen.ModularPanel;
+import brachy.modularui.screen.UISettings;
 import brachy.modularui.value.sync.PanelSyncManager;
 import brachy.modularui.widgets.layout.Flow;
 import com.gregtechceu.gtceu.api.blockentity.BlockEntityCreationInfo;
 import com.gregtechceu.gtceu.api.sync_system.annotations.SaveField;
 import com.norwood.wfcore.common.sound.WFSounds;
+import com.wf.wflib.cam.api.FeedTarget;
+import com.wf.wflib.compat.api.WarforgeCompat;
+import com.wf.wflib.recon.api.ReconOwners;
 import com.wf.wflib.drone.api.CrateEntity;
 import com.wf.wflib.drone.api.DroneDispatchers;
 import com.wf.wflib.drone.api.DroneEntity;
@@ -46,6 +53,7 @@ import com.wf.wflib.drone.api.StationCode;
 import com.wf.wflib.drone.api.StationData;
 import com.wf.wflib.drone.api.StationRecord;
 import com.wf.wflib.drone.api.StrappedExplosive;
+import com.wf.wflib.drone.exchange.ExchangeData;
 import com.wf.wflib.drone.exchange.ExchangeManager;
 import com.wf.wflib.mine.api.MineItem;
 
@@ -79,6 +87,13 @@ public class DronePortMachine extends DroneBaseMachine implements DroneStation {
     private int altitude = 40;
     @SaveField
     private String partner = "";
+    /** Both ports set, each naming the other: a list entry only lets goods in. */
+    @SaveField
+    private boolean swap;
+    private static final int CONTACTS_INTERVAL = 40;
+    @Nullable
+    private List<PortView.Contact> contacts;
+    private long contactsAt;
     @Nullable
     private String code;
     private boolean onDeck;
@@ -117,6 +132,7 @@ public class DronePortMachine extends DroneBaseMachine implements DroneStation {
         if (getOffsetTimer() % DOCK_INTERVAL != 0) {
             return;
         }
+        code(level);
         onDeck = false;
         Vec3 deck = deck();
         UUID side = side();
@@ -245,6 +261,7 @@ public class DronePortMachine extends DroneBaseMachine implements DroneStation {
         if (!isFormed() || flyable() == 0) {
             return kinds;
         }
+        kinds.add(DroneTask.Kind.MOVE_TO);
         kinds.add(DroneTask.Kind.LOITER);
         if (!first(DronePortMachine::cargo).isEmpty()) {
             kinds.add(DroneTask.Kind.DELIVER);
@@ -265,6 +282,11 @@ public class DronePortMachine extends DroneBaseMachine implements DroneStation {
 
     @Override
     public DroneMission.Result dispatch(ServerPlayer by, DroneProgram program) {
+        return dispatch(by, program, ExchangeMode.DIRECT);
+    }
+
+    @Override
+    public DroneMission.Result dispatch(ServerPlayer by, DroneProgram program, ExchangeMode mode) {
         if (program.isEmpty()) {
             return refused("empty program");
         }
@@ -282,6 +304,7 @@ public class DronePortMachine extends DroneBaseMachine implements DroneStation {
         DroneMission run = new DroneMission();
         run.operator = by.getUUID();
         run.program = program;
+        run.mode = mode;
         return launch(run, flight, kinds.contains(DroneTask.Kind.DELIVER), kinds.contains(DroneTask.Kind.STRIKE),
                 kinds.contains(DroneTask.Kind.MINELAY));
     }
@@ -339,32 +362,136 @@ public class DronePortMachine extends DroneBaseMachine implements DroneStation {
         return containers();
     }
 
-    private void trade() {
+    void trade() {
         ServerLevel level = (ServerLevel) getLevel();
         String to = StationCode.normalise(partner);
         if (!isFormed() || !StationCode.valid(to)) {
-            refuse("enter the other station's code");
+            deny("no_code");
             return;
         }
-        if (first(DronePortMachine::cargo).isEmpty() || flyable() == 0) {
-            refuse("needs goods on the input bus and a charged drone");
+        if (first(DronePortMachine::cargo).isEmpty()) {
+            deny("no_goods");
+            return;
+        }
+        if (flyable() == 0) {
+            deny(drones() == 0 ? "no_drones" : "no_charge");
             return;
         }
         String own = code(level);
-        ExchangeManager.Result arranged = ExchangeManager.arrange(level.getServer(), own, to, true, false);
+        DronePortMachine theirs = port(level, to);
+        if (swap) {
+            String missing = theirs == null ? "asleep" : !theirs.swap || !own.equals(StationCode.normalise(theirs.partner)) ? "not_set"
+                    : theirs.first(DronePortMachine::cargo).isEmpty() || theirs.flyable() == 0 ? "not_ready"
+                    : !room(theirs.crate(false)) ? "own_full" : null;
+            if (missing != null) {
+                deny(missing);
+                return;
+            }
+        }
+        if (theirs != null && !theirs.room(crate(false))) {
+            deny("full");
+            return;
+        }
+        ExchangeManager.Result arranged = ExchangeManager.arrange(level.getServer(), own, to, true, swap,
+                swap || friendly(level, to));
         if (!arranged.ok()) {
-            refuse(arranged.error());
+            deny(Component.translatable(NOTE + "refused"), Component.literal(arranged.error()));
             return;
         }
         Exchange exchange = arranged.exchange();
+        int items = crate(false).stream().mapToInt(ItemStack::getCount).sum();
+        String error = swap ? theirs.bring(exchange, to) : null;
+        if (error == null) {
+            error = bring(exchange, own);
+        }
+        if (error != null) {
+            ExchangeManager.cancel(level.getServer(), exchange, "nothing launched");
+            deny(Component.translatable(NOTE + "refused"), Component.literal(error));
+            return;
+        }
+        say(DroneScreen.GOOD, swap ? "swapping" : "sent", StationCode.pretty(to), items);
+        if (swap) {
+            theirs.say(DroneScreen.GOOD, "swapping", StationCode.pretty(own), items);
+        }
+    }
+
+    private boolean friendly(ServerLevel level, String code) {
+        StationRecord record = StationData.get(level).byCode(code);
+        return record != null && record.dimension().equals(level.dimension())
+                && WarforgeCompat.areFactionsAllied(side(), ReconOwners.owningAt(level, record.pos()));
+    }
+
+    /** Own faction first, then by name. */
+    private List<PortView.Contact> contacts(ServerLevel level) {
+        if (contacts != null && getOffsetTimer() - contactsAt < CONTACTS_INTERVAL) {
+            return contacts;
+        }
+        UUID side = side();
+        String own = code(level);
+        contactsAt = getOffsetTimer();
+        contacts = side == null ? List.of() : StationData.get(level).all().stream()
+                .filter(record -> !record.code().equals(own) && friendly(level, record.code()))
+                .map(record -> {
+                    UUID theirs = ReconOwners.owningAt(level, record.pos());
+                    return new PortView.Contact(Objects.requireNonNullElse(WarforgeCompat.factionName(theirs), "?"),
+                            StationCode.pretty(record.code()), WarforgeCompat.factionColour(theirs, 0xFFFFFF), theirs.equals(side));
+                })
+                .sorted(Comparator.comparing(PortView.Contact::own).reversed()
+                        .thenComparing(PortView.Contact::faction).thenComparing(PortView.Contact::code))
+                .limit(PortView.CONTACTS).toList();
+        return contacts;
+    }
+
+    @Override
+    public void onMachineDestroyed() {
+        super.onMachineDestroyed();
+        if (getLevel() instanceof ServerLevel level) {
+            StationData.get(level).forget(level.dimension(), dispatchPos());
+        }
+    }
+
+    /** Null: not loaded. */
+    @Nullable
+    private static DronePortMachine port(ServerLevel level, String code) {
+        StationRecord record = StationData.get(level).byCode(code);
+        return record != null && record.dimension().equals(level.dimension())
+                && DroneStation.at(level, record.pos()) instanceof DronePortMachine port ? port : null;
+    }
+
+    /** @return null on success, else why no drone went */
+    @Nullable
+    private String bring(Exchange exchange, String own) {
         DroneMission.Result result = launch(meeting(exchange, own, false), 1, true, false, false);
         if (result.ok()) {
             exchange.party(own).markDispatched();
-            note = "goods on their way";
-        } else {
-            ExchangeManager.cancel(level.getServer(), exchange, "nothing launched");
-            refuse(result.error());
         }
+        return result.ok() ? null : result.error();
+    }
+
+    private boolean room(List<ItemStack> goods) {
+        List<ItemStack> there = new ArrayList<>();
+        for (BusContainer bus : outputs) {
+            for (int i = 0; i < bus.getContainerSize(); i++) {
+                there.add(bus.getItem(i).copy());
+            }
+        }
+        for (ItemStack stack : goods) {
+            int left = stack.getCount();
+            for (int i = 0; i < there.size() && left > 0; i++) {
+                ItemStack at = there.get(i);
+                if (at.isEmpty() || ItemStack.isSameItemSameComponents(at, stack)) {
+                    int fits = Math.min(left, stack.getMaxStackSize() - at.getCount());
+                    if (fits > 0) {
+                        there.set(i, stack.copyWithCount(at.getCount() + fits));
+                        left -= fits;
+                    }
+                }
+            }
+            if (left > 0) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static DroneMission meeting(Exchange exchange, String own, boolean collecting) {
@@ -383,18 +510,38 @@ public class DronePortMachine extends DroneBaseMachine implements DroneStation {
         return launch(meeting(exchange, station.code(), true), 1, false, false, false).error();
     }
 
-    private void accept() {
+    void accept() {
         ServerLevel level = (ServerLevel) getLevel();
         String from = StationCode.normalise(partner);
-        StationData stations = StationData.get(level);
-        String own = code(level);
-        note = !StationCode.valid(from) ? "enter the other station's code"
-                : stations.byCode(own).allows(from) ? (stations.revoke(own, from) ? "no longer accepts " + StationCode.pretty(from) : "")
-                : stations.allow(own, from) ? "accepts goods from " + StationCode.pretty(from) : "";
+        if (!StationCode.valid(from)) {
+            deny("no_code");
+        } else if (StationData.get(level).allow(code(level), from)) {
+            say(DroneScreen.GOOD, "accepts", StationCode.pretty(from));
+        }
+    }
+
+    void revoke() {
+        ServerLevel level = (ServerLevel) getLevel();
+        String from = shown(accepted(level));
+        if (!from.isEmpty() && StationData.get(level).revoke(code(level), from)) {
+            say(DroneScreen.PLAIN, "revoked", StationCode.pretty(from));
+        }
+    }
+
+    void nextAccepted() {
+        shown++;
+    }
+
+    private List<String> accepted(ServerLevel level) {
+        return StationData.get(level).byCode(code(level)).allowed().stream().sorted().toList();
+    }
+
+    private String shown(List<String> codes) {
+        return codes.isEmpty() ? "" : codes.get(shown % codes.size());
     }
 
     /** Only drones that call this deck home. */
-    private void recall() {
+    void recall() {
         ServerLevel level = (ServerLevel) getLevel();
         Vec3 deck = deck();
         int count = 0;
@@ -410,37 +557,134 @@ public class DronePortMachine extends DroneBaseMachine implements DroneStation {
                 count++;
             }
         }
-        note = count + " called back";
+        say(DroneScreen.PLAIN, "recalled", count);
     }
 
     //////////////////// screen ////////////////////
 
-    @Override
-    protected void status(List<Component> lines, ServerLevel level) {
-        lines.add(Component.translatable("wfcore.gui.drone_port.code", StationCode.pretty(code(level))));
-        List<DroneTask.Kind> offers = offers();
-        if (offers.isEmpty()) {
-            lines.add(Component.translatable("wfcore.gui.drone_port.grounded"));
-        } else {
-            Component ready = Component.empty();
-            for (DroneTask.Kind kind : offers) {
-                ready = ready.copy().append(ready.getSiblings().isEmpty() ? "" : ", ")
-                        .append(Component.translatable("wfcore.gui.drone_port.kind." + kind.id()));
+    private static final String NOTE = "wfcore.gui.drone_port.note.";
+
+    private int tone;
+    @Nullable
+    private Component title;
+    private Component help = Component.empty();
+    private int shown;
+
+    private void say(int tone, String key, Object... args) {
+        this.tone = tone;
+        title = Component.translatable(NOTE + key);
+        help = Component.translatable(NOTE + key + ".help", args);
+    }
+
+    private void deny(String key) {
+        deny(Component.translatable(NOTE + key), Component.translatable(NOTE + key + ".help"));
+    }
+
+    private void deny(Component title, Component help) {
+        refuse("");
+        tone = DroneScreen.BAD;
+        this.title = title;
+        this.help = help;
+    }
+
+    void flight(int by) {
+        flight = Math.clamp(flight + by, 1, MAX_FLIGHT);
+        setChanged();
+    }
+
+    void altitude(int by) {
+        altitude = Math.clamp(altitude + by, 10, 120);
+        setChanged();
+    }
+
+    String partner() {
+        return partner;
+    }
+
+    void partner(String code) {
+        partner = code;
+        setChanged();
+    }
+
+    void swap(boolean on) {
+        swap = on;
+        title = null;
+        setChanged();
+    }
+
+    /** Drones in the air from here that may be watched. */
+    List<FeedTarget> cameras(ServerLevel level) {
+        Vec3 deck = deck();
+        return DroneTracker.drones(level).stream()
+                .filter(drone -> !drone.parked() && !drone.orders().isClassified() && deck.distanceTo(drone.route().getExfil()) < 1)
+                .map(DroneEntity::getUUID).sorted().map(FeedTarget::ofDrone).toList();
+    }
+
+    List<PortView.Flight> flights(ServerLevel level) {
+        List<PortView.Flight> flights = new ArrayList<>();
+        Vec3 deck = deck();
+        for (DroneEntity drone : DroneTracker.drones(level)) {
+            if (drone.parked() || deck.distanceTo(drone.route().getExfil()) >= 1) {
+                continue;
             }
-            lines.add(Component.translatable("wfcore.gui.drone_port.ready", ready));
+            UUID id = drone.orders().getExchangeId();
+            Exchange exchange = id == null ? null : ExchangeData.get(level).byId(id);
+            Exchange.Party other = exchange == null ? null : exchange.other(drone.orders().getStationCode());
+            if (other != null) {
+                flights.add(new PortView.Flight(Component.translatable(
+                        drone.orders().isCollecting() ? "wfcore.gui.drone_port.flight.collect" : "wfcore.gui.drone_port.flight.goods",
+                        StationCode.pretty(other.code())), -1, -1));
+            } else if (drone.orders().isClassified()) {
+                // No phase either: the turn for home times the distance.
+                flights.add(new PortView.Flight(Component.translatable("wfcore.gui.drone_port.flight.confidential"), -1, -1));
+            } else {
+                flights.add(flight(drone.flight().getDroneState(), drone.orders().getProgram(), drone.position(),
+                        drone.route().getDestination(), deck));
+            }
         }
+        for (SimDrone drone : SimDroneManager.tier(level).view()) {
+            if (deck.distanceTo(drone.exfil) < 1) {
+                flights.add(flight(drone.state, drone.program, drone.pos, drone.destination, deck));
+            }
+        }
+        return flights.size() > PortView.FLIGHTS ? flights.subList(0, PortView.FLIGHTS) : flights;
+    }
+
+    private static PortView.Flight flight(DroneState state, DroneProgram program, Vec3 at, @Nullable Vec3 to, Vec3 deck) {
+        DroneTask task = program.current();
+        boolean home = state == DroneState.EXFIL || task == null || to == null;
+        double out = at.distanceTo(deck), left = home ? 0 : at.distanceTo(to);
+        return new PortView.Flight(Component.translatable("wfcore.gui.drone_port.flight." + (home ? "home" : task.kind().id())),
+                (int) out, home ? -1 : (int) (100 * out / Math.max(1, out + left)));
+    }
+
+    PortView view() {
+        ServerLevel level = (ServerLevel) getLevel();
+        if (!isFormed()) {
+            return PortView.EMPTY;
+        }
+        List<PortView.Flight> flights = flights(level);
+        List<PortView.Goods> goods = new ArrayList<>();
+        for (ItemStack stack : crate(false)) {
+            if (!stack.isEmpty()) {
+                goods.add(new PortView.Goods(stack));
+            }
+        }
+        int none = drones() == 0 ? PortView.NO_DRONES : flyable() == 0 ? PortView.NO_CHARGE : PortView.READY;
+        List<Integer> jobs = List.of(none, none != PortView.READY || !goods.isEmpty() ? none : PortView.NO_LOAD,
+                none != PortView.READY || !first(stack -> StrappedExplosive.of(stack) != null).isEmpty() ? none : PortView.NO_LOAD,
+                none != PortView.READY || !first(stack -> stack.getItem() instanceof MineItem).isEmpty() ? none : PortView.NO_LOAD);
+        List<String> codes = accepted(level);
+        String key = NOTE + (none == PortView.NO_DRONES && flights.isEmpty() ? "no_drones" : none == PortView.NO_CHARGE ? "no_charge" : "idle");
+        return new PortView(StationCode.pretty(code(level)), stored(), drones(), flyable(), List.copyOf(flights), jobs,
+                goods.size(), List.copyOf(goods.subList(0, Math.min(goods.size(), PortView.GOODS))), swap, flight, altitude,
+                codes.isEmpty() ? "" : StationCode.pretty(shown(codes)), codes.size(), contacts(level),
+                title != null ? tone : none == PortView.READY || !flights.isEmpty() ? DroneScreen.PLAIN : DroneScreen.BAD,
+                title != null ? title : Component.translatable(key), title != null ? help : Component.translatable(key + ".help"));
     }
 
     @Override
-    protected void controls(Flow column, PosGuiData data, PanelSyncManager sync) {
-        column.child(row().child(label("wfcore.gui.drone_port.flight"))
-                .child(number(20, 1, MAX_FLIGHT, () -> flight, v -> { flight = v; setChanged(); }))
-                .child(label("wfcore.gui.drone_port.altitude"))
-                .child(number(30, 10, 120, () -> altitude, v -> { altitude = v; setChanged(); })));
-        column.child(row().child(label("wfcore.gui.drone_port.partner"))
-                .child(text(80, () -> partner, v -> { partner = v; setChanged(); })));
-        column.child(row().child(button("wfcore.gui.drone_port.trade", 50, this::trade))
-                .child(button("wfcore.gui.drone_port.accept", 50, this::accept))
-                .child(button("wfcore.gui.drone_port.recall", 50, this::recall)));
+    public ModularPanel<?> buildUI(PosGuiData data, PanelSyncManager sync, UISettings settings) {
+        return isFormed() ? DronePortGui.build(this, sync) : super.buildUI(data, sync, settings);
     }
 }

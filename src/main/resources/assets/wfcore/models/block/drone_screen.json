@@ -1,0 +1,84 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "front": "wfcore:block/drone_screen_front",
+    "back": "wfcore:block/drone_screen_back",
+    "edge": "wfcore:block/drone_screen_edge",
+    "particle": "wfcore:block/drone_screen_back"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        10
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#front",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#back",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "cullface": "south"
+        },
+        "east": {
+          "texture": "#back",
+          "uv": [
+            0,
+            0,
+            6,
+            16
+          ],
+          "cullface": "east"
+        },
+        "west": {
+          "texture": "#back",
+          "uv": [
+            10,
+            0,
+            16,
+            16
+          ],
+          "cullface": "west"
+        },
+        "up": {
+          "texture": "#back",
+          "uv": [
+            0,
+            10,
+            16,
+            16
+          ],
+          "cullface": "up"
+        },
+        "down": {
+          "texture": "#back",
+          "uv": [
+            0,
+            0,
+            16,
+            6
+          ],
+          "cullface": "down"
+        }
+      }
+    }
+  ]
+}
