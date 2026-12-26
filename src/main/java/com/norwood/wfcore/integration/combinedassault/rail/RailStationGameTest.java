@@ -299,6 +299,10 @@ public class RailStationGameTest {
                     for (var station : List.of(RailStations.LOADER, RailStations.UNLOADER, RailStations.FLUID, RailStations.CRANE, RailStations.CHARGER)) {
                         helper.assertTrue(made.contains(station.asStack().getItem()), station.getId() + " cannot be crafted");
                     }
+                    var substation = level.getRecipeManager().getRecipes().stream().map(recipe -> recipe.value())
+                            .filter(recipe -> recipe.getResultItem(level.registryAccess()).is(BuiltInRegistries.ITEM.get(RailStations.SUBSTATION))).toList();
+                    helper.assertTrue(substation.size() == 1 && substation.getFirst().getIngredients().stream().anyMatch(part -> part.test(GTMachines.TRANSFORMER[GTValues.EV].asStack())),
+                            substation.size() + " substation recipes, or not from an EV transformer");
                     level.getEntitiesOfClass(MinecartChest.class, new AABB(cart, cart).inflate(3)).forEach(Entity::discard);
                     car[0].discard();
                 })

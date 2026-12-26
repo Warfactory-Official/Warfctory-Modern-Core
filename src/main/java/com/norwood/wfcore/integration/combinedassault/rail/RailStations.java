@@ -2,8 +2,11 @@ package com.norwood.wfcore.integration.combinedassault.rail;
 
 import java.util.function.Supplier;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.fml.ModList;
 
@@ -55,6 +58,8 @@ public final class RailStations {
             GTBlocks.CASING_STEEL_GEARBOX, GTBlocks.CASING_STEEL_PIPE, GTValues.ULV);
     private static final Grade STAINLESS = new Grade(GTBlocks.CASING_STAINLESS_CLEAN, "machine_casing_clean_stainless_steel",
             GTMaterials.StainlessSteel, GTBlocks.CASING_TITANIUM_GEARBOX, GTBlocks.CASING_TITANIUM_PIPE, GTValues.EV);
+
+    static final ResourceLocation SUBSTATION = ResourceLocation.fromNamespaceAndPath("combinedassault", "rail_substation");
 
     private RailStations() {}
 
@@ -145,6 +150,10 @@ public final class RailStations {
                 'C', CustomTags.EV_CIRCUITS, 'M', GTItems.ELECTRIC_PISTON_EV,
                 'G', new MaterialEntry(TagPrefix.gear, GTMaterials.Titanium),
                 'H', GTMachines.HULL[GTValues.EV].asStack(),
+                'P', new MaterialEntry(TagPrefix.plate, GTMaterials.Titanium));
+        VanillaRecipeHelper.addShapedRecipe(provider, WFCore.id("rail_substation"), new ItemStack(BuiltInRegistries.ITEM.get(SUBSTATION)), "CWC", "PTP", "PWP",
+                'C', CustomTags.EV_CIRCUITS, 'W', new MaterialEntry(TagPrefix.cableGtSingle, GTMaterials.Aluminium),
+                'T', GTMachines.TRANSFORMER[GTValues.EV].asStack(),
                 'P', new MaterialEntry(TagPrefix.plate, GTMaterials.Titanium));
     }
 }
