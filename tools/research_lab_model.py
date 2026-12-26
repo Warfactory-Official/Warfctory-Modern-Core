@@ -342,7 +342,8 @@ def animate():
     return {"idle_loop": idle, "work_loop": work}
 
 
-def write(m):
+def write(m, name, clips, places, axis, parents):
+    """places: node -> origin, else axis; parents: node -> [children]"""
     faces = m.faces
     order = sorted(range(len(faces)), key=lambda i: -faces[i][1].h)
     area = sum((f[1].w + 2) * (f[1].h + 2) for f in faces)
@@ -400,41 +401,38 @@ def write(m):
                 prims.append({"attributes": {"POSITION": accessor(pos, "VEC3"), "NORMAL": accessor(nor, "VEC3"), "TEXCOORD_0": accessor(uv, "VEC2")},
                               "indices": accessor(index, "SCALAR", 5123, 34963), "material": int(glass)})
         meshes.append({"name": node, "primitives": prims})
-    axis, heart = (0, 0, 4), (0, 2.05, 4)
-    places = {"core": heart, "ember": heart, "beam": heart, "ringa": heart, "ringb": heart}
     out = [{"name": n, "mesh": i, "translation": list(places.get(n, axis)), "rotation": [0, 0, 0, 1], "scale": [1, 1, 1]} for i, n in enumerate(names)]
-    ride = [names.index("flask"), *(names.index(f"dose{k}") for k in range(6))]
-    out[names.index("carousel")]["children"] = ride
-    out[names.index("flask")]["translation"] = [0, 0, 0]
-    for k in range(6):
-        out[names.index(f"dose{k}")]["translation"] = (yaw(k * np.pi / 3) @ np.array((0, .56, -1.52))).tolist()
-    clips = []
-    for clip, tracks in animate().items():
+    ride = []
+    for parent, children in parents.items():
+        out[names.index(parent)]["children"] = [names.index(c) for c in children]
+        ride += out[names.index(parent)]["children"]
+    animations = []
+    for clip, tracks in clips.items():
         samplers, channels = [], []
         for node, path, times, values in tracks:
             channels.append({"sampler": len(samplers), "target": {"node": names.index(node), "path": path}})
             samplers.append({"input": accessor(times, "SCALAR", target=None), "output": accessor(values, "VEC4" if path == "rotation" else "VEC3", target=None),
                              "interpolation": "LINEAR"})
-        clips.append({"name": clip, "samplers": samplers, "channels": channels})
+        animations.append({"name": clip, "samplers": samplers, "channels": channels})
     material = {"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0, "roughnessFactor": 1}}
     doc = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [i for i in range(len(out)) if i not in ride]}], "nodes": out, "meshes": meshes,
            "materials": [{"name": "body", **material, "emissiveTexture": {"index": 1}, "emissiveFactor": [1, 1, 1]},
                          {"name": "glass", **material, "alphaMode": "BLEND", "doubleSided": True}],
            "textures": [{"sampler": 0, "source": 0}, {"sampler": 0, "source": 1}],
            "samplers": [{"magFilter": 9728, "minFilter": 9728, "wrapS": 33071, "wrapT": 33071}],
-           "images": [{"mimeType": "image/png", "extras": {"resourceLocation": f"wfcore:textures/model/{NAME}{s}.png"}} for s in ("", "_glow")],
-           "animations": clips, "accessors": accessors, "bufferViews": views, "buffers": [{"byteLength": 0}]}
+           "images": [{"mimeType": "image/png", "extras": {"resourceLocation": f"wfcore:textures/model/{name}{s}.png"}} for s in ("", "_glow")],
+           "animations": animations, "accessors": accessors, "bufferViews": views, "buffers": [{"byteLength": 0}]}
     while len(blob) % 4:
         blob.append(0)
     doc["buffers"][0]["byteLength"] = len(blob)
     text = json.dumps(doc, separators=(",", ":")).encode()
     text += b" " * (-len(text) % 4)
-    with open(os.path.join(ASSETS, f"model/{NAME}.glb"), "wb") as f:
+    with open(os.path.join(ASSETS, f"model/{name}.glb"), "wb") as f:
         f.write(struct.pack("<4sII", b"glTF", 2, 28 + len(text) + len(blob)))
         f.write(struct.pack("<I4s", len(text), b"JSON") + text + struct.pack("<I4s", len(blob), b"BIN\0") + blob)
-    Image.fromarray(sheet).save(os.path.join(ASSETS, f"textures/model/{NAME}.png"), optimize=True)
-    Image.fromarray(glow).save(os.path.join(ASSETS, f"textures/model/{NAME}_glow.png"), optimize=True)
-    print(NAME, f"{width}x{height}", tris, "tris", len(names), "nodes")
+    Image.fromarray(sheet).save(os.path.join(ASSETS, f"textures/model/{name}.png"), optimize=True)
+    Image.fromarray(glow).save(os.path.join(ASSETS, f"textures/model/{name}_glow.png"), optimize=True)
+    print(name, f"{width}x{height}", tris, "tris", len(names), "nodes")
     return Image.fromarray(sheet)
 
 
@@ -443,6 +441,9 @@ if __name__ == "__main__":
     shell(lab)
     benches(lab)
     middle(lab)
-    page = write(lab)
+    heart, doses = (0, 2.05, 4), [f"dose{k}" for k in range(6)]
+    spots = {n: heart for n in ("core", "ember", "beam", "ringa", "ringb")} | {"flask": (0, 0, 0)}
+    spots |= {d: (yaw(k * np.pi / 3) @ np.array((0, .56, -1.52))).tolist() for k, d in enumerate(doses)}
+    page = write(lab, NAME, animate(), spots, (0, 0, 4), {"carousel": ["flask", *doses]})
     if len(sys.argv) > 1:
         page.save(sys.argv[1])

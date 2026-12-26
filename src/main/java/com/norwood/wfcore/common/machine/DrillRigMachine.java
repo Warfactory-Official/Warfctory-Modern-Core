@@ -81,6 +81,8 @@ public class DrillRigMachine extends WorkableMultiblockMachine implements IAnima
 
     // Server-computed deposit readout, mirrored to the client so the multiblock screen can show it (the
     // scan/flood-fill run server-side only; onStructureFormed doesn't fire on the client). null id = none.
+    private static final List<String> DISPLAY = List.of("displayDepositId", "displayCentralYield",
+            "displayClusterYield", "displayClusterBlocks");
     @SyncToClient
     @Nullable
     private ResourceLocation displayDepositId;
@@ -386,6 +388,7 @@ public class DrillRigMachine extends WorkableMultiblockMachine implements IAnima
         this.displayCentralYield = centralYield;
         this.displayClusterYield = clusterYield;
         this.displayClusterBlocks = clusterBlocks;
+        for (String field : DISPLAY) syncDataHolder.markClientSyncFieldDirty(field);
     }
 
     @Override
@@ -436,7 +439,7 @@ public class DrillRigMachine extends WorkableMultiblockMachine implements IAnima
 
     @Override
     public String getAnimState() {
-        return "wholespin";
+        return "work";
     }
 
     @Override
@@ -535,20 +538,7 @@ public class DrillRigMachine extends WorkableMultiblockMachine implements IAnima
 
     @Override
     public Vec3 getModelTransform() {
-        // Placeholder offsets - tune in-world with ModelTransformDebug (numpad live editor) and paste the
-        // exported switch block here, mirroring how RadarMachine's transform was tuned.
-        return switch (getFrontFacing()) {
-            case WEST -> new Vec3(0.5, -4.25, 1.5);
-            case EAST -> new Vec3(0.5, -4.25, -0.5);
-            case NORTH -> new Vec3(-0.5, -4.25, 0.5);
-            case SOUTH -> new Vec3(1.5, -4.25, 0.5);
-            default -> Vec3.ZERO;
-        };
-    }
-
-    @Override
-    public Vec3 getModelScale() {
-        return new Vec3(2, 2, 2);
+        return new Vec3(0.5, 0.5, 0.5);
     }
 
     // ---------------------------------------------------------------------------------------------

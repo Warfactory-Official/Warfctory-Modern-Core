@@ -45,7 +45,7 @@ public class WFClientEvents {
     public static final MachineModel RADAR_MODEL = new MachineModel(WFCore.id("model/radar.gltf"));
 
     /** Shared drilling-rig model; states {@code idle}/{@code running} driven by the drill rig machine. */
-    public static final MachineModel DRILL_RIG_MODEL = new MachineModel(WFCore.id("model/drill_rig.gltf"));
+    public static final MachineModel DRILL_RIG_MODEL = new MachineModel(WFCore.id("model/drill_rig.glb"));
 
     /** Shared research-unit model; every research unit visual reuses the same imported asset. */
     public static final MachineModel RESEARCH_MODEL = new MachineModel(WFCore.id("model/research_lab.glb"));
