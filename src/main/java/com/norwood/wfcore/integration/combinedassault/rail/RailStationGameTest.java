@@ -1,7 +1,9 @@
 package com.norwood.wfcore.integration.combinedassault.rail;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -25,7 +27,10 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.vehicle.MinecartChest;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.AABB;
 
@@ -251,6 +256,44 @@ public class RailStationGameTest {
                 .thenExecute(() -> car[0].discard())
                 .thenWaitUntil(() -> helper.assertTrue(rail.trains().of(car[0].getUUID()) == null, "left behind"))
                 .thenExecute(() -> {
+                    helper.assertTrue(rail.remove(edge[0]), "track still held");
+                    ForcedChunks.set(level, chunks, false);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "powerline_arena", timeoutTicks = 1200)
+    public static void hoppersDoNotReachIntoCars(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Vec3 from = TrainGameTest.lane(helper, 7), stands = from.add(0, 0.5, 30), cart = from.add(4, 0.5, 30);
+        List<ChunkPos> chunks = ForcedChunks.along(from.add(-8, 0, -8), from.add(8, 0, 68));
+        ForcedChunks.set(level, chunks, true);
+        RailLevel rail = RailLevel.get(level);
+        int[] edge = new int[1];
+        RailCar[] car = new RailCar[1];
+        helper.startSequence()
+                .thenWaitUntil(ForcedChunks.ticking(level, chunks))
+                .thenExecute(() -> {
+                    edge[0] = TrainGameTest.lay(helper, from, 60);
+                    car[0] = TrainGameTest.car(helper, "rail_wagon", stands);
+                    level.addFreshEntity(new MinecartChest(level, cart.x, cart.y, cart.z));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(car[0].isRailed() && HopperBlockEntity.getContainerAt(level, BlockPos.containing(cart)) != null, "no chest cart in reach"))
+                .thenExecute(() -> {
+                    helper.assertTrue(car[0].hasContainer() && car[0].getBoundingBox().contains(car[0].position().add(0, 1, 0)), "wagon has no hold here");
+                    helper.assertTrue(HopperBlockEntity.getContainerAt(level, BlockPos.containing(car[0].position().add(0, 1, 0))) == null, "a hopper reaches the wagon");
+                    Set<Item> made = level.getRecipeManager().getRecipes().stream().map(recipe -> recipe.value().getResultItem(level.registryAccess()).getItem()).collect(Collectors.toSet());
+                    for (String small : List.of("rail_loader", "rail_unloader", "rail_fluid", "rail_crane", "rail_pump")) {
+                        helper.assertTrue(!made.contains(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("combinedassault", small))), small + " can be crafted");
+                    }
+                    helper.assertTrue(made.contains(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("combinedassault", "rail_signal"))), "signal cannot be crafted");
+                    for (var station : List.of(RailStations.LOADER, RailStations.UNLOADER, RailStations.FLUID, RailStations.CRANE)) {
+                        helper.assertTrue(made.contains(station.asStack().getItem()), station.getId() + " cannot be crafted");
+                    }
+                    level.getEntitiesOfClass(MinecartChest.class, new AABB(cart, cart).inflate(3)).forEach(Entity::discard);
+                    car[0].discard();
+                })
+                .thenExecuteAfter(5, () -> {
                     helper.assertTrue(rail.remove(edge[0]), "track still held");
                     ForcedChunks.set(level, chunks, false);
                 })

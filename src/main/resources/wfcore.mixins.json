@@ -12,6 +12,7 @@
     "GTOreFrameMixin",
     "GTOreGeneratorAllocationMixin",
     "GTOreVeinWorldEntryAccessor",
+    "HopperRailCarMixin",
     "LevelBlockEntityChangedMixin",
     "NoBrewingMixin",
     "PipeBlockEntitySpanMixin",
