@@ -81,6 +81,7 @@ public class WFMachines {
     public static MachineEntry<MultiblockMachineDefinition> SATELLITE_CALIBRATOR;
     public static MachineEntry<MultiblockMachineDefinition> LIGHT_GROUND_VEHICLE_FACTORY;
     public static MachineEntry<MultiblockMachineDefinition> TANK_ASSEMBLY;
+    public static MachineEntry<MultiblockMachineDefinition> WALKER_GANTRY;
     public static MachineEntry<MultiblockMachineDefinition> LIGHT_PLANE_ASSEMBLER;
     public static MachineEntry<MultiblockMachineDefinition> HEAVY_PLANE_ASSEMBLER;
     public static MachineEntry<MultiblockMachineDefinition> HEAVY_VEHICLE_DEPOT;
@@ -299,7 +300,7 @@ public class WFMachines {
         MV_NETWORK_SWITCH = WF_MACHINES.multiblock("mv_network_switch", MVNetworkSwitchMachine::new)
                 .langValue("MV Network Switch")
                 .rotationState(RotationState.NON_Y_AXIS)
-                .appearanceBlock(WFBlocks.ALUMINIUM_SHEET_CASING)
+                .appearanceBlock(() -> WFBlocks.ALUMINIUM_SHEET_CASING.get())
                 .recipeType(GTRecipeTypes.DUMMY_RECIPES)
                 .tooltips(Component.translatable("wfcore.machine.mv_network_switch.tooltip0"),
                         Component.translatable("wfcore.machine.mv_network_switch.tooltip1"),
@@ -329,7 +330,7 @@ public class WFMachines {
 
         MAINFRAME = WF_MACHINES.multiblock("mainframe", MainframeMachine::new)
                 .langValue("Computation Mainframe")
-                .appearanceBlock(WFBlocks.ALUMINIUM_SHEET_CASING)
+                .appearanceBlock(() -> WFBlocks.ALUMINIUM_SHEET_CASING.get())
                 .pattern(definition -> MultiblockPatternBuilder.start(
                                 RelativeDirection.RIGHT, RelativeDirection.UP, RelativeDirection.BACK)
                         .slice("SA", "CC", "CC", "CC", "AA")
@@ -379,7 +380,7 @@ public class WFMachines {
                 // WFClientEvents). GTM's default BER would clobber it (see RadarMachine), so disable it;
                 // the casing/front overlay still render from the chunk-mesh baked model.
                 .hasBER(false)
-                .appearanceBlock(WFBlocks.ALUMINIUM_SHEET_CASING)
+                .appearanceBlock(() -> WFBlocks.ALUMINIUM_SHEET_CASING.get())
                 .pattern(definition -> MultiblockPatternBuilder.start(
                                 RelativeDirection.RIGHT, RelativeDirection.UP, RelativeDirection.FRONT)
                         .slice(" XXXXX ", " BBBBB ", " BBBBB ", " BBBBB ", " BBBBB ", "       ", "       ")
@@ -422,7 +423,7 @@ public class WFMachines {
 
         LARGE_TRANSFORMER = WF_MACHINES.multiblock("large_transformer", LargeTransformerMachine::new)
                 .langValue("Large Transformer")
-                .appearanceBlock(WFBlocks.ALUMINIUM_SHEET_CASING)
+                .appearanceBlock(() -> WFBlocks.ALUMINIUM_SHEET_CASING.get())
                 .allowExtendedFacing(false)
                 .pattern(definition -> MultiblockPatternBuilder.start(
                                 RelativeDirection.RIGHT, RelativeDirection.UP, RelativeDirection.BACK)
@@ -638,7 +639,7 @@ public class WFMachines {
 
         RADAR = WF_MACHINES.multiblock("radar", RadarMachine::new)
                 .langValue("Radar")
-                .appearanceBlock(WFBlocks.ALUMINIUM_SHEET_CASING)
+                .appearanceBlock(() -> WFBlocks.ALUMINIUM_SHEET_CASING.get())
                 .hasBER(false)
                 .allowExtendedFacing(false)
                 .pattern(definition -> {
@@ -675,7 +676,7 @@ public class WFMachines {
 
         SEISMIC_RADAR = WF_MACHINES.multiblock("seismic_radar", info -> new RadarMachine(info, RadarProfile.SEISMIC))
                 .langValue("Seismic Radar")
-                .appearanceBlock(WFBlocks.ALUMINIUM_SHEET_CASING)
+                .appearanceBlock(() -> WFBlocks.ALUMINIUM_SHEET_CASING.get())
                 .allowExtendedFacing(false)
                 .tooltips(Component.translatable("wfcore.machine.seismic_radar.tooltip"))
                 .pattern(definition -> MultiblockPatternBuilder.start(
@@ -706,7 +707,7 @@ public class WFMachines {
         SATELLITE_CALIBRATOR = WF_MACHINES.multiblock("satellite_distance_calibrator", CalibratorMachine::new)
                 .langValue("Satellite Distance Calibrator")
                 .rotationState(RotationState.NON_Y_AXIS)
-                .appearanceBlock(WFBlocks.ALUMINIUM_SHEET_CASING)
+                .appearanceBlock(() -> WFBlocks.ALUMINIUM_SHEET_CASING.get())
                 .tooltips(Component.translatable("wfcore.machine.satellite_distance_calibrator.tooltip0"),
                         Component.translatable("wfcore.machine.satellite_distance_calibrator.tooltip1"))
                 .pattern(definition -> {
@@ -744,6 +745,7 @@ public class WFMachines {
                 .multiblock("light_ground_vehicle_factory", LightGroundVehicleFactoryMachine::new)
                 .langValue("MV Light Ground Vehicle Factory")
                 .recipeType(VehicleFactoryRecipes.LIGHT_GROUND_VEHICLE_FACTORY)
+                .regressWhenWaiting(false)
                 .appearanceBlock(GTBlocks.STEEL_HULL)
                 .allowFlip(false)
                 .allowExtendedFacing(false)
@@ -820,7 +822,8 @@ public class WFMachines {
                 .multiblock("tank_assembly", LightGroundVehicleFactoryMachine::new)
                 .langValue("Tank Assembly Line")
                 .recipeType(VehicleFactoryRecipes.TANK_ASSEMBLY)
-                .appearanceBlock(WFBlocks.MACHINE_CASING_TURBINE_TITANIUM)
+                .regressWhenWaiting(false)
+                .appearanceBlock(() -> WFBlocks.MACHINE_CASING_TURBINE_TITANIUM.get())
                 .allowFlip(false)
                 .allowExtendedFacing(false)
                 .pattern(definition -> {
@@ -867,10 +870,76 @@ public class WFMachines {
                         GTCEu.id("block/machines/assembler"))
                 .register();
 
+        WALKER_GANTRY = WF_MACHINES
+                .multiblock("walker_gantry", WalkerGantryMachine::new)
+                .langValue("Walker Assembly Gantry")
+                .recipeType(VehicleFactoryRecipes.WALKER_GANTRY)
+                .regressWhenWaiting(false)
+                .appearanceBlock(GTBlocks.STEEL_HULL)
+                .allowFlip(false)
+                .allowExtendedFacing(false)
+                .pattern(definition -> {
+                    final String[][] AISLES = {
+                            {"AAAAAAAAAAA ", "C   CC   CH ", "C   CC   CH ", "    FF   FF ", "    FF   FF ", "    CCFFFCC ",
+                                    "    FF   FF ", "    FF   FF ", "    CCFFFCC ", "    FF   FF ", "    AA   AA ", "    AA   AA "},
+                            {"AAAAAAAAAAA ", "C   CCCCCCS ", "C   CC   CH ", "F   AA   AA ", "F   AA   AA ", "F   CC   CC ",
+                                    "F   AA   AA ", "F   AA   AA ", "F   CC   CC ", "F   AA   AA ", "F   LA   AL ", "AAFFAAFFFAA "},
+                            {"AAACCCCCCCCC", "C           ", "C           ", "            ", "            ", "            ",
+                                    "            ", "            ", "            ", "            ", "            ", "F   F     F "},
+                            {"AAADDDDDDDDD", "C           ", "C           ", "            ", "            ", "            ",
+                                    "            ", "            ", "            ", "            ", "            ", "F   F     F "},
+                            {"AAADEEEEEEED", "C           ", "C           ", "            ", "            ", "            ",
+                                    "            ", "            ", "            ", "            ", "            ", "F   F     F "},
+                            {"AAADEEEEEEED", "CC          ", "CC          ", "CA          ", "CA          ", "CA          ",
+                                    "CA          ", "AA          ", "            ", "            ", "            ", "F   F     F "},
+                            {"AAADEEEEEEED", "C           ", "F           ", "F           ", "F           ", "F           ",
+                                    "F           ", "AA          ", "            ", "            ", "            ", "F   F     F "},
+                            {"AAADEEEEEEED", "C           ", "F           ", "F           ", "F           ", "F           ",
+                                    "F           ", "AA          ", "            ", "            ", "            ", "F   F     F "},
+                            {"AAADEEEEEEED", "C           ", "F           ", "F           ", "F           ", "F           ",
+                                    "F           ", "AA          ", "            ", "            ", "            ", "F   F     F "},
+                            {"AAADEEEEEEED", "CC          ", "CC          ", "CA          ", "CA          ", "CA          ",
+                                    "CA          ", "AA          ", "            ", "            ", "            ", "F   F     F "},
+                            {"AAADEEEEEEED", "C           ", "C           ", "            ", "            ", "            ",
+                                    "            ", "            ", "            ", "            ", "            ", "F   F     F "},
+                            {"AAADDDDDDDDD", "C           ", "C           ", "            ", "            ", "            ",
+                                    "            ", "            ", "            ", "            ", "            ", "F   F     F "},
+                            {"AAACCCCCCCCC", "C           ", "C           ", "            ", "            ", "            ",
+                                    "            ", "            ", "            ", "            ", "            ", "F   F     F "},
+                            {"AAAAAAAAAAA ", "C   CCCCCCH ", "C   CC   CH ", "F   AA   AA ", "F   AA   AA ", "F   CC   CC ",
+                                    "F   AA   AA ", "F   AA   AA ", "F   CC   CC ", "F   AA   AA ", "F   LA   AL ", "AAFFAAFFFAA "},
+                            {"AAAAAAAAAAA ", "C   CC   CH ", "C   CC   CH ", "    FF   FF ", "    FF   FF ", "    CCFFFCC ",
+                                    "    FF   FF ", "    FF   FF ", "    CCFFFCC ", "    FF   FF ", "    AA   AA ", "    AA   AA "},
+                    };
+                    var pattern = MultiblockPatternBuilder.start(
+                                RelativeDirection.RIGHT, RelativeDirection.UP, RelativeDirection.FRONT);
+                    for (String[] aisle : AISLES) {
+                        pattern.slice(aisle);
+                    }
+                    return pattern
+                            .where('S', controller(blocks(definition.getBlock())))
+                            .where('A', blocks(GTBlocks.STEEL_HULL.get()))
+                            .where('C', blocks(GTBlocks.CASING_STEEL_SOLID.get()))
+                            .where('D', blocks(GTBlocks.REINFORCED_STONE.get()))
+                            .where('E', blocks(GTBlocks.LIGHT_CONCRETE.get()))
+                            .where('F', frames(GTMaterials.Steel))
+                            .where('L', blocks(GTBlocks.LAMPS.get(DyeColor.YELLOW).get()))
+                            .where('H', blocks(GTBlocks.STEEL_HULL.get())
+                                    .or(abilities(PartAbility.INPUT_ENERGY).setMaxGlobalLimited(2))
+                                    .or(abilities(PartAbility.IMPORT_ITEMS).setMinGlobalLimited(1, 1))
+                                    .or(abilities(PartAbility.IMPORT_FLUIDS).setMinGlobalLimited(1, 1))
+                                    .or(abilities(PartAbility.DATA_ACCESS)))
+                            .where(' ', any()).build();
+                })
+                .workableCasingModel(GTCEu.id("block/casings/steam/steel/side"),
+                        GTCEu.id("block/machines/assembler"))
+                .register();
+
         LIGHT_PLANE_ASSEMBLER = WF_MACHINES
                 .multiblock("light_plane_assembler", LightGroundVehicleFactoryMachine::new)
                 .langValue("Light Plane Assembler")
                 .recipeType(VehicleFactoryRecipes.LIGHT_PLANE_ASSEMBLER)
+                .regressWhenWaiting(false)
                 .appearanceBlock(GTBlocks.STEEL_HULL)
                 .allowFlip(false)
                 .allowExtendedFacing(false)
@@ -919,7 +988,8 @@ public class WFMachines {
                 .multiblock("heavy_plane_assembler", LightGroundVehicleFactoryMachine::new)
                 .langValue("Heavy Plane Assembler")
                 .recipeType(VehicleFactoryRecipes.HEAVY_PLANE_ASSEMBLER)
-                .appearanceBlock(WFBlocks.MACHINE_CASING_TURBINE_TITANIUM)
+                .regressWhenWaiting(false)
+                .appearanceBlock(() -> WFBlocks.MACHINE_CASING_TURBINE_TITANIUM.get())
                 .allowFlip(false)
                 .allowExtendedFacing(false)
                 .pattern(definition -> {
@@ -991,7 +1061,8 @@ public class WFMachines {
                 .multiblock("heavy_vehicle_depot", LightGroundVehicleFactoryMachine::new)
                 .langValue("Heavy Vehicle Depot")
                 .recipeType(VehicleFactoryRecipes.HEAVY_VEHICLE_DEPOT)
-                .appearanceBlock(WFBlocks.MACHINE_CASING_TURBINE_TITANIUM)
+                .regressWhenWaiting(false)
+                .appearanceBlock(() -> WFBlocks.MACHINE_CASING_TURBINE_TITANIUM.get())
                 .allowFlip(false)
                 .allowExtendedFacing(false)
                 .pattern(definition -> {
@@ -1049,7 +1120,8 @@ public class WFMachines {
                 .multiblock("helicopter_assembler", LightGroundVehicleFactoryMachine::new)
                 .langValue("Helicopter Assembler")
                 .recipeType(VehicleFactoryRecipes.HELICOPTER_ASSEMBLER)
-                .appearanceBlock(WFBlocks.MACHINE_CASING_TURBINE_TITANIUM)
+                .regressWhenWaiting(false)
+                .appearanceBlock(() -> WFBlocks.MACHINE_CASING_TURBINE_TITANIUM.get())
                 .allowFlip(false)
                 .allowExtendedFacing(false)
                 .pattern(definition -> {
@@ -1098,6 +1170,7 @@ public class WFMachines {
                 .multiblock("naval_vehicle_deployer", NavalVehicleDeployerMachine::new)
                 .langValue("Naval Vehicle Deployer")
                 .recipeType(VehicleFactoryRecipes.NAVAL_VEHICLE_DEPLOYER)
+                .regressWhenWaiting(false)
                 .appearanceBlock(GTBlocks.CASING_STEEL_SOLID)
                 .allowFlip(false)
                 .allowExtendedFacing(false)
@@ -1172,7 +1245,7 @@ public class WFMachines {
                 .rotationState(RotationState.NON_Y_AXIS)
                 .recipeType(WFRecipeTypes.MISSILE_FACTORY)
                 .recipeModifier(GTRecipeModifiers.OC_NON_PERFECT)
-                .appearanceBlock(WFBlocks.REINFORCED_STAINLESS_CASING)
+                .appearanceBlock(() -> WFBlocks.REINFORCED_STAINLESS_CASING.get())
                 .pattern(definition -> {
                     var pattern = MultiblockPatternBuilder.start(
                                 RelativeDirection.RIGHT, RelativeDirection.UP, RelativeDirection.FRONT);

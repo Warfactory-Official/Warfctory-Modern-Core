@@ -29,6 +29,7 @@
     "EditBoxCursorRecursionMixin",
     "ForceFirstPersonCameraMixin",
     "GuiDebugRemover",
+    "IrisShadowRendererMixin",
     "JadeBelowWarforgeHudMixin",
     "JadeReplayHideMixin",
     "ChatKeyRepeatMixin",

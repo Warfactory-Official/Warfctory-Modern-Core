@@ -36,6 +36,9 @@ public class WFItems {
     public static ItemEntry<Item> SHIELD_WIRE;
     public static ItemEntry<Item> SURGE_ARRESTER;
 
+    public static ItemEntry<Item> VEHICLE_ENGINE_TRUCK;
+    public static ItemEntry<Item> VEHICLE_ENGINE_TANK;
+
     @SuppressWarnings("unchecked")
     public static final ItemEntry<ComponentItem>[] COOLING_FAN_COVERS = new ItemEntry[GTValues.EV + 1];
 
@@ -75,6 +78,13 @@ public class WFItems {
         SHIELD_WIRE = WF_MACHINES.item("shield_wire", Item::new)
                 .model(NonNullBiConsumer.noop()).register();
         SURGE_ARRESTER = WF_MACHINES.item("surge_arrester", Item::new)
+                .model(NonNullBiConsumer.noop()).register();
+
+        VEHICLE_ENGINE_TRUCK = WF_MACHINES.item("vehicle_engine_truck", Item::new)
+                .lang("Truck Engine")
+                .model(NonNullBiConsumer.noop()).register();
+        VEHICLE_ENGINE_TANK = WF_MACHINES.item("vehicle_engine_tank", Item::new)
+                .lang("Tank Power Pack")
                 .model(NonNullBiConsumer.noop()).register();
 
         for (int tier : WFCovers.FAN_TIERS) {

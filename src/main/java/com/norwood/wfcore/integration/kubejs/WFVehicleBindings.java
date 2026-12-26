@@ -61,7 +61,7 @@ import java.util.List;
  * <p>
  * The second argument is a <b>CombinedAssault vehicle id</b>, not an entity type: CombinedAssault vehicles are
  * data-driven entries resolved through {@link VehicleGate}. The third is the factory's machine path —
- * one of {@code light_ground_vehicle_factory}, {@code tank_assembly}, {@code light_plane_assembler},
+ * one of {@code light_ground_vehicle_factory}, {@code tank_assembly}, {@code walker_gantry}, {@code light_plane_assembler},
  * {@code heavy_plane_assembler}, {@code heavy_vehicle_depot}, {@code helicopter_assembler},
  * {@code naval_vehicle_deployer}.
  */

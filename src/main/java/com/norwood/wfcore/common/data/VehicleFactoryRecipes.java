@@ -38,6 +38,8 @@ public class VehicleFactoryRecipes {
     public static GTRecipeTypeEntry LIGHT_GROUND_VEHICLE_FACTORY;
     /** {@code wfcore:tank_assembly} — the Tank Assembly Line. */
     public static GTRecipeTypeEntry TANK_ASSEMBLY;
+    /** {@code wfcore:walker_gantry} — the Walker Assembly Gantry. */
+    public static GTRecipeTypeEntry WALKER_GANTRY;
     /** {@code wfcore:light_plane_assembler} — the Light Plane Assembler. */
     public static GTRecipeTypeEntry LIGHT_PLANE_ASSEMBLER;
     /** {@code wfcore:heavy_plane_assembler} — the Heavy Plane Assembler. */
@@ -55,6 +57,7 @@ public class VehicleFactoryRecipes {
     public static void init() {
         LIGHT_GROUND_VEHICLE_FACTORY = register("light_ground_vehicle_factory");
         TANK_ASSEMBLY = register("tank_assembly");
+        WALKER_GANTRY = register("walker_gantry");
         LIGHT_PLANE_ASSEMBLER = register("light_plane_assembler");
         HEAVY_PLANE_ASSEMBLER = register("heavy_plane_assembler");
         HEAVY_VEHICLE_DEPOT = register("heavy_vehicle_depot");

@@ -36,8 +36,28 @@ public class LightGroundVehicleFactoryMachine extends AbstractVehicleFactoryMach
     @SyncToClient
     private long bedMaxKey = NO_POS;
 
+    /** Recipe progress for clients, every {@link #PROGRESS_STEP} ticks + every stop: Tessellate's GT does not sync its own. */
+    @SyncToClient
+    private int buildProgress;
+
+    public static final int PROGRESS_STEP = 10;
+
     public LightGroundVehicleFactoryMachine(BlockEntityCreationInfo info) {
         super(info);
+    }
+
+    public int getBuildProgress() {
+        return buildProgress;
+    }
+
+    @Override
+    protected void tryDeploy() {
+        super.tryDeploy();
+        int progress = getRecipeLogic().getProgress();
+        if (progress != buildProgress && (progress < buildProgress || progress >= buildProgress + PROGRESS_STEP || !isWorking())) {
+            buildProgress = progress;
+            syncDataHolder.markClientSyncFieldDirty("buildProgress");
+        }
     }
 
     @Override
@@ -69,6 +89,8 @@ public class LightGroundVehicleFactoryMachine extends AbstractVehicleFactoryMach
             // Bed is a single Y layer, so minY == maxY here.
             this.bedMinKey = new BlockPos(minX, minY, minZ).asLong();
             this.bedMaxKey = new BlockPos(maxX, maxY, maxZ).asLong();
+            syncDataHolder.markClientSyncFieldDirty("bedMinKey");
+            syncDataHolder.markClientSyncFieldDirty("bedMaxKey");
         }
     }
 
@@ -77,6 +99,8 @@ public class LightGroundVehicleFactoryMachine extends AbstractVehicleFactoryMach
         super.invalidateStructure(substructureName);
         this.bedMinKey = NO_POS;
         this.bedMaxKey = NO_POS;
+        syncDataHolder.markClientSyncFieldDirty("bedMinKey");
+        syncDataHolder.markClientSyncFieldDirty("bedMaxKey");
     }
 
     @Override

@@ -128,6 +128,7 @@ public abstract class AbstractVehicleFactoryMachine extends WorkableElectricMult
         // Server-only hook: resolve the deploy spot from the actual structure and sync it to clients.
         BlockPos resolved = computeSpawnPos();
         this.spawnPosKey = resolved != null ? resolved.asLong() : NO_POS;
+        syncDataHolder.markClientSyncFieldDirty("spawnPosKey");
         if (!isRemote()) {
             deploySub = subscribeServerTick(this::tryDeploy);
         }
@@ -137,6 +138,7 @@ public abstract class AbstractVehicleFactoryMachine extends WorkableElectricMult
     public void invalidateStructure(String substructureName) {
         super.invalidateStructure(substructureName);
         this.spawnPosKey = NO_POS;
+        syncDataHolder.markClientSyncFieldDirty("spawnPosKey");
         if (deploySub != null) {
             deploySub.unsubscribe();
             deploySub = null;
