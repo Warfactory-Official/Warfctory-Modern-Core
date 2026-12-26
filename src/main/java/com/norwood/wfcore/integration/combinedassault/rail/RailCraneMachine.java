@@ -21,6 +21,7 @@ import net.minecraft.world.phys.AABB;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.BooleanSupplier;
 
 /** Gantry over the track and the pad beside it, a post every {@link Lifting#BAY} blocks; the hook is {@link Lifting}. */
@@ -206,6 +207,9 @@ public class RailCraneMachine extends RailStationMachine implements Lifting.Mach
         widgets.add(WFMuiWidgets.conditionalLine(formed, () -> Component.translatable(key + "runway", lifting.bays() * BAY + 1)));
         widgets.add(WFMuiWidgets.conditionalLine(formed, () -> Component.translatable(key + "load",
                 String.format("%.1f", lifting.mass() / 1000), (int) (Lifting.CAPACITY / 1000))));
+        widgets.add(WFMuiWidgets.conditionalLine(formed, () -> Component.translatable("ui.combinedassault.crane.mode." + lifting.mode().name().toLowerCase(Locale.ROOT))));
+        widgets.add(WFMuiWidgets.conditionalLine(() -> formed.getAsBoolean() && lifting.mode() != Lifting.Mode.HAND,
+                () -> Component.translatable("rail.combinedassault.crane.report." + lifting.report().name().toLowerCase(Locale.ROOT))));
         widgets.add(WFMuiWidgets.conditionalLine(formed, () -> Component.translatable(key + "controls")));
     }
 }

@@ -106,7 +106,7 @@
   "wfcore.gui.rail_fluid.idle": "Tank car ready, nothing to pump or no room for it",
   "wfcore.gui.rail_fluid.moving": "Pumping: %s mB/s",
   "block.wfcore.rail_crane": "Gantry Crane",
-  "wfcore.machine.rail_crane.tooltip": "Lifts vehicles up to 80 t and missiles between the track and the pad beside it.\nEmpty hand: take the controls.\nRunway: 15 to 57 blocks, a post every 14.\nMV; without power it runs on the hand chain, at a quarter of the speed.",
+  "wfcore.machine.rail_crane.tooltip": "Lifts vehicles up to 80 t and missiles between the track and the pad beside it.\nEmpty hand: take the controls, or set it to load or unload standing trains alone.\nRunway: 15 to 57 blocks, a post every 14.\nMV; without power it runs on the hand chain, at a quarter of the speed.",
   "wfcore.gui.rail_crane.runway": "Runway: %s blocks",
   "wfcore.gui.rail_crane.load": "On the hook: %s / %s t",
   "wfcore.gui.rail_crane.controls": "Empty hand on the controller: take the controls",
