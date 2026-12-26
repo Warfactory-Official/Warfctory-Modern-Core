@@ -35,6 +35,9 @@ import com.norwood.wfcore.common.data.WFMachines;
 import com.norwood.wfcore.common.machine.MissileLauncherMachine;
 import com.norwood.wfcore.common.particle.WFParticles;
 import com.norwood.wfcore.integration.combinedassault.VehicleGate;
+import com.norwood.wfcore.rack.RackProbe;
+import com.norwood.wfcore.rack.ServerRackMachine;
+import com.norwood.wfcore.rack.client.ServerRackRenderer;
 
 @EventBusSubscriber(modid = WFCore.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class WFClientEvents {
@@ -74,6 +77,9 @@ public class WFClientEvents {
                     GemRenderMachineVisual.of(DRILL_RIG_MODEL, new BlockPos(0, -2, 1)));
             visualize(WFMachines.RESEARCH_UNIT.getBlockEntityType(),
                     GemRenderMachineVisual.of(RESEARCH_MODEL, new BlockPos(0, 6, 4)));
+            visualize(WFMachines.SERVER_RACK.getBlockEntityType(),
+                    GemRenderMachineVisual.of(ServerRackRenderer.CABINET, new BlockPos(0, 0, -1), new BlockPos(0, 1, 0)));
+            RackProbe.registerClient();
             if (RailStations.isLoaded()) {
                 RailStationsClient.init();
                 DroneBasesClient.init();
@@ -96,6 +102,9 @@ public class WFClientEvents {
         event.registerBlockEntityRenderer(
                 (BlockEntityType<MissileLauncherMachine>) WFMachines.MISSILE_LAUNCHER.getBlockEntityType(),
                 MissileLauncherRenderer::new);
+        event.registerBlockEntityRenderer(
+                (BlockEntityType<ServerRackMachine>) WFMachines.SERVER_RACK.getBlockEntityType(),
+                ServerRackRenderer::new);
         event.registerBlockEntityRenderer(WFBlocks.DEPOSIT_BE.get(), DepositBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(WFBlocks.FOUNDRY_CASTING_BE.get(), FoundryCastingRenderer::new);
         if (RailStations.isLoaded()) {

@@ -39,6 +39,15 @@ public final class WFSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> DEPOT_PLOTTER = register("depot_plotter");
     public static final DeferredHolder<SoundEvent, SoundEvent> DRONE_REFUSED = register("drone_refused");
 
+    public static final DeferredHolder<SoundEvent, SoundEvent> RACK_SHELF_OUT = register("rack_shelf_out");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RACK_SHELF_IN = register("rack_shelf_in");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RACK_CARD_IN = register("rack_card_in");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RACK_CARD_OUT = register("rack_card_out");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RACK_RUN = register("rack_run");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RACK_START = register("rack_start");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RACK_STOP = register("rack_stop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RACK_OVERHEAT = register("rack_overheat");
+
     private WFSounds() {}
 
     private static DeferredHolder<SoundEvent, SoundEvent> register(String name) {

@@ -2,6 +2,8 @@ package com.norwood.wfcore.common.data;
 
 import com.norwood.wfcore.pipeline.Pipelines;
 import com.norwood.wfcore.powerline.PowerLines;
+import com.norwood.wfcore.rack.RackProbe;
+import com.norwood.wfcore.rack.RackShelfEntity;
 
 import static com.norwood.wfcore.WFCore.WF_MACHINES;
 
@@ -18,6 +20,8 @@ public final class WFContent {
         WFMissiles.init();
         WFMolds.init();
         PowerLines.init();
+        RackProbe.registerCommon();
+        RackShelfEntity.register();
         Pipelines.init();
     }
 }

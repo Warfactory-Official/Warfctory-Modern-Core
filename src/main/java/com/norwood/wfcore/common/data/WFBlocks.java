@@ -1,5 +1,7 @@
 package com.norwood.wfcore.common.data;
 
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import com.tterrag.registrate.util.nullness.NonNullFunction;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.common.data.models.GTModels;
 import com.gregtechceu.gtceu.data.recipe.CustomTags;
@@ -15,6 +17,7 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.material.MapColor;
 
 import com.norwood.wfcore.WFCore;
+import com.norwood.wfcore.rack.RackBlocks;
 import com.norwood.wfcore.common.block.BoltableCasingBlock;
 import com.norwood.wfcore.common.block.DepositBlock;
 import com.norwood.wfcore.common.block.FoundryCastingBlock;
@@ -44,6 +47,7 @@ import static com.norwood.wfcore.WFCore.WF_MACHINES;
  */
 public class WFBlocks {
 
+    public static BlockEntry<Block> SERVER_RACK_CASING;
     public static BlockEntry<Block> ALUMINIUM_SHEET_CASING;
     public static BlockEntry<BoltableCasingBlock> BOLTABLE_CASING;
     public static BlockEntry<BoltableCasingBlock> BOLTABLE_CASING_BOLTED;
@@ -98,6 +102,10 @@ public class WFBlocks {
                 WFCore.id("block/casings/condensed_cables"));
         CONCRETE_BASE = createCasingBlock("concrete_base",
                 WFCore.id("block/casings/concrete_base"));
+
+        SERVER_RACK_CASING = createSidedArmorBlock("server_rack_casing", RackBlocks.Casing::new, Blocks.IRON_BLOCK, SoundType.METAL, 5.0F, 6.0F,
+                WFCore.id("block/casings/server_rack/side"), WFCore.id("block/casings/server_rack/end"),
+                WFCore.id("block/casings/server_rack/end"), CustomTags.MINEABLE_WITH_CONFIG_VALID_PICKAXE_WRENCH);
 
         // Drill head: the 'F' of the drilling-rig structure. Placeholder steel-casing art for now.
         DRILL_HEAD = createCasingBlock("drill_head",
@@ -329,7 +337,15 @@ public class WFBlocks {
                                                            float resistance, ResourceLocation side,
                                                            ResourceLocation bottom, ResourceLocation top,
                                                            TagKey<Block> tool) {
-        return WF_MACHINES.block(name, Block::new)
+        return createSidedArmorBlock(name, Block::new, base, sound, hardness, resistance, side, bottom, top, tool);
+    }
+
+    private static BlockEntry<Block> createSidedArmorBlock(String name, NonNullFunction<BlockBehaviour.Properties, Block> factory,
+                                                           Block base, SoundType sound, float hardness,
+                                                           float resistance, ResourceLocation side,
+                                                           ResourceLocation bottom, ResourceLocation top,
+                                                           TagKey<Block> tool) {
+        return WF_MACHINES.block(name, factory)
                 .initialProperties(() -> base)
                 .properties(p -> p.strength(hardness, resistance).sound(sound)
                         .isValidSpawn((state, level, pos, ent) -> false))

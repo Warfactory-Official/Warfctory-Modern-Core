@@ -173,5 +173,66 @@
     "sounds": [
       "wfcore:drone_base/refused"
     ]
+  },
+  "rack_shelf_out": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.rack_shelf_out",
+    "sounds": [
+      "wfcore:server_rack/shelf_out"
+    ]
+  },
+  "rack_shelf_in": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.rack_shelf_in",
+    "sounds": [
+      "wfcore:server_rack/shelf_in_1",
+      "wfcore:server_rack/shelf_in_2"
+    ]
+  },
+  "rack_card_in": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.rack_card_in",
+    "sounds": [
+      "wfcore:server_rack/card_in_1",
+      "wfcore:server_rack/card_in_2"
+    ]
+  },
+  "rack_card_out": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.rack_card_out",
+    "sounds": [
+      "wfcore:server_rack/card_out"
+    ]
+  },
+  "rack_run": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.rack_run",
+    "sounds": [
+      {
+        "name": "wfcore:server_rack/run",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "rack_start": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.rack_start",
+    "sounds": [
+      "wfcore:server_rack/start"
+    ]
+  },
+  "rack_stop": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.rack_stop",
+    "sounds": [
+      "wfcore:server_rack/stop"
+    ]
+  },
+  "rack_overheat": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.rack_overheat",
+    "sounds": [
+      "wfcore:server_rack/overheat"
+    ]
   }
 }

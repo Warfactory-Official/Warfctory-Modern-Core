@@ -7,6 +7,7 @@
     "wfcore:solar_panel_casing",
     "wfcore:condensed_cables",
     "wfcore:concrete_base",
+    "wfcore:server_rack_casing",
     "wfcore:drone_screen",
     "wfcore:drill_head",
     "wfcore:hardened_steel",

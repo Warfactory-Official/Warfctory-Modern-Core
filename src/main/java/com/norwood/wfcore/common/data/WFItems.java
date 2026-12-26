@@ -14,10 +14,14 @@ import com.norwood.wfcore.common.item.BoltToolItem;
 import com.norwood.wfcore.common.item.DetonatorItem;
 import com.norwood.wfcore.common.item.PackagedVehicleItem;
 import com.norwood.wfcore.common.item.SiegeDefenseTesterItem;
+import com.norwood.wfcore.rack.RackCard;
+import com.norwood.wfcore.rack.RackCardItem;
 import com.tterrag.registrate.util.entry.ItemEntry;
 import com.tterrag.registrate.util.nullness.NonNullBiConsumer;
 
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 
 import static com.norwood.wfcore.WFCore.WF_MACHINES;
 
@@ -39,6 +43,7 @@ public class WFItems {
     public static ItemEntry<Item> VEHICLE_ENGINE_TRUCK;
     public static ItemEntry<Item> VEHICLE_ENGINE_TANK;
     public static ItemEntry<Item> AUTOMATION_UPGRADE;
+    public static final Map<RackCard, ItemEntry<RackCardItem>> RACK_CARDS = new LinkedHashMap<>();
 
     @SuppressWarnings("unchecked")
     public static final ItemEntry<ComponentItem>[] COOLING_FAN_COVERS = new ItemEntry[GTValues.EV + 1];
@@ -60,6 +65,13 @@ public class WFItems {
                 .properties(p -> p.stacksTo(1))
                 .model((ctx, prov) -> prov.generated(ctx, WFCore.id("item/automation_upgrade")))
                 .register();
+
+        for (RackCard card : RackCard.ALL) {
+            RACK_CARDS.put(card, WF_MACHINES.item("rack_" + card.id(), p -> new RackCardItem(p, card))
+                    .lang(GTValues.VN[card.tier()] + " " + card.kind().label)
+                    .model((ctx, prov) -> prov.generated(ctx, WFCore.id("item/rack_" + card.id())))
+                    .register());
+        }
 
         PACKAGED_VEHICLE = WF_MACHINES.item("packaged_vehicle", PackagedVehicleItem::new)
                 .lang("Packaged Vehicle")

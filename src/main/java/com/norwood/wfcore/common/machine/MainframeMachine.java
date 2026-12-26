@@ -155,7 +155,7 @@ public class MainframeMachine extends MultiblockControllerMachine
     protected void tickMainframe() {
         if (isRemote() || !isFormed()) return;
         if (Double.isNaN(AMBIENT)) {
-            this.AMBIENT = computeAmbient();
+            this.AMBIENT = WFComputeConfig.ambient(getLevel(), getBlockPos());
             if (Double.isNaN(currentTemp)) this.currentTemp = AMBIENT;
         }
         // rebuild cached component stats only when a part changed, so swapping CPUs/RAM still takes effect
@@ -213,14 +213,6 @@ public class MainframeMachine extends MultiblockControllerMachine
             getLevel().explode(null, getBlockPos().getX() + 0.5, getBlockPos().getY() + 0.5, getBlockPos().getZ() + 0.5,
                     (float) WFComputeConfig.explosionStrength(), Level.ExplosionInteraction.BLOCK);
         }
-    }
-
-    private double computeAmbient() {
-        if (getLevel() == null || getBlockPos() == null) return WFComputeConfig.ambientDefault();
-        if (getLevel().dimension() == Level.NETHER) return WFComputeConfig.ambientNether();
-        if (getLevel().dimension() == Level.END) return WFComputeConfig.ambientEnd();
-        float temp = getLevel().getBiome(getBlockPos()).value().getBaseTemperature();
-        return (temp * WFComputeConfig.ambientBiomeScale()) + WFComputeConfig.ambientBiomeOffset();
     }
 
     //////////////////// IOpticalComputationProvider ////////////////////

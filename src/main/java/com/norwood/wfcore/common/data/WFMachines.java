@@ -33,6 +33,8 @@ import com.norwood.wfcore.integration.combinedassault.drone.DroneBases;
 import com.norwood.wfcore.integration.combinedassault.rail.RailStations;
 import com.norwood.wfcore.WFCore;
 import com.norwood.wfcore.common.machine.*;
+import com.norwood.wfcore.rack.RackBlocks;
+import com.norwood.wfcore.rack.ServerRackMachine;
 import com.norwood.wfcore.radar.RadarProfile;
 import com.norwood.wfcore.common.machine.compute.CPUSlotPartMachine;
 import com.norwood.wfcore.common.machine.crafting.CraftingStationMachine;
@@ -71,6 +73,7 @@ public class WFMachines {
     public static MachineEntry<MachineDefinition> MV_DATA_RECEPTION_HATCH;
     public static MachineEntry<MultiblockMachineDefinition> MV_NETWORK_SWITCH;
     public static MachineEntry<MultiblockMachineDefinition> LARGE_TRANSFORMER;
+    public static MachineEntry<MultiblockMachineDefinition> SERVER_RACK;
     public static MachineEntry<MultiblockMachineDefinition> LARGE_BLAST_FURNACE;
     public static MachineEntry<MultiblockMachineDefinition> SOLARIS_FURNACE;
     public static MachineEntry<MultiblockMachineDefinition> PRIMITIVE_ALLOYER;
@@ -354,6 +357,37 @@ public class WFMachines {
                 .workableCasingModel(WFCore.id("block/casings/aluminium_sheet_casing"),
                         WFCore.id("block/multiblock/mainframe"))
                 .register();
+
+        var rack = WF_MACHINES.multiblock("server_rack", ServerRackMachine::new)
+                .langValue("Server Rack")
+                .hasBER(false)
+                .appearanceBlock(() -> WFBlocks.SERVER_RACK_CASING.get())
+                .rotationState(RotationState.NON_Y_AXIS)
+                .allowExtendedFacing(false)
+                .allowFlip(false)
+                .tooltips(Component.translatable("wfcore.rack.tooltip0"),
+                        Component.translatable("wfcore.rack.tooltip1"),
+                        Component.translatable("wfcore.rack.tooltip2"),
+                        Component.translatable("wfcore.rack.tooltip3"))
+                .pattern(definition -> {
+                    var pattern = MultiblockPatternBuilder.start(
+                            RelativeDirection.RIGHT, RelativeDirection.UP, RelativeDirection.FRONT);
+                    for (String[] slice : ServerRackMachine.SLICES) {
+                        pattern.slice(slice);
+                    }
+                    return pattern
+                            .where('S', controller(blocks(definition.getBlock())))
+                            .where('F', blocks(WFBlocks.SERVER_RACK_CASING.get()))
+                            .where('B', blocks(WFBlocks.SERVER_RACK_CASING.get())
+                                    .or(abilities(PartAbility.INPUT_ENERGY).setMinGlobalLimited(1)
+                                            .setMaxGlobalLimited(2, 1))
+                                    .or(abilities(PartAbility.COMPUTATION_DATA_TRANSMISSION).setMaxGlobalLimited(1, 1)))
+                            .build();
+                })
+                .workableCasingModel(WFCore.id("block/casings/server_rack/end"),
+                        WFCore.id("block/multiblock/server_rack"));
+        rack.block(RackBlocks.Controller::new).build();
+        SERVER_RACK = rack.register();
 
         CRAFTING_STATION = WF_MACHINES.multiblock("crafting_station", CraftingStationMachine::new)
                 .langValue("Crafting Station")

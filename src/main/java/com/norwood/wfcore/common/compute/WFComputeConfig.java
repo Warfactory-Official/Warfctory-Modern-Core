@@ -1,5 +1,8 @@
 package com.norwood.wfcore.common.compute;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
+
 /**
  * Central holder for every tunable in the computation-mainframe simulation. All the "physics" constants that
  * used to be hardcoded in {@link com.norwood.wfcore.common.machine.MainframeMachine},
@@ -204,5 +207,12 @@ public final class WFComputeConfig {
 
     public static void ambientBiomeOffset(double v) {
         ambientBiomeOffset = v;
+    }
+
+    /** °C around a machine. */
+    public static double ambient(Level level, BlockPos pos) {
+        if (level.dimension() == Level.NETHER) return ambientNether;
+        if (level.dimension() == Level.END) return ambientEnd;
+        return level.getBiome(pos).value().getBaseTemperature() * ambientBiomeScale + ambientBiomeOffset;
     }
 }

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "wfcore:block/casings/server_rack/end",
+    "side": "wfcore:block/casings/server_rack/side",
+    "top": "wfcore:block/casings/server_rack/end"
+  }
+}
