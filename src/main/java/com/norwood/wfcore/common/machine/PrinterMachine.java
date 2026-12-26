@@ -73,17 +73,10 @@ public class PrinterMachine extends TieredEnergyMachine implements IMuiMachine {
     private void setWorking(boolean w) {
         if (this.working != w) {
             this.working = w;
-            scheduleRenderUpdate();
-        }
-    }
-
-    @Override
-    public void scheduleRenderUpdate() {
-        if (!isRemote()) {
+            syncDataHolder.markClientSyncFieldDirty("working");
             setRenderState(getRenderState().setValue(GTMachineModelProperties.RECIPE_LOGIC_STATUS,
-                    working ? RecipeLogic.Status.WORKING : RecipeLogic.Status.IDLE));
+                    w ? RecipeLogic.Status.WORKING : RecipeLogic.Status.IDLE));
         }
-        super.scheduleRenderUpdate();
     }
 
     private long energyPerTick() {

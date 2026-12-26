@@ -145,13 +145,35 @@ public class LargeTransformerMachine extends MultiblockControllerMachine
             return;
         }
         rig.tick(isWorkingEnabled);
-        temperatureDeciK = (int) Math.round(rig.heat.temperature() * 10);
-        etaPermille = (int) Math.round(rig.heat.eta() * 1000);
-        heatInCenti = (int) Math.round(rig.heatIn * 100);
-        heatOutCenti = (int) Math.round((rig.heat.airLoss() + rig.heatCooled) * 100);
+        int temperature = (int) Math.round(rig.heat.temperature() * 10);
+        if (temperatureDeciK != temperature) {
+            temperatureDeciK = temperature;
+            syncDataHolder.markClientSyncFieldDirty("temperatureDeciK");
+        }
+        int eta = (int) Math.round(rig.heat.eta() * 1000);
+        if (etaPermille != eta) {
+            etaPermille = eta;
+            syncDataHolder.markClientSyncFieldDirty("etaPermille");
+        }
+        int heatIn = (int) Math.round(rig.heatIn * 100);
+        if (heatInCenti != heatIn) {
+            heatInCenti = heatIn;
+            syncDataHolder.markClientSyncFieldDirty("heatInCenti");
+        }
+        int heatOut = (int) Math.round((rig.heat.airLoss() + rig.heatCooled) * 100);
+        if (heatOutCenti != heatOut) {
+            heatOutCenti = heatOut;
+            syncDataHolder.markClientSyncFieldDirty("heatOutCenti");
+        }
         setActive(rig.converted > 0);
-        if (this.convertedEUt != rig.converted) this.convertedEUt = rig.converted;
-        if (this.status != rig.status) this.status = rig.status;
+        if (convertedEUt != rig.converted) {
+            convertedEUt = rig.converted;
+            syncDataHolder.markClientSyncFieldDirty("convertedEUt");
+        }
+        if (status != rig.status) {
+            status = rig.status;
+            syncDataHolder.markClientSyncFieldDirty("status");
+        }
     }
 
     /** Hatch breaker reset refused while over {@code T_max}. */
@@ -162,6 +184,7 @@ public class LargeTransformerMachine extends MultiblockControllerMachine
     private void setActive(boolean active) {
         if (this.isActive != active) {
             this.isActive = active;
+            syncDataHolder.markClientSyncFieldDirty("isActive");
         }
     }
 
@@ -174,7 +197,10 @@ public class LargeTransformerMachine extends MultiblockControllerMachine
 
     @Override
     public void setWorkingEnabled(boolean workingEnabled) {
-        this.isWorkingEnabled = workingEnabled;
+        if (this.isWorkingEnabled != workingEnabled) {
+            this.isWorkingEnabled = workingEnabled;
+            syncDataHolder.markClientSyncFieldDirty("isWorkingEnabled");
+        }
     }
 
     //////////////////// UI ////////////////////

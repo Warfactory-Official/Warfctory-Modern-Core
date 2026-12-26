@@ -260,7 +260,7 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
         super.formStructure(substructureName);
         refreshStructureCapabilities();
         if (!isRemote()) {
-            this.displayState = computeLaunchState().ordinal();
+            setDisplayState(computeLaunchState());
             registerMissileListener();
         }
     }
@@ -297,7 +297,7 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
         this.energyContainer = null;
         this.maintenance = null;
         this.voltageTier = -1;
-        this.displayState = LaunchState.UNFORMED.ordinal();
+        setDisplayState(LaunchState.UNFORMED);
         if (!isRemote()) {
             deregisterMissileListener();
         }
@@ -306,12 +306,12 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
     protected void tickLauncher() {
         // A creative test launch may continue after its operator closes the override through a normal click.
         if (!isFormed() && !creativeOverride && cooldown <= 0 && trackedMissileIds.isEmpty()) {
-            this.displayState = LaunchState.UNFORMED.ordinal();
+            setDisplayState(LaunchState.UNFORMED);
             return;
         }
         if (isFormed() && energyContainer == null) refreshStructureCapabilities();
         if (cooldown > 0) {
-            cooldown--;
+            setCooldown(cooldown - 1);
             if (maintenance != null) {
                 maintenance.calculateMaintenance(); // the launch/reload cycle counts as active time
             }
@@ -323,7 +323,7 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
             }
             // Cooldown finished: clear the launch so the pad shows the (next) selected missile again.
             if (cooldown == 0 && !launchedMissileId.isEmpty()) {
-                launchedMissileId = "";
+                setLaunchedMissileId("");
             }
         }
         if (++availabilityTimer >= AVAILABILITY_INTERVAL) {
@@ -331,7 +331,7 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
             rebuildAvailability();
             refreshTelemetry();
         }
-        this.displayState = computeLaunchState().ordinal();
+        setDisplayState(computeLaunchState());
     }
 
     //////////////////// targeting ////////////////////
@@ -341,8 +341,8 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
     }
 
     public void setTargetX(int x) {
-        this.targetX = x;
-        this.hasTarget = true;
+        updateTargetX(x);
+        markHasTarget();
     }
 
     public int getTargetY() {
@@ -350,7 +350,10 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
     }
 
     public void setTargetY(int y) {
-        this.targetY = y;
+        if (targetY != y) {
+            targetY = y;
+            syncDataHolder.markClientSyncFieldDirty("targetY");
+        }
     }
 
     public int getTargetZ() {
@@ -358,8 +361,29 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
     }
 
     public void setTargetZ(int z) {
-        this.targetZ = z;
-        this.hasTarget = true;
+        updateTargetZ(z);
+        markHasTarget();
+    }
+
+    private void updateTargetX(int x) {
+        if (targetX != x) {
+            targetX = x;
+            syncDataHolder.markClientSyncFieldDirty("targetX");
+        }
+    }
+
+    private void updateTargetZ(int z) {
+        if (targetZ != z) {
+            targetZ = z;
+            syncDataHolder.markClientSyncFieldDirty("targetZ");
+        }
+    }
+
+    private void markHasTarget() {
+        if (!hasTarget) {
+            hasTarget = true;
+            syncDataHolder.markClientSyncFieldDirty("hasTarget");
+        }
     }
 
     /** Whether a target has been dialed in (drives whether the map opens centred on it or on the silo). */
@@ -374,13 +398,20 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
     public void setAttackProfileName(String name) {
         if (name == null) return;
         if (name.equals("AUTO")) {
-            attackProfile = "AUTO";
+            updateAttackProfile("AUTO");
             return;
         }
         try {
-            attackProfile = AttackProfile.valueOf(name).name();
+            updateAttackProfile(AttackProfile.valueOf(name).name());
         } catch (IllegalArgumentException ignored) {
             // Reject malformed client values instead of silently changing the launch profile.
+        }
+    }
+
+    private void updateAttackProfile(String name) {
+        if (!attackProfile.equals(name)) {
+            attackProfile = name;
+            syncDataHolder.markClientSyncFieldDirty("attackProfile");
         }
     }
 
@@ -391,7 +422,11 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
     public void setAttackDirectionName(String name) {
         if (name == null) return;
         try {
-            attackDirection = AttackDirection.valueOf(name).name();
+            String direction = AttackDirection.valueOf(name).name();
+            if (!attackDirection.equals(direction)) {
+                attackDirection = direction;
+                syncDataHolder.markClientSyncFieldDirty("attackDirection");
+            }
         } catch (IllegalArgumentException ignored) {
             // Reject malformed client values.
         }
@@ -402,7 +437,11 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
     }
 
     public void setApproachJoinCap(int blocks) {
-        approachJoinCap = Math.max(MIN_APPROACH_JOIN_CAP, Math.min(MAX_APPROACH_JOIN_CAP, blocks));
+        int cap = Math.max(MIN_APPROACH_JOIN_CAP, Math.min(MAX_APPROACH_JOIN_CAP, blocks));
+        if (approachJoinCap != cap) {
+            approachJoinCap = cap;
+            syncDataHolder.markClientSyncFieldDirty("approachJoinCap");
+        }
     }
 
     public CompoundTag getTelemetrySnapshot() {
@@ -423,10 +462,10 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
 
     /** Map-pick entry point: sets X/Z and resets Y to auto (the client has no height data for far chunks). */
     public void setTargetXZFromMap(int blockX, int blockZ) {
-        this.targetX = blockX;
-        this.targetZ = blockZ;
-        this.targetY = Y_AUTO;
-        this.hasTarget = true;
+        updateTargetX(blockX);
+        updateTargetZ(blockZ);
+        setTargetY(Y_AUTO);
+        markHasTarget();
     }
 
     //////////////////// factory links ////////////////////
@@ -523,7 +562,7 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
         // Auto-heal the selection: pick the first available type when none is selected or the selected
         // type ran out. Leave it empty only when nothing at all is available.
         if ((selectedMissileId.isEmpty() || !merged.containsKey(selectedMissileId)) && !merged.isEmpty()) {
-            selectedMissileId = merged.keySet().iterator().next();
+            setSelectedMissileId(merged.keySet().iterator().next());
         }
 
         CompoundTag tag = new CompoundTag();
@@ -575,7 +614,14 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
     /** Server-side (from the GUI's selection sync): picks a missile if it's in the current snapshot. */
     public void selectMissile(String missileId) {
         if (missileId != null && getAvailableMissiles().containsKey(missileId)) {
-            selectedMissileId = missileId;
+            setSelectedMissileId(missileId);
+        }
+    }
+
+    private void setSelectedMissileId(String id) {
+        if (!selectedMissileId.equals(id)) {
+            selectedMissileId = id;
+            syncDataHolder.markClientSyncFieldDirty("selectedMissileId");
         }
     }
 
@@ -715,7 +761,7 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
             return;
         }
         if (!creativeAccess) drainEnergy(false);
-        launchedMissileId = BuiltInRegistries.ITEM.getKey(taken.getItem()).toString();
+        setLaunchedMissileId(BuiltInRegistries.ITEM.getKey(taken.getItem()).toString());
         pendingTargetX = targetX;
         pendingTargetY = targetY;
         pendingTargetZ = targetZ;
@@ -723,7 +769,7 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
         pendingAttackDirection = attackDirection;
         pendingApproachJoinCap = approachJoinCap;
         pendingSpawn = true;
-        cooldown = LAUNCH_COOLDOWN;
+        setCooldown(LAUNCH_COOLDOWN);
         rebuildAvailability();
     }
 
@@ -1011,7 +1057,7 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
         creativeOperatorId = player.getUUID();
         creativeOverride = true;
         rebuildAvailability();
-        displayState = computeLaunchState().ordinal();
+        setDisplayState(computeLaunchState());
     }
 
     public void endCreativeAccess(Player player) {
@@ -1019,7 +1065,7 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
         creativeOperatorId = null;
         creativeOverride = false;
         rebuildAvailability();
-        displayState = computeLaunchState().ordinal();
+        setDisplayState(computeLaunchState());
     }
 
     private boolean hasCreativeAccess(Player player) {
@@ -1074,6 +1120,27 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
             } catch (IllegalArgumentException | NullPointerException ignored) {
                 return AUTO;
             }
+        }
+    }
+
+    private void setCooldown(int ticks) {
+        if (cooldown != ticks) {
+            cooldown = ticks;
+            syncDataHolder.markClientSyncFieldDirty("cooldown");
+        }
+    }
+
+    private void setLaunchedMissileId(String id) {
+        if (!launchedMissileId.equals(id)) {
+            launchedMissileId = id;
+            syncDataHolder.markClientSyncFieldDirty("launchedMissileId");
+        }
+    }
+
+    private void setDisplayState(LaunchState state) {
+        if (displayState != state.ordinal()) {
+            displayState = state.ordinal();
+            syncDataHolder.markClientSyncFieldDirty("displayState");
         }
     }
 

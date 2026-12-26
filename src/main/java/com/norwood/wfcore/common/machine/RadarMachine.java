@@ -68,7 +68,7 @@ import com.norwood.wfcore.client.render.mask.RenderMaskManager;
 /**
  * Radar multiblock controller. Snapshots online players + registered machines, runs DBSCAN to find bases,
  * and writes the scan UUID onto a data stick for the printer to read back. Scanning is gated on computation:
- * the radar needs a Computation Data Reception hatch fed (over an optical pipe) by a mainframe, and stalls
+ * the radar needs a Computation Data Reception hatch fed (over an optical pipe) by a server rack, and stalls
  * without burning energy when the CWU runs short.
  */
 public class RadarMachine extends MultiblockControllerMachine
@@ -173,7 +173,7 @@ public class RadarMachine extends MultiblockControllerMachine
             }
         }
         this.energyContainer = new EnergyContainerList(containers);
-        this.voltageTier = GTUtil.getTierByVoltage(energyContainer.getInputVoltage());
+        setVoltageTier(GTUtil.getTierByVoltage(energyContainer.getInputVoltage()));
         if (!isRemote()) {
             tickSub = subscribeServerTick(tickSub, this::tickRadar);
         }
@@ -185,8 +185,8 @@ public class RadarMachine extends MultiblockControllerMachine
         this.energyContainer = null;
         this.computationProvider = null;
         this.maintenance = null;
-        this.isActive = false;
-        this.scanProgress = 0;
+        setActive(false);
+        setScanProgress(0);
         this.computationReady = false;
         this.availableCWUt = 0;
         if (tickSub != null) {
@@ -210,23 +210,23 @@ public class RadarMachine extends MultiblockControllerMachine
             refreshPlacedMask();
         }
         if (!isActive) {
-            animAdvancing = true; // idle loops freely
+            setAnimAdvancing(true); // idle loops freely
             return;
         }
         int targetTicks = getScanDurationTicks();
         if (hasMaintenanceProblems()) {
-            animAdvancing = false; // maintenance problems freeze the dish until the hatch is serviced
+            setAnimAdvancing(false); // maintenance problems freeze the dish until the hatch is serviced
             tickLog("STALLED: maintenance required");
             return;
         }
         if (!drainEnergy(true)) {
-            animAdvancing = false; // power loss mid-scan: freeze the dish where it is
+            setAnimAdvancing(false); // power loss mid-scan: freeze the dish where it is
             tickLog("STALLED: not enough energy (need " + GTValues.VA[Math.max(profile.minTier(), voltageTier)]
                     + ", stored " + (energyContainer == null ? "n/a" : energyContainer.getEnergyStored()) + ")");
             return;
         }
         if (!hasComputation()) {
-            animAdvancing = false; // not enough CWU: stall without burning energy
+            setAnimAdvancing(false); // not enough CWU: stall without burning energy
             tickLog("STALLED: not enough CWU (need " + getRequiredCWUt() + ", avail " + requestCWU(true) + ")");
             return;
         }
@@ -235,11 +235,13 @@ public class RadarMachine extends MultiblockControllerMachine
         if (maintenance != null) {
             maintenance.calculateMaintenance(); // accrue active time -> random problems over a long scan
         }
-        animAdvancing = true; // powered and scanning: keep spinning
+        setAnimAdvancing(true); // powered and scanning: keep spinning
         tickLog("scanning");
 
         if (scanProgress <= targetTicks) {
-            scanProgress++;
+            if (++scanProgress % 20 == 0) {
+                syncDataHolder.markClientSyncFieldDirty("scanProgress");
+            }
         }
         if (scanProgress >= targetTicks) {
             if (lastScan != null) {
@@ -247,6 +249,41 @@ public class RadarMachine extends MultiblockControllerMachine
             } else {
                 scanProgress = targetTicks - 1; // wait for the async clustering to finish
             }
+        }
+    }
+
+    private void setActive(boolean active) {
+        if (isActive != active) {
+            isActive = active;
+            syncDataHolder.markClientSyncFieldDirty("isActive");
+        }
+    }
+
+    private void setFinished(boolean done) {
+        if (finished != done) {
+            finished = done;
+            syncDataHolder.markClientSyncFieldDirty("finished");
+        }
+    }
+
+    private void setScanProgress(int progress) {
+        if (scanProgress != progress) {
+            scanProgress = progress;
+            syncDataHolder.markClientSyncFieldDirty("scanProgress");
+        }
+    }
+
+    private void setAnimAdvancing(boolean advancing) {
+        if (animAdvancing != advancing) {
+            animAdvancing = advancing;
+            syncDataHolder.markClientSyncFieldDirty("animAdvancing");
+        }
+    }
+
+    private void setVoltageTier(int tier) {
+        if (voltageTier != tier) {
+            voltageTier = tier;
+            syncDataHolder.markClientSyncFieldDirty("voltageTier");
         }
     }
 
@@ -300,9 +337,9 @@ public class RadarMachine extends MultiblockControllerMachine
                     getBlockPos(), canScan(), getLevel() instanceof ServerLevel);
             return;
         }
-        isActive = true;
-        finished = false;
-        scanProgress = 0;
+        setActive(true);
+        setFinished(false);
+        setScanProgress(0);
         lastScan = null;
         WFCore.LOGGER.info("[Radar@{}] startScan OK: isActive=true, scanDuration={} ticks, kicking off DBSCAN",
                 getBlockPos(), getScanDurationTicks());
@@ -330,16 +367,16 @@ public class RadarMachine extends MultiblockControllerMachine
     /** Cancel a running scan and return the radar to idle without writing anything to the data stick. */
     public void stopScan() {
         WFCore.LOGGER.info("[Radar@{}] stopScan: isActive {}->false, progress {}", getBlockPos(), isActive, scanProgress);
-        isActive = false;
-        scanProgress = 0;
-        finished = false;
+        setActive(false);
+        setScanProgress(0);
+        setFinished(false);
         lastScan = null;
-        animAdvancing = true;
+        setAnimAdvancing(true);
     }
 
     protected void completeScan() {
-        isActive = false;
-        scanProgress = 0;
+        setActive(false);
+        setScanProgress(0);
         ItemStack stick = dataStickInv.getStackInSlot(0);
         if (!stick.isEmpty() && lastScan != null && getLevel() instanceof ServerLevel serverLevel) {
             // The scan id is a data component now; RadarDataStick owns the accessor.
@@ -350,7 +387,7 @@ public class RadarMachine extends MultiblockControllerMachine
             RadarDataStick.writeScan(stick, lastScan);
         }
         clearSession();
-        finished = true;
+        setFinished(true);
         lastScan = null;
     }
 
@@ -389,9 +426,8 @@ public class RadarMachine extends MultiblockControllerMachine
             return;
         }
         sessionError = 0;
-        finished = false;
-        sessionTargets = targets;
-        sessionTargetCount = targets.length;
+        setFinished(false);
+        setSession(targets);
         refreshPlacedMask();
         WFCore.LOGGER.info("[Radar@{}] session initiated: {} calibrator target(s)", getBlockPos(), targets.length);
     }
@@ -402,14 +438,29 @@ public class RadarMachine extends MultiblockControllerMachine
     }
 
     private void clearSession() {
-        sessionTargets = new long[0];
-        sessionTargetCount = 0;
-        sessionPlacedMask = 0;
+        if (hasSession()) {
+            setSession(new long[0]);
+            setPlacedMask(0);
+        }
+    }
+
+    private void setSession(long[] targets) {
+        sessionTargets = targets;
+        sessionTargetCount = targets.length;
+        syncDataHolder.markClientSyncFieldDirty("sessionTargets");
+        syncDataHolder.markClientSyncFieldDirty("sessionTargetCount");
+    }
+
+    private void setPlacedMask(int mask) {
+        if (sessionPlacedMask != mask) {
+            sessionPlacedMask = mask;
+            syncDataHolder.markClientSyncFieldDirty("sessionPlacedMask");
+        }
     }
 
     private void refreshPlacedMask() {
         if (hasSession() && getLevel() instanceof ServerLevel serverLevel) {
-            sessionPlacedMask = RadarSession.placedMask(serverLevel, sessionTargets, profile.calibTolerance());
+            setPlacedMask(RadarSession.placedMask(serverLevel, sessionTargets, profile.calibTolerance()));
         }
     }
 

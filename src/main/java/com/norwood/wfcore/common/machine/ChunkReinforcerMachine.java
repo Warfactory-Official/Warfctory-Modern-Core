@@ -108,8 +108,8 @@ public class ChunkReinforcerMachine extends MultiblockControllerMachine
         super.invalidateStructure(substructureName);
         this.inputInventories.clear();
         this.burnTime = 0;
-        this.isActive = false;
-        this.inClaimedChunk = false;
+        setActive(false);
+        setInClaimedChunk(false);
         if (tickSub != null) {
             tickSub.unsubscribe();
             tickSub = null;
@@ -122,17 +122,31 @@ public class ChunkReinforcerMachine extends MultiblockControllerMachine
         if (isRemote() || !isFormed()) return;
 
         if (tickCounter++ % CLAIM_RECHECK_INTERVAL == 0) {
-            inClaimedChunk = computeClaimed();
+            setInClaimedChunk(computeClaimed());
         }
 
         if (!inClaimedChunk || !isWorkingEnabled) {
             burnTime = 0;
-            isActive = false;
+            setActive(false);
             return;
         }
         if (burnTime > 0) burnTime--;
         if (burnTime <= 0) burnTime = consumeFood();
-        isActive = burnTime > 0;
+        setActive(burnTime > 0);
+    }
+
+    private void setActive(boolean active) {
+        if (isActive != active) {
+            isActive = active;
+            syncDataHolder.markClientSyncFieldDirty("isActive");
+        }
+    }
+
+    private void setInClaimedChunk(boolean claimed) {
+        if (inClaimedChunk != claimed) {
+            inClaimedChunk = claimed;
+            syncDataHolder.markClientSyncFieldDirty("inClaimedChunk");
+        }
     }
 
     private boolean computeClaimed() {
@@ -188,7 +202,10 @@ public class ChunkReinforcerMachine extends MultiblockControllerMachine
 
     @Override
     public void setWorkingEnabled(boolean workingEnabled) {
-        this.isWorkingEnabled = workingEnabled;
+        if (this.isWorkingEnabled != workingEnabled) {
+            this.isWorkingEnabled = workingEnabled;
+            syncDataHolder.markClientSyncFieldDirty("isWorkingEnabled");
+        }
     }
 
     //////////////////// UI ////////////////////

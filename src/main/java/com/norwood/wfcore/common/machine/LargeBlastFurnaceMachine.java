@@ -94,8 +94,7 @@ public class LargeBlastFurnaceMachine extends WorkableMultiblockMachine {
      * right = positive) relative to the controller. Rotation/flip agnostic.
      */
     private void detectSideChimneys() {
-        this.leftChimney = false;
-        this.rightChimney = false;
+        boolean left = false, rightSide = false;
         var level = getLevel();
         var state = getDefaultPatternState();
         if (level != null && state != null) {
@@ -108,9 +107,17 @@ public class LargeBlastFurnaceMachine extends WorkableMultiblockMachine {
                 int dRight = (pos.getX() - origin.getX()) * right.getStepX()
                         + (pos.getY() - origin.getY()) * right.getStepY()
                         + (pos.getZ() - origin.getZ()) * right.getStepZ();
-                if (dRight < 0) this.leftChimney = true;
-                else if (dRight > 0) this.rightChimney = true;
+                if (dRight < 0) left = true;
+                else if (dRight > 0) rightSide = true;
             }
+        }
+        if (this.leftChimney != left) {
+            this.leftChimney = left;
+            syncDataHolder.markClientSyncFieldDirty("leftChimney");
+        }
+        if (this.rightChimney != rightSide) {
+            this.rightChimney = rightSide;
+            syncDataHolder.markClientSyncFieldDirty("rightChimney");
         }
         this.sideChambers = (leftChimney ? 1 : 0) + (rightChimney ? 1 : 0);
     }
@@ -207,7 +214,7 @@ public class LargeBlastFurnaceMachine extends WorkableMultiblockMachine {
     @OnlyIn(Dist.CLIENT)
     public void clientTick() {
         super.clientTick();
-        if (!isFormed || !isActive()) return;
+        if (!isFormed || !getRecipeLogic().isWorking()) return;
         var level = getLevel();
         if (level == null || getOffsetTimer() % 2 != 0) return;
         BlockPos pos = getBlockPos();
@@ -222,7 +229,7 @@ public class LargeBlastFurnaceMachine extends WorkableMultiblockMachine {
 
     @Override
     public void animateTick(RandomSource random) {
-        if (!isActive()) return;
+        if (!getRecipeLogic().isWorking()) return;
         var level = getLevel();
         if (level == null) return;
         BlockPos pos = getBlockPos();
