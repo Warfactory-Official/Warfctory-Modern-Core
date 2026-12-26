@@ -163,29 +163,6 @@ public class DrillRigMachine extends WorkableMultiblockMachine implements IAnima
         return displayDepositId == null ? null : WFDeposits.get(displayDepositId);
     }
 
-
-    public List<BlockPos> getDepositBlocksNearHead(Level level, int radius) {
-        List<BlockPos> result = new ArrayList<>();
-        BlockPos head = getDrillHeadWorldPos();
-        if (head == null) {
-            return result;
-        }
-        int minY = level.getMinBuildHeight();
-        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dz = -radius; dz <= radius; dz++) {
-                for (int y = minY + DEPOSIT_BAND; y >= minY; y--) {
-                    cursor.set(head.getX() + dx, y, head.getZ() + dz);
-                    if (level.getBlockState(cursor).getBlock() instanceof DepositBlock) {
-                        result.add(cursor.immutable());
-                        break;
-                    }
-                }
-            }
-        }
-        return result;
-    }
-
     @Nullable
     public GTRecipe findBaseDrillingRecipe() {
         ResourceLocation active = getActiveDepositTypeId();
@@ -444,7 +421,12 @@ public class DrillRigMachine extends WorkableMultiblockMachine implements IAnima
 
     @Override
     public boolean isAnimationRunning() {
-        return isActive();
+        return isDrilling();
+    }
+
+    /** {@code isActive()} stays true while a recipe stalls (no power, output full). */
+    public boolean isDrilling() {
+        return isFormed() && getRecipeLogic().isWorking();
     }
 
     @Override
