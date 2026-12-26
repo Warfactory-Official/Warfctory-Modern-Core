@@ -375,6 +375,23 @@ public class RailStationGameTest {
                     }
                     helper.assertTrue(count == 64, "bus holds " + count);
                 })
+                .thenWaitUntil(() -> helper.assertTrue(unloader[0].unloading().idle(), "still moving"))
+                .thenExecute(() -> {
+                    for (int stack = 0; stack < 8; stack++) {
+                        ItemHandlerHelper.insertItemStacked(car[0].getItemHandler(), new ItemStack(Items.RAW_COPPER, 64), false);
+                    }
+                })
+                .thenWaitUntil(() -> {
+                    supply(level, hatch, front);
+                    helper.assertTrue(car[0].countItem(Items.RAW_COPPER) < 512, "takes nothing into the rest of the bus");
+                })
+                .thenWaitUntil(() -> {
+                    supply(level, hatch, front);
+                    helper.assertTrue(unloader[0].unloading().idle(), "waits over a full bus");
+                })
+                .thenExecute(() -> {
+                    helper.assertTrue(car[0].countItem(Items.RAW_COPPER) == 320, "wagon holds " + car[0].countItem(Items.RAW_COPPER));
+                })
                 .thenExecute(() -> car[0].discard())
                 .thenWaitUntil(() -> helper.assertTrue(rail.trains().of(car[0].getUUID()) == null, "left behind"))
                 .thenExecute(() -> {
