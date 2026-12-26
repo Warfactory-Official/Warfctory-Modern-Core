@@ -17,10 +17,12 @@ import com.gregtechceu.gtceu.api.data.chemical.material.stack.MaterialEntry;
 import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
 import com.gregtechceu.gtceu.api.machine.MachineInstanceFactory;
 import com.gregtechceu.gtceu.api.machine.MultiblockMachineDefinition;
+import com.gregtechceu.gtceu.api.machine.multiblock.MultiblockControllerMachine;
 import com.gregtechceu.gtceu.api.machine.multiblock.PartAbility;
 import com.gregtechceu.gtceu.api.multiblock.pattern.MultiblockPatternBuilder;
 import com.gregtechceu.gtceu.api.multiblock.MultiPredicate;
 import com.gregtechceu.gtceu.api.multiblock.util.RelativeDirection;
+import com.gregtechceu.gtceu.api.registry.registrate.entry.GTRecipeTypeEntry;
 import com.gregtechceu.gtceu.api.registry.registrate.entry.MachineEntry;
 import com.gregtechceu.gtceu.api.registry.registrate.entry.MaterialRegistryEntry;
 import com.gregtechceu.gtceu.common.data.GTBlocks;
@@ -30,6 +32,7 @@ import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.data.recipe.CustomTags;
 import com.gregtechceu.gtceu.data.recipe.VanillaRecipeHelper;
 import com.norwood.wfcore.WFCore;
+import com.norwood.wfcore.common.data.VehicleFactoryRecipes;
 import com.tterrag.registrate.util.entry.BlockEntry;
 import org.jetbrains.annotations.Nullable;
 
@@ -49,6 +52,7 @@ public final class RailStations {
     public static MachineEntry<MultiblockMachineDefinition> FLUID;
     public static MachineEntry<MultiblockMachineDefinition> CRANE;
     public static MachineEntry<MultiblockMachineDefinition> CHARGER;
+    public static MachineEntry<MultiblockMachineDefinition> SHOP;
 
     /** @param hatches lowest tier of its energy hatches */
     private record Grade(BlockEntry<? extends Block> casing, String texture, MaterialRegistryEntry frame,
@@ -69,22 +73,30 @@ public final class RailStations {
 
     public static void init() {
         LOADER = station("rail_loader", "Wagon Loader", RailLoaderMachine::new, RailLoaderMachine.SLICES, STEEL,
-                () -> abilities(PartAbility.IMPORT_ITEMS).setMinGlobalLimited(1));
+                () -> abilities(PartAbility.IMPORT_ITEMS).setMinGlobalLimited(1), null);
         UNLOADER = station("rail_unloader", "Wagon Unloader", RailUnloaderMachine::new, RailUnloaderMachine.SLICES, STEEL,
-                () -> abilities(PartAbility.EXPORT_ITEMS).setMinGlobalLimited(1));
+                () -> abilities(PartAbility.EXPORT_ITEMS).setMinGlobalLimited(1), null);
         FLUID = station("rail_fluid", "Tank Car Station", RailFluidMachine::new, RailFluidMachine.SLICES, STEEL,
-                () -> abilities(PartAbility.IMPORT_FLUIDS_1X, PartAbility.EXPORT_FLUIDS_1X).setMinGlobalLimited(1).setMaxGlobalLimited(1));
-        CRANE = station("rail_crane", "Gantry Crane", RailCraneMachine::new, RailCraneMachine.slices(2), STEEL, null);
-        CHARGER = station("rail_charger", "Charging Station", RailChargerMachine::new, RailChargerMachine.SLICES, STAINLESS, null);
+                () -> abilities(PartAbility.IMPORT_FLUIDS_1X, PartAbility.EXPORT_FLUIDS_1X).setMinGlobalLimited(1).setMaxGlobalLimited(1), null);
+        CRANE = station("rail_crane", "Gantry Crane", RailCraneMachine::new, RailCraneMachine.slices(2), STEEL, null, null);
+        CHARGER = station("rail_charger", "Charging Station", RailChargerMachine::new, RailChargerMachine.SLICES, STAINLESS, null, null);
+        SHOP = station("rail_shop", "Rail Workshop", RailShopMachine::new, RailShopMachine.SLICES, STEEL,
+                () -> abilities(PartAbility.IMPORT_ITEMS).setMinGlobalLimited(1).or(abilities(PartAbility.IMPORT_FLUIDS).setMaxGlobalLimited(1)),
+                VehicleFactoryRecipes.RAIL_SHOP);
     }
 
     /** @param cargo built with the pattern: abilities() caches its hatch list, incomplete during registration */
     private static MachineEntry<MultiblockMachineDefinition> station(String name, String title,
-                                                                     MachineInstanceFactory<? extends RailStationMachine> machine,
+                                                                     MachineInstanceFactory<? extends MultiblockControllerMachine> machine,
                                                                      String[][] slices, Grade grade,
-                                                                     @Nullable Supplier<MultiPredicate> cargo) {
+                                                                     @Nullable Supplier<MultiPredicate> cargo,
+                                                                     @Nullable GTRecipeTypeEntry recipes) {
         boolean bays = name.equals("rail_crane");
-        return WF_MACHINES.multiblock(name, machine)
+        var station = WF_MACHINES.multiblock(name, machine);
+        if (recipes != null) {
+            station.recipeType(recipes).regressWhenWaiting(false);
+        }
+        return station
                 .langValue(title)
                 .rotationState(RotationState.NON_Y_AXIS)
                 .allowExtendedFacing(false)
@@ -146,6 +158,12 @@ public final class RailStations {
                 'G', new MaterialEntry(TagPrefix.gear, GTMaterials.Aluminium),
                 'H', GTMachines.HULL[GTValues.MV].asStack(),
                 'P', new MaterialEntry(TagPrefix.plate, GTMaterials.Aluminium));
+        VanillaRecipeHelper.addShapedRecipe(provider, WFCore.id("rail_shop"), SHOP.asStack(), "CMC", "GHG", "PAP",
+                'C', CustomTags.LV_CIRCUITS, 'M', GTItems.ELECTRIC_PISTON_LV,
+                'G', new MaterialEntry(TagPrefix.gear, GTMaterials.Steel),
+                'H', GTMachines.HULL[GTValues.LV].asStack(),
+                'P', new MaterialEntry(TagPrefix.plate, GTMaterials.Steel),
+                'A', GTItems.ROBOT_ARM_LV);
         VanillaRecipeHelper.addShapedRecipe(provider, WFCore.id("rail_charger"), CHARGER.asStack(), "CMC", "GHG", "PMP",
                 'C', CustomTags.EV_CIRCUITS, 'M', GTItems.ELECTRIC_PISTON_EV,
                 'G', new MaterialEntry(TagPrefix.gear, GTMaterials.Titanium),

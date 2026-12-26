@@ -3,6 +3,7 @@ package com.norwood.wfcore.integration.combinedassault.rail;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
 import com.norwood.wfcore.WFCore;
@@ -10,10 +11,13 @@ import com.norwood.wfcore.client.render.mask.RenderMaskManager;
 import com.wf.combinedassault.rail.station.Lifting;
 import com.wf.combinedassault.rail.station.client.ChargingLook;
 import com.wf.combinedassault.rail.station.client.CraneLook;
+import com.wf.combinedassault.rail.station.StationMachine;
+import com.wf.combinedassault.rail.station.client.HoistingLook;
 import com.wf.combinedassault.rail.station.client.HosingLook;
 import com.wf.combinedassault.rail.station.client.HungMissileRenderer;
 import com.wf.combinedassault.rail.station.client.ItemFall;
 import com.wf.combinedassault.rail.station.client.LoadingLook;
+import com.wf.combinedassault.rail.station.client.MendingFx;
 import com.wf.combinedassault.rail.station.client.Stage;
 import com.wf.combinedassault.rail.station.client.StationAudio;
 import com.wf.combinedassault.rail.station.client.StationLook;
@@ -41,6 +45,9 @@ public final class RailStationsClient {
     private static final ModelCache.Handle<GemRenderGltfModel> CRANE_FIRST = GemRenderModels.handle(WFCore.id("model/rail_crane_first.glb"));
     private static final ModelCache.Handle<GemRenderGltfModel> CRANE_LAST = GemRenderModels.handle(WFCore.id("model/rail_crane_last.glb"));
 
+    private static final ModelCache.Handle<GemRenderGltfModel> SHOP = GemRenderModels.handle(WFCore.id("model/rail_shop.glb"));
+    private static final ModelCache.Handle<GemRenderGltfModel> HOIST = GemRenderModels.handle(WFCore.id("model/rail_hoist.glb"));
+
     private RailStationsClient() {}
 
     @SuppressWarnings("unchecked")
@@ -67,9 +74,20 @@ public final class RailStationsClient {
         show((BlockEntityType<RailFluidMachine>) RailStations.FLUID.getBlockEntityType(), Fluid::new, StationRenderer::new);
         show((BlockEntityType<RailChargerMachine>) RailStations.CHARGER.getBlockEntityType(), Charger::new, StationRenderer::new);
         show((BlockEntityType<RailCraneMachine>) RailStations.CRANE.getBlockEntityType(), Crane::new, HungMissileRenderer::new);
+        RailShopMachine.clientTick = shop -> {
+            ClientLevel level = (ClientLevel) shop.getLevel();
+            StationAudio.tick(shop);
+            MendingFx.tick(shop, level);
+            RailShopRenderer.tick(shop, level);
+        };
+        RailShopMachine.clientGone = shop -> {
+            RailShopRenderer.end(shop);
+            RenderMaskManager.requestUnmask(shop.getBlockPos());
+        };
+        show((BlockEntityType<RailShopMachine>) RailStations.SHOP.getBlockEntityType(), Shop::new, RailShopRenderer::new);
     }
 
-    private static <T extends RailStationMachine> void show(BlockEntityType<T> type, Supplier<StationLook<T>> look,
+    private static <T extends BlockEntity & StationMachine> void show(BlockEntityType<T> type, Supplier<StationLook<T>> look,
                                                               Function<Supplier<StationLook<T>>, BlockEntityRenderer<T>> renderer) {
         SimpleBlockEntityVisualizer.builder(type)
                 .factory((context, machine, partial) -> new StationVisual<>(context, machine, partial, look.get())).neverSkipVanillaRender().apply();
@@ -81,6 +99,22 @@ public final class RailStationsClient {
             RenderMaskManager.requestMask(machine.getBlockPos(), machine::machinery);
         } else {
             RenderMaskManager.requestUnmask(machine.getBlockPos());
+        }
+    }
+
+    private static final class Shop extends HoistingLook<RailShopMachine> {
+
+        private Shop() {
+            super(SHOP, HOIST);
+        }
+
+        @Override
+        protected void shown(RailShopMachine machine, boolean shown) {
+            if (shown) {
+                RenderMaskManager.requestMask(machine.getBlockPos(), machine::machinery);
+            } else {
+                RenderMaskManager.requestUnmask(machine.getBlockPos());
+            }
         }
     }
 

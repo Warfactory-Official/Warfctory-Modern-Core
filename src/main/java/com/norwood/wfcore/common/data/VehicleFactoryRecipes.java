@@ -51,6 +51,9 @@ public class VehicleFactoryRecipes {
     /** {@code wfcore:naval_vehicle_deployer} — the Naval Vehicle Deployer (boat dock). */
     public static GTRecipeTypeEntry NAVAL_VEHICLE_DEPLOYER;
 
+    /** {@code wfcore:rail_shop} — the Rail Workshop. */
+    public static GTRecipeTypeEntry RAIL_SHOP;
+
     /** Every map keyed by its machine path, so KubeJS/GroovyScript can resolve a map by name. */
     private static final Map<String, GTRecipeTypeEntry> BY_NAME = new LinkedHashMap<>();
 
@@ -63,6 +66,7 @@ public class VehicleFactoryRecipes {
         HEAVY_VEHICLE_DEPOT = register("heavy_vehicle_depot");
         HELICOPTER_ASSEMBLER = register("helicopter_assembler");
         NAVAL_VEHICLE_DEPLOYER = register("naval_vehicle_deployer");
+        RAIL_SHOP = register("rail_shop");
     }
 
     /**

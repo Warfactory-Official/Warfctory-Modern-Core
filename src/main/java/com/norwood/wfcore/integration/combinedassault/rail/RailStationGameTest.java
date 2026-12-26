@@ -38,7 +38,12 @@ import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.common.data.GTBlocks;
 import com.gregtechceu.gtceu.common.data.GTMachines;
+import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.norwood.wfcore.WFCore;
+import com.norwood.wfcore.common.data.VehicleFactoryRecipes;
+import com.norwood.wfcore.common.item.PackagedVehicleItem;
+import com.wf.combinedassault.rail.station.Hoisting;
+import com.wf.combinedassault.ballistics.component.VehicleSystems;
 import com.wf.combinedassault.rail.RailLevel;
 import com.wf.combinedassault.rail.car.RailCar;
 import com.wf.combinedassault.rail.gametest.TrainGameTest;
@@ -296,7 +301,7 @@ public class RailStationGameTest {
                         helper.assertTrue(!made.contains(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("combinedassault", small))), small + " can be crafted");
                     }
                     helper.assertTrue(made.contains(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("combinedassault", "rail_signal"))), "signal cannot be crafted");
-                    for (var station : List.of(RailStations.LOADER, RailStations.UNLOADER, RailStations.FLUID, RailStations.CRANE, RailStations.CHARGER)) {
+                    for (var station : List.of(RailStations.LOADER, RailStations.UNLOADER, RailStations.FLUID, RailStations.CRANE, RailStations.CHARGER, RailStations.SHOP)) {
                         helper.assertTrue(made.contains(station.asStack().getItem()), station.getId() + " cannot be crafted");
                     }
                     var substation = level.getRecipeManager().getRecipes().stream().map(recipe -> recipe.value())
@@ -483,6 +488,124 @@ public class RailStationGameTest {
                     ForcedChunks.set(level, chunks, false);
                 })
                 .thenSucceed();
+    }
+
+    /** Hatch and bus in the footing beside the cabinet. */
+    private static RailShopMachine shop(ServerLevel level, BlockPos middle, Direction front) {
+        BlockPos controller = null;
+        String[][] slices = RailShopMachine.SLICES;
+        for (int z = 0; z < slices.length; z++) {
+            for (int y = 0; y < slices[z].length; y++) {
+                for (int x = 0; x < 16; x++) {
+                    BlockPos at = middle.relative(front, x - 11).above(y).relative(front.getClockWise(), z - 10);
+                    BlockState state = switch (slices[z][y].charAt(x)) {
+                        case 'S' -> x == 15 && z == 9 ? facing(GTMachines.ENERGY_INPUT_HATCH[GTValues.LV].getBlock(), front)
+                                : x == 15 && z == 11 ? facing(GTMachines.ITEM_IMPORT_BUS[GTValues.HV].getBlock(), front)
+                                : GTBlocks.CASING_STEEL_SOLID.getDefaultState();
+                        case 'T' -> GTBlocks.CASING_STEEL_SOLID.getDefaultState();
+                        case 'F' -> frame().defaultBlockState();
+                        case 'G' -> GTBlocks.CASING_STEEL_GEARBOX.getDefaultState();
+                        case 'P' -> GTBlocks.CASING_STEEL_PIPE.getDefaultState();
+                        case 'V' -> GTBlocks.CASING_GRATE.getDefaultState();
+                        default -> null;
+                    };
+                    if (slices[z][y].charAt(x) == 'C') {
+                        controller = at;
+                    } else if (state != null) {
+                        level.setBlockAndUpdate(at, state);
+                    }
+                }
+            }
+        }
+        level.setBlockAndUpdate(controller, facing(RailStations.SHOP.getBlock(), front));
+        return (RailShopMachine) level.getBlockEntity(controller);
+    }
+
+    /** Builds a wagon onto the first track, waits with the next while it stands there, lifts it over, repairs it. */
+    @GameTest(template = "powerline_arena", timeoutTicks = 6000)
+    public static void theWorkshopBuildsMovesAndRepairs(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RailLevel rail = RailLevel.get(level);
+        Vec3 from = TrainGameTest.lane(helper, 9), aside = new Vec3(7, 0, 0);
+        List<ChunkPos> chunks = ForcedChunks.along(from.add(-16, 0, 0), from.add(16, 0, 60));
+        ForcedChunks.set(level, chunks, true);
+        BlockPos middle = BlockPos.containing(from.add(0, 0, 30));
+        Direction front = Direction.WEST;
+        BlockPos power = middle.relative(front, 4).relative(front.getClockWise(), -1), bus = middle.relative(front, 4).relative(front.getClockWise(), 1);
+        int[] edge = new int[2];
+        RailShopMachine[] shop = new RailShopMachine[1];
+        Hoisting.Refusal[] told = new Hoisting.Refusal[1];
+        AABB hall = new AABB(middle).inflate(12);
+        GTRecipe recipe = VehicleFactoryRecipes.RAIL_SHOP.get().recipeBuilder(WFCore.id("test_wagon")).EUt(30).duration(400)
+                .inputItems(new ItemStack(Items.IRON_BLOCK, 4)).outputItems(PackagedVehicleItem.of(ResourceLocation.parse("combinedassault:rail_wagon"))).build();
+        helper.startSequence()
+                .thenWaitUntil(ForcedChunks.ticking(level, chunks))
+                .thenExecute(() -> {
+                    edge[1] = TrainGameTest.lay(helper, from.add(aside), 60);
+                    shop[0] = shop(level, middle, front);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(shop[0].isFormed(), "not formed"))
+                .thenExecute(() -> {
+                    helper.assertTrue(shop[0].middle().distanceTo(Vec3.atBottomCenterOf(middle)) < 1e-6 && shop[0].lift() == Direction.EAST, "drawn at " + shop[0].middle());
+                    helper.assertTrue(shop[0].machinery().stream().noneMatch(at -> level.getBlockState(at).isAir()), "hides air");
+                })
+                .thenExecuteAfter(30, () -> {
+                    supply(level, power, front);
+                    shop[0].getRecipeLogic().setupRecipe(recipe);
+                    helper.assertTrue(shop[0].getRecipeLogic().isIdle(), "builds without a track");
+                    edge[0] = TrainGameTest.lay(helper, from, 60);
+                    ItemHandlerHelper.insertItemStacked(level.getCapability(Capabilities.ItemHandler.BLOCK, bus, front), new ItemStack(Items.IRON_BLOCK, 8), false);
+                })
+                .thenExecuteAfter(30, () -> {
+                    shop[0].getRecipeLogic().setupRecipe(recipe);
+                    helper.assertTrue(shop[0].getRecipeLogic().isWorking(), "does not build");
+                })
+                .thenWaitUntil(() -> {
+                    supply(level, power, front);
+                    helper.assertTrue(car(level, hall) != null && car(level, hall).isRailed(), "no wagon, step " + shop[0].hoisting().step() + ", " + shop[0].getRecipeLogic().getProgress());
+                })
+                .thenExecuteAfter(100, () -> {
+                    RailCar car = car(level, hall);
+                    helper.assertTrue(car.position().distanceTo(Vec3.atBottomCenterOf(middle)) < 0.5, "stands at " + car.position().subtract(from));
+                    shop[0].getRecipeLogic().setupRecipe(recipe);
+                    helper.assertTrue(shop[0].getRecipeLogic().isIdle(), "builds into a standing car");
+                })
+                .thenWaitUntil(() -> {
+                    supply(level, power, front);
+                    helper.assertTrue(!shop[0].hoisting().busy(), "hoists busy");
+                })
+                .thenExecute(() -> shop[0].hoisting().shift(level, shop[0].middle(), shop[0].lift(), 0, refusal -> told[0] = refusal))
+                .thenWaitUntil(() -> {
+                    supply(level, power, front);
+                    RailCar car = car(level, hall);
+                    helper.assertTrue(told[0] == Hoisting.Refusal.NONE && !shop[0].hoisting().busy() && car.isRailed() && car.getX() - from.x > 6.9, "told " + told[0] + " at " + car.position().subtract(from));
+                })
+                .thenExecute(() -> {
+                    RailCar car = car(level, hall);
+                    VehicleSystems.cells(car).forEach(cell -> cell.members().forEach(member -> member.setHealth(member.maxHealth() * 0.6F)));
+                    helper.assertTrue(damaged(car), "not damaged");
+                    ItemHandlerHelper.insertItemStacked(level.getCapability(Capabilities.ItemHandler.BLOCK, bus, front),
+                            new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gtceu", "steel_plate")), 32), false);
+                })
+                .thenWaitUntil(() -> {
+                    supply(level, power, front);
+                    helper.assertTrue(!damaged(car(level, hall)), "still damaged");
+                })
+                .thenExecute(() -> car(level, hall).discard())
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    helper.assertTrue(rail.remove(edge[0]) && rail.remove(edge[1]), "track still held");
+                    ForcedChunks.set(level, chunks, false);
+                })
+                .thenSucceed();
+    }
+
+    private static boolean damaged(RailCar car) {
+        return VehicleSystems.cells(car).stream().anyMatch(cell -> cell.ratio() < 1);
+    }
+
+    private static RailCar car(ServerLevel level, AABB in) {
+        return level.getEntitiesOfClass(RailCar.class, in).stream().findFirst().orElse(null);
     }
 
     /** A hatch holds a second of work. Returns what was missing. */

@@ -63,7 +63,7 @@ import java.util.List;
  * data-driven entries resolved through {@link VehicleGate}. The third is the factory's machine path —
  * one of {@code light_ground_vehicle_factory}, {@code tank_assembly}, {@code walker_gantry}, {@code light_plane_assembler},
  * {@code heavy_plane_assembler}, {@code heavy_vehicle_depot}, {@code helicopter_assembler},
- * {@code naval_vehicle_deployer}.
+ * {@code naval_vehicle_deployer}, {@code rail_shop}.
  */
 public class WFVehicleBindings {
 

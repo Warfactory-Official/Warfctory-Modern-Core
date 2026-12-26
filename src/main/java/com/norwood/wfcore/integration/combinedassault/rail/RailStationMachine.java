@@ -77,7 +77,7 @@ public abstract class RailStationMachine extends MultiblockControllerMachine
         controller = find(slices);
     }
 
-    private static BlockPos find(String[][] slices) {
+    static BlockPos find(String[][] slices) {
         for (int z = 0; z < slices.length; z++) {
             for (int y = 0; y < slices[z].length; y++) {
                 if (slices[z][y].indexOf('C') >= 0) {
@@ -116,7 +116,12 @@ public abstract class RailStationMachine extends MultiblockControllerMachine
     }
 
     protected final BlockPos cell(int x, int y, int z) {
-        return getBlockPos().relative(lift(), x - controller.getX()).above(y - controller.getY()).relative(lift().getClockWise(), z - controller.getZ());
+        return cell(getBlockPos(), getFrontFacing(), controller, x, y, z);
+    }
+
+    /** {@code controller}: its cell; {@code at}: where it stands. */
+    static BlockPos cell(BlockPos at, Direction front, BlockPos controller, int x, int y, int z) {
+        return at.relative(front, x - controller.getX()).above(y - controller.getY()).relative(front.getClockWise(), z - controller.getZ());
     }
 
     /** Column of the slices over the track. */
@@ -130,12 +135,16 @@ public abstract class RailStationMachine extends MultiblockControllerMachine
     }
 
     public List<BlockPos> machinery() {
+        return machinery(slices, machinery, getBlockPos(), getFrontFacing(), controller);
+    }
+
+    static List<BlockPos> machinery(String[][] slices, String machinery, BlockPos at, Direction front, BlockPos controller) {
         List<BlockPos> cells = new ArrayList<>();
         for (int z = 0; z < slices.length; z++) {
             for (int y = 0; y < slices[z].length; y++) {
                 for (int x = 0; x < slices[z][y].length(); x++) {
                     if (machinery.indexOf(slices[z][y].charAt(x)) >= 0) {
-                        cells.add(cell(x, y, z));
+                        cells.add(cell(at, front, controller, x, y, z));
                     }
                 }
             }

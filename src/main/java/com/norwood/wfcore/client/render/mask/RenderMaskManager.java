@@ -57,6 +57,10 @@ public final class RenderMaskManager {
 
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
+        if (Minecraft.getInstance().level == null) {
+            clear();
+            return;
+        }
         Request request;
         while ((request = PENDING.poll()) != null) {
             if (request.hidden() == null) {
