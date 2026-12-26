@@ -240,6 +240,10 @@ dependencies {
     // Dev runs: plain jar on implementation is invisible to the mod layer => NoClassDefFoundError (cf. snakeyaml below).
     additionalRuntimeClasspath 'org.apache.commons:commons-math3:3.6.1'
 
+    // --- Title video (H.264, pure Java) --------------------------------------------------------
+    jarJar(implementation('org.jcodec:jcodec:[0.2.5,0.3)') { version { prefer '0.2.5' } })
+    additionalRuntimeClasspath 'org.jcodec:jcodec:0.2.5'
+
     // --- Recipe viewer -----------------------------------------------------------------------
     compileOnly "mezz.jei:jei-1.21.1-common-api:${jei_version}"
     compileOnly "mezz.jei:jei-1.21.1-neoforge-api:${jei_version}"

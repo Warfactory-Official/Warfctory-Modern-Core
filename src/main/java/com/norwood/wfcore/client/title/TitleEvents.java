@@ -1,6 +1,7 @@
 package com.norwood.wfcore.client.title;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ReceivingLevelScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.sounds.Music;
 import net.minecraft.sounds.SoundSource;
@@ -58,5 +59,12 @@ public final class TitleEvents {
     static void onJoin(ClientPlayerNetworkEvent.LoggingIn event) {
         TitleIntro.skip();
         Minecraft.getInstance().getMusicManager().stopPlaying();
+    }
+
+    @SubscribeEvent
+    static void onClosing(ScreenEvent.Closing event) {
+        if (event.getScreen() instanceof ReceivingLevelScreen) {
+            TitleVideo.close();
+        }
     }
 }

@@ -10,7 +10,7 @@ import net.minecraft.util.Mth;
 
 import com.norwood.wfcore.WFCore;
 
-/** Crossfading slideshow with a slow rigid shake, stretched over the window; replaces the panorama on every menu screen. */
+/** {@link TitleVideo}, else crossfading slideshow with a slow rigid shake, stretched over the window; replaces the panorama on every menu screen. */
 public final class TitleBackground {
     private static final ResourceLocation[] IMAGES = {
             WFCore.id("textures/gui/title/trench.png"),
@@ -34,6 +34,9 @@ public final class TitleBackground {
     }
 
     public static void render(GuiGraphics graphics, int width, int height) {
+        if (TitleVideo.render(graphics, width, height)) {
+            return;
+        }
         float time = (System.nanoTime() - START) * 1e-9f;
         float cycle = HOLD + FADE;
         float t = time % (cycle * IMAGES.length);
