@@ -38,7 +38,7 @@ import java.util.Set;
  * Creative computation sink: the mirror of GregTech's {@code creative_computation_provider}. Where the
  * provider feeds an unlimited, configurable CWU/t <em>into</em> a computation network, this block
  * <em>drains</em> a configurable CWU/t out of it — a debug/load-test tool for computation providers
- * (e.g. draining a {@link MainframeMachine} to verify its output and energy draw).
+ * (e.g. draining a server rack to verify its output and energy draw).
  *
  * <p>
  * It resolves its upstream provider by scanning its six neighbours for the optical-computation-provider

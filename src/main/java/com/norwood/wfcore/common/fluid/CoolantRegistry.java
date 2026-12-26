@@ -9,7 +9,7 @@ import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Registry of fluids usable as coolant by the Large Transformer and computation mainframe. Cooler coolants
+ * Registry of fluids usable as coolant by the Large Transformer. Cooler coolants
  * carry more EU per millibucket; {@code hotVariant} (optional) is the fluid produced when actively cooling.
  */
 public final class CoolantRegistry {

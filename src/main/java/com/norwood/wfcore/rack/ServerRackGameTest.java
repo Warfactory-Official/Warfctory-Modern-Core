@@ -3,6 +3,7 @@ package com.norwood.wfcore.rack;
 import com.wf.wflib.explosion.api.ExplosionAEF;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import java.util.function.Consumer;
 import java.util.ArrayList;
@@ -311,6 +312,52 @@ public class ServerRackGameTest {
                     helper.assertTrue(rack.machine.isRemoved(), "still stands");
                     int shelves = helper.getLevel().getEntitiesOfClass(RackShelfEntity.class, area).size();
                     helper.assertTrue(shelves == RackAim.SHELVES, shelves + " shelves");
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void aFlyingShelfHurtsOnceAndPushes(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Vec3 at = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(12, 3, 12)));
+        var victim = EntityType.IRON_GOLEM.create(level);
+        victim.setNoAi(true);
+        victim.moveTo(at);
+        level.addFreshEntity(victim);
+        float health = victim.getHealth();
+        level.addFreshEntity(RackShelfEntity.of(level, at.add(0, 1, -5), Direction.SOUTH, 0, 0, new Vec3(0, 0.1, 1.15)));
+        helper.startSequence()
+                .thenIdle(40)
+                .thenExecute(() -> {
+                    float lost = health - victim.getHealth();
+                    helper.assertTrue(lost > 7 && lost < 12, "lost " + lost);
+                    victim.discard();
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 300)
+    public static void anOverheatedRackSparesItsNeighbour(GameTestHelper helper) {
+        Rack rack = build(helper, new BlockPos(12, 3, 6), Direction.SOUTH), beside = build(helper, new BlockPos(9, 3, 6), Direction.SOUTH);
+        AABB area = new AABB(rack.machine.getBlockPos()).inflate(26);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(rack.machine.isFormed() && beside.machine.isFormed(), "not formed"))
+                .thenExecute(() -> {
+                    rack.fill(GTValues.MV, BALANCED);
+                    beside.fill(GTValues.MV, BALANCED);
+                    rack.machine.setSafe(false);
+                    set(rack.machine, "temperature", ServerRackMachine.EXPLODES + 5);
+                })
+                .thenIdle(40)
+                .thenExecute(() -> {
+                    int shelves = helper.getLevel().getEntitiesOfClass(RackShelfEntity.class, area).size();
+                    helper.assertTrue(rack.machine.isRemoved() && shelves == RackAim.SHELVES, shelves + " shelves");
+                    helper.assertTrue(beside.machine.isFormed() && !beside.machine.isRemoved(), "neighbour broken");
+                })
+                .thenWaitUntil(() -> {
+                    beside.charge();
+                    int got = beside.request(1000);
+                    helper.assertTrue(got == 128, "neighbour supplies " + got);
                 })
                 .thenSucceed();
     }

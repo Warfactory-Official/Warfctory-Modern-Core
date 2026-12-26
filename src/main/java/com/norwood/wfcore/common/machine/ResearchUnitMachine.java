@@ -82,7 +82,7 @@ import net.minecraft.network.chat.Component;
 /**
  * 3x3x3 research multiblock. In CONTROL mode it presents the research tree and runs Factorio-style research:
  * each run consumes materials (from an Item Input Bus) + CWU (from a Computation Reception Hatch wired to a
- * Mainframe) at a constant power draw, advancing completion one run at a time. SLAVE units lend a CONTROL unit
+ * Server Rack) at a constant power draw, advancing completion one run at a time. SLAVE units lend a CONTROL unit
  * one parallel research slot each when their Computation Reception Hatch is wired to the same optical-pipe
  * (data-cable) network as the CONTROL's — range-independent, not proximity-based (toggle the mode with a
  * screwdriver).

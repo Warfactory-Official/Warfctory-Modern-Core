@@ -33,7 +33,7 @@ import java.util.function.Supplier;
  * <p>
  * GregTech 8.0.0 hangs its status readout off {@code getWidgetsForDisplay}, but every helper that fills
  * that list — energy usage, working status — is typed against {@code WorkableElectricMultiblockMachine},
- * because it reads the machine's {@code RecipeLogic}. The wfcore controllers (transformer, mainframe,
+ * because it reads the machine's {@code RecipeLogic}. The wfcore controllers (transformer,
  * radar, missile launcher, drill rig, research unit) have no recipe logic at all; they run their own
  * tick loops and track their own status flags. These helpers take plain suppliers instead, so those
  * machines produce lines that look identical to GregTech's without inventing a recipe logic to satisfy

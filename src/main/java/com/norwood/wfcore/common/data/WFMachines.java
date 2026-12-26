@@ -36,10 +36,7 @@ import com.norwood.wfcore.common.machine.*;
 import com.norwood.wfcore.rack.RackBlocks;
 import com.norwood.wfcore.rack.ServerRackMachine;
 import com.norwood.wfcore.radar.RadarProfile;
-import com.norwood.wfcore.common.machine.compute.CPUSlotPartMachine;
 import com.norwood.wfcore.common.machine.crafting.CraftingStationMachine;
-import com.norwood.wfcore.common.machine.compute.CoolingPartMachine;
-import com.norwood.wfcore.common.machine.compute.RAMSlotPartMachine;
 import com.norwood.wfcore.integration.warforge.WarforgeIntegration;
 import com.norwood.wfcore.integration.warforge.WarforgeMachines;
 import net.minecraft.core.Direction;
@@ -62,10 +59,6 @@ public class WFMachines {
     public static MachineEntry<MachineDefinition> PRINTER;
     public static MachineEntry<MachineDefinition> AC_INPUT_HATCH;
     public static MachineEntry<MachineDefinition> AC_OUTPUT_HATCH;
-    public static MachineEntry<MachineDefinition> CPU_SLOT;
-    public static MachineEntry<MachineDefinition> RAM_SLOT;
-    public static MachineEntry<MachineDefinition> COPPER_HEATSINK;
-    public static MachineEntry<MachineDefinition> COOLING_LIQUID;
     public static MachineEntry<MachineDefinition> CREATIVE_COMPUTATION_SINK;
     public static MachineEntry<MachineDefinition> MV_COMPUTATION_TRANSMISSION_HATCH;
     public static MachineEntry<MachineDefinition> MV_COMPUTATION_RECEPTION_HATCH;
@@ -79,7 +72,6 @@ public class WFMachines {
     public static MachineEntry<MultiblockMachineDefinition> PRIMITIVE_ALLOYER;
     public static MachineEntry<MultiblockMachineDefinition> STRANDCASTER;
     public static MachineEntry<MultiblockMachineDefinition> GAS_EXTRACTOR;
-    public static MachineEntry<MultiblockMachineDefinition> MAINFRAME;
     public static MachineEntry<MultiblockMachineDefinition> RESEARCH_UNIT;
     public static MachineEntry<MultiblockMachineDefinition> RADAR;
     public static MachineEntry<MultiblockMachineDefinition> SEISMIC_RADAR;
@@ -141,7 +133,6 @@ public class WFMachines {
             { "  P  ", "  P  ", "  P  ", "  P  ", "  P  ", " PPP ", "     ", "     ", "     " },
     };
 
-
     public static void init() {
         AC_INPUT_HATCH = WF_MACHINES.machine("ac_input_hatch",
                         info -> new ACHatchPartMachine(info, GTValues.EV, false))
@@ -173,38 +164,6 @@ public class WFMachines {
         // (vehicle.getEnergy() / getEnergyStorage()). Retargetable onto CombinedAssault's
         // vehicle/pojo/EnergyInfo in a later pass. See WFCORE-PORT-PLAN.md §3.1.
 
-        CPU_SLOT = WF_MACHINES.machine("cpu_slot", CPUSlotPartMachine::new)
-                .langValue("CPU Slot")
-                .rotationState(RotationState.ALL)
-                .abilities(WFPartAbility.GPC_CPU_SLOT)
-                .tier(GTValues.HV)
-                .modelProperty(CPUSlotPartMachine.CPU_FILL, CPUSlotPartMachine.CpuFill.EMPTY)
-                .model(cpuSlotModel())
-                .register();
-
-        RAM_SLOT = WF_MACHINES.machine("ram_slot", RAMSlotPartMachine::new)
-                .langValue("RAM Slot")
-                .rotationState(RotationState.ALL)
-                .abilities(WFPartAbility.GPC_RAM_SLOT)
-                .tier(GTValues.HV)
-                .modelProperty(RAMSlotPartMachine.RAM_FILL, RAMSlotPartMachine.FillLevel.L0)
-                .model(ramSocketModel())
-                .register();
-
-        COPPER_HEATSINK = WF_MACHINES.machine("copper_heatsink", holder -> new CoolingPartMachine(holder, false))
-                .langValue("Copper Heatsink")
-                .rotationState(RotationState.ALL)
-                .allowCoverOnFront(true)
-                .allowExtendedFacing(false)
-                .abilities(WFPartAbility.GPC_COOLER)
-                .tooltips(Component.translatable("wfcore.machine.copper_heatsink.tooltip1"),
-                        Component.translatable("wfcore.machine.copper_heatsink.tooltip2"),
-                        Component.translatable("wfcore.machine.copper_heatsink.tooltip3"),
-                        Component.translatable("wfcore.machine.copper_heatsink.tooltip4"))
-                .tier(GTValues.HV)
-                .model(GTMachineModels.createBasicMachineModel(WFCore.id("block/machine/part/copper_heatsink")))
-                .register();
-
         STEAM_WIREMILL = WF_MACHINES.multiblock("steam_wiremill", SteamParallelMultiblockMachine::new)
                 .langValue("Steam Wiremill ").rotationState(RotationState.NON_Y_AXIS)
                 .recipeType(GTRecipeTypes.WIREMILL_RECIPES)
@@ -232,17 +191,6 @@ public class WFMachines {
                         GTCEu.id("block/machines/wiremill"))
                 .register();
 
-        COOLING_LIQUID = WF_MACHINES.machine("cooling_liquid", holder -> new CoolingPartMachine(holder, true))
-                .langValue("Liquid Cooler")
-                .rotationState(RotationState.ALL)
-                .abilities(WFPartAbility.GPC_COOLER)
-                .tooltips(Component.translatable("wfcore.machine.cooling_liquid.tooltip1"),
-                        Component.translatable("wfcore.machine.cooling_liquid.tooltip2"),
-                        Component.translatable("wfcore.machine.cooling_liquid.tooltip3"))
-                .tier(GTValues.HV)
-                .overlayTieredHullModel("cooling_liquid")
-                .register();
-
         // Debug/load-test tool: drains a configurable CWU/t from an attached computation provider. Mirrors
         // GregTech's creative_computation_provider (same MAX-hull + optical overlay look), but consumes.
         CREATIVE_COMPUTATION_SINK = WF_MACHINES
@@ -253,7 +201,6 @@ public class WFMachines {
                         GTCEu.id("block/machine/part/computation_data_hatch")))
                 .tier(GTValues.MAX)
                 .register();
-
 
         MV_COMPUTATION_TRANSMISSION_HATCH = WF_MACHINES
                 .machine("mv_computation_transmission_hatch",
@@ -300,7 +247,6 @@ public class WFMachines {
                         GTCEu.id("block/machine/part/optical_data_hatch")))
                 .register();
 
-
         MV_NETWORK_SWITCH = WF_MACHINES.multiblock("mv_network_switch", MVNetworkSwitchMachine::new)
                 .langValue("MV Network Switch")
                 .rotationState(RotationState.NON_Y_AXIS)
@@ -327,35 +273,9 @@ public class WFMachines {
                         .build())
                 // Reuse GregTech's network_switch front overlay art over WFCore's aluminium casing.
                 // The aluminium casing is a single all-faces texture (not a sided bottom/top/side dir),
-                // so use the non-sided workable model like the Mainframe does.
+                // so use the non-sided workable model.
                 .workableCasingModel(WFCore.id("block/casings/aluminium_sheet_casing"),
                         GTCEu.id("block/multiblock/network_switch"))
-                .register();
-
-        MAINFRAME = WF_MACHINES.multiblock("mainframe", MainframeMachine::new)
-                .langValue("Computation Mainframe")
-                .appearanceBlock(() -> WFBlocks.ALUMINIUM_SHEET_CASING.get())
-                .pattern(definition -> MultiblockPatternBuilder.start(
-                                RelativeDirection.RIGHT, RelativeDirection.UP, RelativeDirection.BACK)
-                        .slice("SA", "CC", "CC", "CC", "AA")
-                        .sliceRepeatable(2, 6, "VA", "XV", "XV", "XV", "VA")
-                        .slice("AA", "CC", "CC", "CC", "AA")
-                        .where('S', controller(blocks(definition.getBlock())))
-                        .where('A', blocks(WFBlocks.ALUMINIUM_SHEET_CASING.get()))
-                        .where('V', blocks(WFBlocks.ALUMINIUM_SHEET_CASING.get()))
-                        .where('X', abilities(WFPartAbility.GPC_CPU_SLOT).setMinGlobalLimited(1)
-                                .or(abilities(WFPartAbility.GPC_RAM_SLOT).setMinGlobalLimited(1))
-                                .or(abilities(WFPartAbility.GPC_COOLER))
-                                .or(blocks(WFBlocks.ALUMINIUM_SHEET_CASING.get())))
-                        .where('C', blocks(WFBlocks.ALUMINIUM_SHEET_CASING.get()).setMinGlobalLimited(5)
-                                .or(abilities(PartAbility.INPUT_ENERGY).setMinGlobalLimited(1))
-                                .or(abilities(PartAbility.IMPORT_FLUIDS).setMaxGlobalLimited(1))
-                                .or(abilities(PartAbility.EXPORT_FLUIDS).setMaxGlobalLimited(1))
-                                .or(abilities(PartAbility.COMPUTATION_DATA_TRANSMISSION)
-                                        .setMinGlobalLimited(1).setMaxGlobalLimited(1)))
-                        .build())
-                .workableCasingModel(WFCore.id("block/casings/aluminium_sheet_casing"),
-                        WFCore.id("block/multiblock/mainframe"))
                 .register();
 
         var rack = WF_MACHINES.multiblock("server_rack", ServerRackMachine::new)
@@ -1197,7 +1117,6 @@ public class WFMachines {
                         GTCEu.id("block/machines/assembler"))
                 .register();
 
-
         NAVAL_VEHICLE_DEPLOYER = WF_MACHINES
                 .multiblock("naval_vehicle_deployer", NavalVehicleDeployerMachine::new)
                 .langValue("Naval Vehicle Deployer")
@@ -1379,7 +1298,6 @@ public class WFMachines {
                         GTCEu.id("block/machines/assembler"))
                 .register();
 
-
         MOB_FARMER = WF_MACHINES.multiblock("mob_farmer", WorkableElectricMultiblockMachine::new)
                 .langValue("Mob Farmer")
                 .rotationState(RotationState.NON_Y_AXIS)
@@ -1431,45 +1349,5 @@ public class WFMachines {
 
     private static Block matBlock(Material material) {
         return ChemicalHelper.getBlock(TagPrefix.block, material);
-    }
-
-    /**
-     * Front-overlay model for the RAM slot: the {@code ram_socket} sprite picked by how many sockets are
-     * filled ({@code ram_socket}, {@code ram_socket1}..{@code ram_socket4}), driven by
-     * {@link RAMSlotPartMachine.FillLevel} via the {@code RAM_FILL} render-state property.
-     */
-    private static MachineBuilder.ModelInitializer ramSocketModel() {
-        return (ctx, prov, builder) -> {
-            builder.forAllStatesModels(state -> {
-                var tex = WFCore
-                        .id("block/overlay/part/ram/ram_socket" + state.getValue(RAMSlotPartMachine.RAM_FILL).suffix());
-                var model = prov.models().nested()
-                        .parent(prov.models().getExistingFile(GTCEu.id("block/overlay/2_layer/front")))
-                        .texture("overlay", tex)
-                        .texture("overlay_2", tex);
-                return GTMachineModels.tieredHullTextures(model, builder.getOwner().getTier());
-            });
-            builder.addReplaceableTextures("bottom", "top", "side");
-        };
-    }
-
-    /**
-     * Front-overlay model for the CPU slot: the {@code cpu_slot} sprite (empty) or {@code cpu_slot_filled}
-     * (a CPU is installed), driven by {@link CPUSlotPartMachine.CpuFill} via the {@code cpu_fill} render-state
-     * property.
-     */
-    private static MachineBuilder.ModelInitializer cpuSlotModel() {
-        return (ctx, prov, builder) -> {
-            builder.forAllStatesModels(state -> {
-                var tex = WFCore
-                        .id("block/overlay/part/cpu_slot" + state.getValue(CPUSlotPartMachine.CPU_FILL).suffix());
-                var model = prov.models().nested()
-                        .parent(prov.models().getExistingFile(GTCEu.id("block/overlay/2_layer/front")))
-                        .texture("overlay", tex)
-                        .texture("overlay_2", tex);
-                return GTMachineModels.tieredHullTextures(model, builder.getOwner().getTier());
-            });
-            builder.addReplaceableTextures("bottom", "top", "side");
-        };
     }
 }

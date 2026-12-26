@@ -1,8 +1,6 @@
 package com.norwood.wfcore.common.data;
 
 import com.gregtechceu.gtceu.api.GTValues;
-import com.gregtechceu.gtceu.api.item.ComponentItem;
-import com.gregtechceu.gtceu.common.item.behavior.CoverPlaceBehavior;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -20,7 +18,6 @@ import com.tterrag.registrate.util.entry.ItemEntry;
 import com.tterrag.registrate.util.nullness.NonNullBiConsumer;
 
 import java.util.LinkedHashMap;
-import java.util.Locale;
 import java.util.Map;
 
 import static com.norwood.wfcore.WFCore.WF_MACHINES;
@@ -44,9 +41,6 @@ public class WFItems {
     public static ItemEntry<Item> VEHICLE_ENGINE_TANK;
     public static ItemEntry<Item> AUTOMATION_UPGRADE;
     public static final Map<RackCard, ItemEntry<RackCardItem>> RACK_CARDS = new LinkedHashMap<>();
-
-    @SuppressWarnings("unchecked")
-    public static final ItemEntry<ComponentItem>[] COOLING_FAN_COVERS = new ItemEntry[GTValues.EV + 1];
 
     public static void init() {
         BOLT_TOOL = WF_MACHINES.item("bolt_tool", BoltToolItem::new)
@@ -105,17 +99,6 @@ public class WFItems {
         VEHICLE_ENGINE_TANK = WF_MACHINES.item("vehicle_engine_tank", Item::new)
                 .lang("Tank Power Pack")
                 .model(NonNullBiConsumer.noop()).register();
-
-        for (int tier : WFCovers.FAN_TIERS) {
-            final int t = tier;
-            String vn = GTValues.VN[t].toLowerCase(Locale.ROOT);
-            COOLING_FAN_COVERS[t] = WF_MACHINES
-                    .item("cooling_fan_cover_" + vn, ComponentItem::new)
-                    .lang(GTValues.VN[t] + " Cooling Fan Cover")
-                    .model(NonNullBiConsumer.noop())
-                    .onRegister(item -> item.attachComponents(new CoverPlaceBehavior(WFCovers.COOLING_FANS[t])))
-                    .register();
-        }
     }
 
 }

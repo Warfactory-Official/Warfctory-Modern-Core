@@ -21,16 +21,12 @@ import com.gregtechceu.gtceu.api.sync_system.data_transformers.ValueTransformers
 
 import com.norwood.wfcore.common.camera.ThirdPersonServer;
 import com.norwood.wfcore.common.chat.ChatModeration;
-import com.norwood.wfcore.common.compute.CPURegistry;
-import com.norwood.wfcore.common.compute.RAMRegistry;
 import com.norwood.wfcore.common.compute.WFComputeScripts;
-import com.norwood.wfcore.common.compute.WFComputeTooltips;
 import com.norwood.wfcore.common.darkness.DarknessServerHandler;
 import com.norwood.wfcore.common.data.WFContent;
 import com.norwood.wfcore.common.data.WFDataComponents;
 import com.norwood.wfcore.common.machine.ResearchUnitMachine;
 import com.norwood.wfcore.common.data.WFMachines;
-import com.norwood.wfcore.common.data.WFCovers;
 import com.norwood.wfcore.common.data.WFGunAlloys;
 import com.norwood.wfcore.common.data.WFMaterials;
 import com.norwood.wfcore.common.worldgen.transplant.VeinTransplant;
@@ -130,7 +126,6 @@ public class WFCore {
         if (WarforgeIntegration.isLoaded()) {
             WarforgeFobGuard.install();
         }
-        NeoForge.EVENT_BUS.register(new WFComputeTooltips());
         NeoForge.EVENT_BUS.register(new WFLootEvents());
         NeoForge.EVENT_BUS.register(DarknessServerHandler.INSTANCE);
         NeoForge.EVENT_BUS.register(ThirdPersonServer.INSTANCE);
@@ -145,7 +140,6 @@ public class WFCore {
         WFRecipeConditions.init();
         VehicleFactoryRecipes.init();
         WFRecipeTypes.init();
-        WFCovers.init();
         VeinTransplant.registerLayer();
         WFMachines.init();
         WFContent.init();
@@ -183,14 +177,7 @@ public class WFCore {
                     WFCoreConfig.getDepositWorldgenRarity(),
                     WFCoreConfig.isDepositHealEnabled());
             CoolantRegistry.register();
-            CPURegistry.register();
-            RAMRegistry.register();
-            // Apply KubeJS compute overrides last so packs can add/override/remove any built-in above,
-            // plus retune the global WFComputeConfig tunables. (Startup scripts ran before this point.)
             WFComputeScripts.apply();
-            LOGGER.info("Compute registries: {} CPU item(s), {} RAM item(s)",
-                    CPURegistry.size(),
-                    RAMRegistry.size());
             // Flush WFRadar KubeJS ops now that the block registry is frozen (machine enumeration is safe here).
             WFRadarScripts.apply();
             BoltGunConversions.apply();

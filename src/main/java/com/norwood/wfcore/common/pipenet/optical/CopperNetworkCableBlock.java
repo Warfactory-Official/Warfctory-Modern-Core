@@ -26,7 +26,7 @@ import org.jetbrains.annotations.NotNull;
  *   <li>it carries both computation (CWU) and optical data;</li>
  *   <li>it interconnects with optical fibre (GregTech's {@code canPipesConnect} matches any
  *       {@code OpticalPipeBlockEntity}, which this block's BE is);</li>
- *   <li>it works with every existing computation/data machine — Computation Mainframe, Research Unit,
+ *   <li>it works with every existing computation/data machine — Server Rack, Research Unit,
  *       Data Bank — with no extra wiring.</li>
  * </ul>
  * Only the block-entity type differs (so this block gets its own BE + item); the pipe net, connection rules,
