@@ -103,9 +103,14 @@ public abstract class AbstractVehicleFactoryMachine extends WorkableElectricMult
         return false;
     }
 
-    /** The volume that must be clear for {@code vehicleId} to deploy at {@link #getSpawnPos()}. */
+    /** Where {@code vehicleId}'s origin goes. Same on both sides. */
+    public BlockPos getSpawnPos(@Nullable ResourceLocation vehicleId) {
+        return getSpawnPos();
+    }
+
+    /** The volume that must be clear for {@code vehicleId} to deploy. */
     protected AABB spawnFootprint(@Nullable ResourceLocation vehicleId) {
-        return VehicleGate.footprint(vehicleId, getSpawnPos(), getSpawnYaw(), getClearanceHeight());
+        return VehicleGate.footprint(vehicleId, getSpawnPos(vehicleId), getSpawnYaw(), getClearanceHeight());
     }
 
     /**
@@ -180,7 +185,7 @@ public abstract class AbstractVehicleFactoryMachine extends WorkableElectricMult
         if (out.isEmpty()) {
             return;
         }
-        if (deploy(serverLevel, getSpawnPos(), out)) {
+        if (deploy(serverLevel, getSpawnPos(PackagedVehicleItem.getVehicleId(out)), out)) {
             vehicleOutput.storage.setStackInSlot(0, ItemStack.EMPTY);
         }
     }

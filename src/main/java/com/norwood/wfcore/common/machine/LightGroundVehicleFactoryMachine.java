@@ -7,6 +7,7 @@ import com.gregtechceu.gtceu.api.sync_system.annotations.SyncToClient;
 import com.gregtechceu.gtceu.api.sync_system.annotations.SaveField;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -127,6 +128,16 @@ public class LightGroundVehicleFactoryMachine extends AbstractVehicleFactoryMach
             return null;
         }
         return new BlockPos((int) (sx / n), (int) (sy / n) + 1, (int) (sz / n));
+    }
+
+    /** Off the bed's middle only as far as its footprint needs to lie on the bed. */
+    @Override
+    public BlockPos getSpawnPos(@Nullable ResourceLocation vehicleId) {
+        BlockPos middle = getSpawnPos();
+        Direction.Axis along = Direction.fromYRot(getSpawnYaw()).getAxis();
+        AABB bed = getClearanceBox();
+        AABB vehicle = VehicleGate.footprint(vehicleId, middle, getSpawnYaw(), getClearanceHeight());
+        return middle.relative(along, BedShift.shift(bed.min(along) - vehicle.min(along), bed.max(along) - vehicle.max(along)));
     }
 
     /**

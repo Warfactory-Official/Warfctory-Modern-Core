@@ -46,13 +46,15 @@ final class AssemblyLine {
     final AABB bounds;
     private final AssemblyRig.Layout layout;
     private final AABB bed;
-    private final Vec3 origin;
+    /** Of the vehicle being built; everything below is relative to it. */
+    private Vec3 origin;
+    private final Vec3 middle;
     private final float yaw;
     private final Matrix4f tunnel = new Matrix4f();
     private final Vector3f[] feeders = new Vector3f[VehicleAssembly.ARMS];
     private final Vector3f[] pickups = new Vector3f[VehicleAssembly.LANES];
     private final Vector3f[] rests = new Vector3f[VehicleAssembly.LANES];
-    private final VehicleAssembly.Rig rig;
+    private VehicleAssembly.Rig rig;
 
     private @Nullable VehicleAssembly build;
     private @Nullable ResourceLocation vehicle;
@@ -78,15 +80,29 @@ final class AssemblyLine {
     AssemblyLine(LightGroundVehicleFactoryMachine machine, AssemblyRig.Layout layout) {
         this.layout = layout;
         bed = machine.getClearanceBox();
-        origin = Vec3.atBottomCenterOf(machine.getSpawnPos());
+        middle = Vec3.atBottomCenterOf(machine.getSpawnPos());
         yaw = machine.getSpawnYaw();
         bounds = bed.inflate(3).expandTowards(0, layout.runway(), 0);
-        tunnel.rotateY(-yaw * Mth.DEG_TO_RAD);
+        around(middle);
+    }
+
+    private void around(Vec3 at) {
+        if (at.equals(origin)) {
+            return;
+        }
+        if (origin != null) {
+            Vector3f back = origin.subtract(at).toVector3f();
+            left.forEach(job -> job.at().add(back));
+            jobs.clear();
+        }
+        origin = at;
+        Vector3f aside = middle.subtract(at).toVector3f();
+        tunnel.translation(aside).rotateY(-yaw * Mth.DEG_TO_RAD);
         Vector3f[] shoulders = new Vector3f[VehicleAssembly.ARMS], travel = new Vector3f[VehicleAssembly.ARMS];
         for (int k = 0; k < VehicleAssembly.ARMS; k++) {
             float x = (k & 1) == 0 ? 1 : -1, z = (k & 2) == 0 ? 1 : -1;
             Vector3f base = tunnel.transformPosition(layout.base(x, z));
-            int lane = VehicleAssembly.arm(yaw, base);
+            int lane = VehicleAssembly.arm(yaw, new Vector3f(base).sub(aside));
             shoulders[lane] = base.add(0, AssemblyRig.SHOULDER, 0);
             travel[lane] = tunnel.transformDirection(layout.travel(x, z));
             feeders[lane] = tunnel.transformPosition(layout.feeder(x, z));
@@ -126,7 +142,7 @@ final class AssemblyLine {
 
     void tick(ClientLevel level, LightGroundVehicleFactoryMachine machine) {
         RecipeLogic logic = machine.getRecipeLogic();
-        light = light(level, new Vector3f(0, 1.2F, 0), new Vector3f(0, 2.8F, 0));
+        light = light(level, tunnel.transformPosition(new Vector3f(0, 1.2F, 0)), tunnel.transformPosition(new Vector3f(0, 2.8F, 0)));
         for (int lane = 0; lane < armLight.length; lane++) {
             Vector3f base = jobs.isEmpty() ? base(lane, rests[lane], UP) : base(lane, jobs.get(lane).at(), jobs.get(lane).normal());
             armLight[lane] = light(level, base, new Vector3f(base).add(0, 1.5F, 0));
@@ -167,6 +183,7 @@ final class AssemblyLine {
             home();
             release();
             vehicle = making;
+            around(Vec3.atBottomCenterOf(machine.getSpawnPos(making)));
             build = VehicleAssembly.open(making, level, origin, yaw, duration, rig, layout.scheme());
             shown = shownBefore = progress > duration * CATCH_UP * 4 ? 0 : progress;
         }

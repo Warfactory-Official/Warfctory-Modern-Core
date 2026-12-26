@@ -8,7 +8,9 @@ import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.world.phys.Vec3;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.norwood.wfcore.client.render.assembly.AircraftLines;
 import com.norwood.wfcore.client.render.assembly.AssemblyLines;
+import com.norwood.wfcore.client.render.assembly.ShipyardLines;
 import com.norwood.wfcore.integration.combinedassault.VehicleGate;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -25,6 +27,8 @@ abstract class IrisShadowRendererMixin {
                                       double x, double y, double z, CallbackInfoReturnable<Integer> cir) {
         if (VehicleGate.isLoaded()) {
             AssemblyLines.draw(view.last().pose(), frustum, new Vec3(x, y, z), partial);
+            AircraftLines.draw(view.last().pose(), frustum, new Vec3(x, y, z), partial);
+            ShipyardLines.draw(view.last().pose(), frustum, new Vec3(x, y, z), partial);
         }
     }
 }
