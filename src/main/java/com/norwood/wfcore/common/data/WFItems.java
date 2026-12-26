@@ -38,6 +38,7 @@ public class WFItems {
 
     public static ItemEntry<Item> VEHICLE_ENGINE_TRUCK;
     public static ItemEntry<Item> VEHICLE_ENGINE_TANK;
+    public static ItemEntry<Item> AUTOMATION_UPGRADE;
 
     @SuppressWarnings("unchecked")
     public static final ItemEntry<ComponentItem>[] COOLING_FAN_COVERS = new ItemEntry[GTValues.EV + 1];
@@ -52,6 +53,12 @@ public class WFItems {
                 .lang("Detonator")
                 .properties(p -> p.stacksTo(1))
                 .model((ctx, prov) -> prov.generated(ctx, WFCore.id("item/detonator")))
+                .register();
+
+        AUTOMATION_UPGRADE = WF_MACHINES.item("automation_upgrade", Item::new)
+                .lang("Automation Upgrade")
+                .properties(p -> p.stacksTo(1))
+                .model((ctx, prov) -> prov.generated(ctx, WFCore.id("item/automation_upgrade")))
                 .register();
 
         PACKAGED_VEHICLE = WF_MACHINES.item("packaged_vehicle", PackagedVehicleItem::new)

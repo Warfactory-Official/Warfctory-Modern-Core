@@ -106,5 +106,72 @@
         "preload": true
       }
     ]
+  },
+  "drone_arms_close": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.drone_arms_close",
+    "sounds": [
+      "wfcore:drone_base/arms_close_1",
+      "wfcore:drone_base/arms_close_2"
+    ]
+  },
+  "drone_arms_open": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.drone_arms_open",
+    "sounds": [
+      "wfcore:drone_base/arms_open"
+    ]
+  },
+  "drone_charge": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.drone_charge",
+    "sounds": [
+      "wfcore:drone_base/charge"
+    ]
+  },
+  "drone_launch_warning": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.drone_launch_warning",
+    "sounds": [
+      "wfcore:drone_base/launch_warning"
+    ]
+  },
+  "drone_cargo_lift": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.drone_cargo_lift",
+    "sounds": [
+      "wfcore:drone_base/cargo_lift_1",
+      "wfcore:drone_base/cargo_lift_2"
+    ]
+  },
+  "depot_hoist": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.depot_hoist",
+    "sounds": [
+      "wfcore:drone_base/hoist"
+    ]
+  },
+  "depot_crate": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.depot_crate",
+    "sounds": [
+      "wfcore:drone_base/crate_1",
+      "wfcore:drone_base/crate_2",
+      "wfcore:drone_base/crate_3"
+    ]
+  },
+  "depot_plotter": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.depot_plotter",
+    "sounds": [
+      "wfcore:drone_base/plotter"
+    ]
+  },
+  "drone_refused": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.drone_refused",
+    "sounds": [
+      "wfcore:drone_base/refused"
+    ]
   }
 }

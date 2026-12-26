@@ -29,6 +29,7 @@ import com.gregtechceu.gtceu.common.machine.multiblock.part.OpticalDataHatchMach
 import com.gregtechceu.gtceu.common.machine.electric.BatteryBufferMachine;
 import com.gregtechceu.gtceu.common.machine.multiblock.steam.SteamParallelMultiblockMachine;
 import com.gregtechceu.gtceu.utils.FormattingUtil;
+import com.norwood.wfcore.integration.combinedassault.drone.DroneBases;
 import com.norwood.wfcore.integration.combinedassault.rail.RailStations;
 import com.norwood.wfcore.WFCore;
 import com.norwood.wfcore.common.machine.*;
@@ -1393,6 +1394,7 @@ public class WFMachines {
         }
         if (RailStations.isLoaded()) {
             RailStations.init();
+            DroneBases.init();
         }
     }
 

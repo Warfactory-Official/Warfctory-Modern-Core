@@ -1,6 +1,7 @@
 package com.norwood.wfcore.client;
 
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
+import com.norwood.wfcore.integration.combinedassault.drone.DroneBasesClient;
 import com.norwood.wfcore.integration.combinedassault.rail.RailStations;
 import com.norwood.wfcore.integration.combinedassault.rail.RailStationsClient;
 import com.norwood.wfcore.common.rank.PlayerRankUtil;
@@ -73,6 +74,7 @@ public class WFClientEvents {
                     GemRenderMachineVisual.of(RESEARCH_MODEL, new BlockPos(4, 0, 3)));
             if (RailStations.isLoaded()) {
                 RailStationsClient.init();
+                DroneBasesClient.init();
             }
         });
     }

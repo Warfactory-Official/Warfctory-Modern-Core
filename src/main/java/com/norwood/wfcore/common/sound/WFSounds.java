@@ -29,6 +29,16 @@ public final class WFSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> TITLE_INTRO = register("title_intro");
     public static final DeferredHolder<SoundEvent, SoundEvent> TITLE_THUNDER = register("title_thunder");
 
+    public static final DeferredHolder<SoundEvent, SoundEvent> DRONE_ARMS_CLOSE = register("drone_arms_close");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DRONE_ARMS_OPEN = register("drone_arms_open");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DRONE_CHARGE = register("drone_charge");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DRONE_LAUNCH_WARNING = register("drone_launch_warning");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DRONE_CARGO_LIFT = register("drone_cargo_lift");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DEPOT_HOIST = register("depot_hoist");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DEPOT_CRATE = register("depot_crate");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DEPOT_PLOTTER = register("depot_plotter");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DRONE_REFUSED = register("drone_refused");
+
     private WFSounds() {}
 
     private static DeferredHolder<SoundEvent, SoundEvent> register(String name) {

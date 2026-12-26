@@ -21,6 +21,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
+import com.norwood.wfcore.integration.combinedassault.drone.DroneBases;
 import com.norwood.wfcore.integration.combinedassault.rail.RailStations;
 import com.norwood.wfcore.WFCore;
 import com.norwood.wfcore.common.recipe.DrillingCustomRecipeLogic;
@@ -156,6 +157,7 @@ public class WFRecipeTypes {
 
         if (RailStations.isLoaded()) {
             RailStations.addRecipes(provider);
+            DroneBases.addRecipes(provider);
         }
         addPrimitiveAlloyerRecipes(provider);
         addStrandcasterRecipes(provider);
