@@ -8,6 +8,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import com.norwood.wfcore.WFCore;
 import com.norwood.wfcore.client.render.mask.RenderMaskManager;
 import com.wf.combinedassault.rail.station.Lifting;
+import com.wf.combinedassault.rail.station.client.ChargingLook;
 import com.wf.combinedassault.rail.station.client.CraneLook;
 import com.wf.combinedassault.rail.station.client.HosingLook;
 import com.wf.combinedassault.rail.station.client.HungMissileRenderer;
@@ -34,6 +35,7 @@ public final class RailStationsClient {
     private static final ModelCache.Handle<GemRenderGltfModel> FLUID = GemRenderModels.handle(WFCore.id("model/rail_fluid.glb"));
     private static final ModelCache.Handle<GemRenderGltfModel> NOZZLE = GemRenderModels.handle(WFCore.id("model/rail_nozzle.glb"));
 
+    private static final ModelCache.Handle<GemRenderGltfModel> CHARGER = GemRenderModels.handle(WFCore.id("model/rail_charger.glb"));
     private static final ModelCache.Handle<GemRenderGltfModel> CRANE = GemRenderModels.handle(WFCore.id("model/rail_crane.glb"));
     private static final ModelCache.Handle<GemRenderGltfModel> CRANE_BAY = GemRenderModels.handle(WFCore.id("model/rail_crane_bay.glb"));
     private static final ModelCache.Handle<GemRenderGltfModel> CRANE_FIRST = GemRenderModels.handle(WFCore.id("model/rail_crane_first.glb"));
@@ -63,6 +65,7 @@ public final class RailStationsClient {
         show((BlockEntityType<RailLoaderMachine>) RailStations.LOADER.getBlockEntityType(), Loader::new, StationRenderer::new);
         show((BlockEntityType<RailUnloaderMachine>) RailStations.UNLOADER.getBlockEntityType(), Unloader::new, StationRenderer::new);
         show((BlockEntityType<RailFluidMachine>) RailStations.FLUID.getBlockEntityType(), Fluid::new, StationRenderer::new);
+        show((BlockEntityType<RailChargerMachine>) RailStations.CHARGER.getBlockEntityType(), Charger::new, StationRenderer::new);
         show((BlockEntityType<RailCraneMachine>) RailStations.CRANE.getBlockEntityType(), Crane::new, HungMissileRenderer::new);
     }
 
@@ -113,6 +116,18 @@ public final class RailStationsClient {
 
         @Override
         protected void shown(RailFluidMachine machine, boolean shown) {
+            mask(machine, shown);
+        }
+    }
+
+    private static final class Charger extends ChargingLook<RailChargerMachine> {
+
+        private Charger() {
+            super(CHARGER);
+        }
+
+        @Override
+        protected void shown(RailChargerMachine machine, boolean shown) {
             mask(machine, shown);
         }
     }

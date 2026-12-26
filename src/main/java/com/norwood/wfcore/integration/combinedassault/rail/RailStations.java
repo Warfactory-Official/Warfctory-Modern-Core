@@ -4,6 +4,7 @@ import java.util.function.Supplier;
 
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.block.Block;
 import net.neoforged.fml.ModList;
 
 import com.gregtechceu.gtceu.GTCEu;
@@ -18,6 +19,7 @@ import com.gregtechceu.gtceu.api.multiblock.pattern.MultiblockPatternBuilder;
 import com.gregtechceu.gtceu.api.multiblock.MultiPredicate;
 import com.gregtechceu.gtceu.api.multiblock.util.RelativeDirection;
 import com.gregtechceu.gtceu.api.registry.registrate.entry.MachineEntry;
+import com.gregtechceu.gtceu.api.registry.registrate.entry.MaterialRegistryEntry;
 import com.gregtechceu.gtceu.common.data.GTBlocks;
 import com.gregtechceu.gtceu.common.data.GTItems;
 import com.gregtechceu.gtceu.common.data.GTMachines;
@@ -25,6 +27,8 @@ import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.data.recipe.CustomTags;
 import com.gregtechceu.gtceu.data.recipe.VanillaRecipeHelper;
 import com.norwood.wfcore.WFCore;
+import com.tterrag.registrate.util.entry.BlockEntry;
+import org.jetbrains.annotations.Nullable;
 
 import static com.gregtechceu.gtceu.api.multiblock.Predicates.abilities;
 import static com.gregtechceu.gtceu.api.multiblock.Predicates.air;
@@ -41,6 +45,16 @@ public final class RailStations {
     public static MachineEntry<MultiblockMachineDefinition> UNLOADER;
     public static MachineEntry<MultiblockMachineDefinition> FLUID;
     public static MachineEntry<MultiblockMachineDefinition> CRANE;
+    public static MachineEntry<MultiblockMachineDefinition> CHARGER;
+
+    /** @param hatches lowest tier of its energy hatches */
+    private record Grade(BlockEntry<? extends Block> casing, String texture, MaterialRegistryEntry frame,
+                         BlockEntry<? extends Block> gearbox, BlockEntry<? extends Block> pipe, int hatches) {}
+
+    private static final Grade STEEL = new Grade(GTBlocks.CASING_STEEL_SOLID, "machine_casing_solid_steel", GTMaterials.Steel,
+            GTBlocks.CASING_STEEL_GEARBOX, GTBlocks.CASING_STEEL_PIPE, GTValues.ULV);
+    private static final Grade STAINLESS = new Grade(GTBlocks.CASING_STAINLESS_CLEAN, "machine_casing_clean_stainless_steel",
+            GTMaterials.StainlessSteel, GTBlocks.CASING_TITANIUM_GEARBOX, GTBlocks.CASING_TITANIUM_PIPE, GTValues.EV);
 
     private RailStations() {}
 
@@ -49,52 +63,58 @@ public final class RailStations {
     }
 
     public static void init() {
-        LOADER = station("rail_loader", "Wagon Loader", RailLoaderMachine::new, RailLoaderMachine.SLICES,
+        LOADER = station("rail_loader", "Wagon Loader", RailLoaderMachine::new, RailLoaderMachine.SLICES, STEEL,
                 () -> abilities(PartAbility.IMPORT_ITEMS).setMinGlobalLimited(1));
-        UNLOADER = station("rail_unloader", "Wagon Unloader", RailUnloaderMachine::new, RailUnloaderMachine.SLICES,
+        UNLOADER = station("rail_unloader", "Wagon Unloader", RailUnloaderMachine::new, RailUnloaderMachine.SLICES, STEEL,
                 () -> abilities(PartAbility.EXPORT_ITEMS).setMinGlobalLimited(1));
-        FLUID = station("rail_fluid", "Tank Car Station", RailFluidMachine::new, RailFluidMachine.SLICES,
+        FLUID = station("rail_fluid", "Tank Car Station", RailFluidMachine::new, RailFluidMachine.SLICES, STEEL,
                 () -> abilities(PartAbility.IMPORT_FLUIDS_1X, PartAbility.EXPORT_FLUIDS_1X).setMinGlobalLimited(1).setMaxGlobalLimited(1));
-        CRANE = station("rail_crane", "Gantry Crane", RailCraneMachine::new, RailCraneMachine.slices(2), null);
+        CRANE = station("rail_crane", "Gantry Crane", RailCraneMachine::new, RailCraneMachine.slices(2), STEEL, null);
+        CHARGER = station("rail_charger", "Charging Station", RailChargerMachine::new, RailChargerMachine.SLICES, STAINLESS, null);
     }
 
-    /** @param cargo null: a crane, its bays repeat; built with the pattern: abilities() caches its hatch list, incomplete during registration */
+    /** @param cargo built with the pattern: abilities() caches its hatch list, incomplete during registration */
     private static MachineEntry<MultiblockMachineDefinition> station(String name, String title,
                                                                      MachineInstanceFactory<? extends RailStationMachine> machine,
-                                                                     String[][] slices, Supplier<MultiPredicate> cargo) {
+                                                                     String[][] slices, Grade grade,
+                                                                     @Nullable Supplier<MultiPredicate> cargo) {
+        boolean bays = name.equals("rail_crane");
         return WF_MACHINES.multiblock(name, machine)
                 .langValue(title)
                 .rotationState(RotationState.NON_Y_AXIS)
                 .allowExtendedFacing(false)
                 .allowFlip(false)
                 .hasBER(false)
-                .appearanceBlock(GTBlocks.CASING_STEEL_SOLID)
+                .appearanceBlock(grade.casing)
                 .tooltips(Component.translatable("wfcore.machine." + name + ".tooltip"))
                 .pattern(definition -> {
                     var pattern = MultiblockPatternBuilder.start(
                             RelativeDirection.RIGHT, RelativeDirection.UP, RelativeDirection.FRONT);
                     for (int k = 0; k < slices.length; k++) {
-                        pattern.sliceRepeatable(cargo == null && RailCraneMachine.repeated(k) ? 0 : 1, 1, slices[k]);
+                        pattern.sliceRepeatable(bays && RailCraneMachine.repeated(k) ? 0 : 1, 1, slices[k]);
                     }
-                    if (cargo == null) {
+                    if (bays) {
                         pattern.sliceStrategy(new RailCraneMachine.Bays());
                     }
-                    MultiPredicate footing = blocks(GTBlocks.CASING_STEEL_SOLID.get())
-                            .or(abilities(PartAbility.INPUT_ENERGY).setMinGlobalLimited(1).setMaxGlobalLimited(2, 1));
+                    MultiPredicate footing = blocks(grade.casing.get())
+                            .or(blocks(PartAbility.INPUT_ENERGY.getBlockRange(grade.hatches, GTValues.MAX).toArray(Block[]::new)).setMinGlobalLimited(1).setMaxGlobalLimited(2, 1));
                     return pattern
                             .where('C', controller(blocks(definition.getBlock())))
                             .where('S', cargo == null ? footing : footing.or(cargo.get().setPreviewCount(1)))
                             .where('A', blocks(GTBlocks.CASING_ALUMINIUM_FROSTPROOF.get()))
                             .where('#', air())
-                            .where('T', blocks(GTBlocks.CASING_STEEL_SOLID.get()))
-                            .where('F', frames(GTMaterials.Steel))
-                            .where('G', blocks(GTBlocks.CASING_STEEL_GEARBOX.get()))
-                            .where('P', blocks(GTBlocks.CASING_STEEL_PIPE.get()))
+                            .where('T', blocks(grade.casing.get()))
+                            .where('F', frames(grade.frame))
+                            .where('G', blocks(grade.gearbox.get()))
+                            .where('P', blocks(grade.pipe.get()))
                             .where('B', blocks(GTBlocks.CASING_BRONZE_BRICKS.get()))
+                            .where('N', blocks(GTBlocks.CASING_TITANIUM_STABLE.get()))
+                            .where('L', blocks(GTBlocks.BATTERY_LAPOTRONIC_EV.get()))
+                            .where('V', blocks(GTBlocks.CASING_GRATE.get()))
                             .where(' ', any())
                             .build();
                 })
-                .workableCasingModel(GTCEu.id("block/casings/solid/machine_casing_solid_steel"),
+                .workableCasingModel(GTCEu.id("block/casings/solid/" + grade.texture),
                         GTCEu.id("block/multiblock/multiblock_workable"))
                 .register();
     }
@@ -121,5 +141,10 @@ public final class RailStations {
                 'G', new MaterialEntry(TagPrefix.gear, GTMaterials.Aluminium),
                 'H', GTMachines.HULL[GTValues.MV].asStack(),
                 'P', new MaterialEntry(TagPrefix.plate, GTMaterials.Aluminium));
+        VanillaRecipeHelper.addShapedRecipe(provider, WFCore.id("rail_charger"), CHARGER.asStack(), "CMC", "GHG", "PMP",
+                'C', CustomTags.EV_CIRCUITS, 'M', GTItems.ELECTRIC_PISTON_EV,
+                'G', new MaterialEntry(TagPrefix.gear, GTMaterials.Titanium),
+                'H', GTMachines.HULL[GTValues.EV].asStack(),
+                'P', new MaterialEntry(TagPrefix.plate, GTMaterials.Titanium));
     }
 }

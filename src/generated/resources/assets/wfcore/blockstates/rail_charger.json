@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "wfcore:block/machine/rail_charger",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "wfcore:block/machine/rail_charger"
+    },
+    "facing=south": {
+      "model": "wfcore:block/machine/rail_charger",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "wfcore:block/machine/rail_charger",
+      "y": 270
+    }
+  }
+}
