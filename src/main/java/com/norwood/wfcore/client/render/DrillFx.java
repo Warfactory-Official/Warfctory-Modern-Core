@@ -20,7 +20,7 @@ import com.wf.gemrender.particle.ParticleLook;
 import com.wf.gemrender.particle.ParticleModels;
 import com.wf.gemrender.particle.ParticlePool;
 import com.wf.gemrender.particle.ParticleStyle;
-import com.wf.wflib.fx.BlockChipModels;
+import com.wf.wflib.fx.api.BlockChipModels;
 import com.wf.wflib.fx.api.WFFlywheelEffect;
 import dev.engine_room.flywheel.api.instance.InstanceType;
 import dev.engine_room.flywheel.api.model.Model;

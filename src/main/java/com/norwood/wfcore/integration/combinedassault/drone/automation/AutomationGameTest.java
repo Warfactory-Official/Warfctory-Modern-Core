@@ -55,10 +55,10 @@ import com.norwood.wfcore.mixin.QuantumChestLockAccessor;
 import com.norwood.wfcore.mixin.QuantumTankLockInvoker;
 import com.wf.wflib.build.api.Blueprint;
 import com.wf.wflib.build.api.BlueprintFormat.BlueprintException;
-import com.wf.wflib.build.plan.AreaScan;
-import com.wf.wflib.build.plan.BlueprintArea;
-import com.wf.wflib.build.plan.BlueprintLimits;
-import com.wf.wflib.build.plan.PlayerBlueprints;
+import com.wf.wflib.build.api.AreaScan;
+import com.wf.wflib.build.api.BlueprintArea;
+import com.wf.wflib.build.api.BlueprintLimits;
+import com.wf.wflib.build.api.PlayerBlueprints;
 
 @GameTestHolder(WFCore.MOD_ID)
 @PrefixGameTestTemplate(false)

@@ -53,8 +53,8 @@ import com.wf.wflib.drone.api.StationCode;
 import com.wf.wflib.drone.api.StationData;
 import com.wf.wflib.drone.api.StationRecord;
 import com.wf.wflib.drone.api.StrappedExplosive;
-import com.wf.wflib.drone.exchange.ExchangeData;
-import com.wf.wflib.drone.exchange.ExchangeManager;
+import com.wf.wflib.drone.api.ExchangeData;
+import com.wf.wflib.drone.api.ExchangeManager;
 import com.wf.wflib.mine.api.MineItem;
 
 /** Flies what the PDA sends it on, and trades with other stations. */

@@ -44,11 +44,11 @@ import com.gregtechceu.gtceu.api.blockentity.PipeBlockEntity;
 import com.norwood.wfcore.WFCore;
 import com.wf.combinedassault.rail.gametest.TrainGameTest;
 import com.wf.combinedassault.vehicle.item.VehicleSpawnItem;
-import com.wf.wflib.build.BuildSystem;
+import com.wf.wflib.build.api.BuildContent;
 import com.wf.wflib.build.api.Blueprint;
 import com.wf.wflib.build.api.BlueprintFormat;
-import com.wf.wflib.build.plan.BlueprintSpot;
-import com.wf.wflib.build.plan.PlayerBlueprints;
+import com.wf.wflib.build.api.BlueprintSpot;
+import com.wf.wflib.build.api.PlayerBlueprints;
 import com.wf.wflib.drone.api.CrateEntity;
 import com.wf.wflib.drone.api.DroneMission;
 import com.wf.wflib.drone.api.DroneProgram;
@@ -256,14 +256,14 @@ public class DroneBaseGameTest {
                     FakePlayer player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "Draughtsman"));
                     depot[0].insert(player);
                     helper.assertTrue(!depot[0].note.isEmpty(), "read an empty hand");
-                    ItemStack sheet = new ItemStack(BuildSystem.BLUEPRINT_ITEM.get());
+                    ItemStack sheet = new ItemStack(BuildContent.BLUEPRINT_ITEM.get());
                     try {
-                        sheet.set(BuildSystem.BLUEPRINT, PlayerBlueprints.get(level.getServer())
+                        sheet.set(BuildContent.BLUEPRINT, PlayerBlueprints.get(level.getServer())
                                 .add(level.getServer(), player.getUUID(), PlayerBlueprints.Packed.of(wall)));
                     } catch (BlueprintFormat.BlueprintException e) {
                         helper.fail(e.getMessage());
                     }
-                    sheet.set(BuildSystem.SPOT, new BlueprintSpot(level.dimension(), site, Rotation.CLOCKWISE_90));
+                    sheet.set(BuildContent.SPOT, new BlueprintSpot(level.dimension(), site, Rotation.CLOCKWISE_90));
                     player.setItemInHand(InteractionHand.OFF_HAND, sheet);
                     depot[0].insert(player);
                     depot[0].build();
@@ -346,14 +346,14 @@ public class DroneBaseGameTest {
 
     private static void order(GameTestHelper helper, ServerLevel level, ConstructionDepotMachine depot, Blueprint what, BlockPos site) {
         FakePlayer player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "Draughtsman"));
-        ItemStack sheet = new ItemStack(BuildSystem.BLUEPRINT_ITEM.get());
+        ItemStack sheet = new ItemStack(BuildContent.BLUEPRINT_ITEM.get());
         try {
-            sheet.set(BuildSystem.BLUEPRINT, PlayerBlueprints.get(level.getServer())
+            sheet.set(BuildContent.BLUEPRINT, PlayerBlueprints.get(level.getServer())
                     .add(level.getServer(), player.getUUID(), PlayerBlueprints.Packed.of(what)));
         } catch (BlueprintFormat.BlueprintException e) {
             helper.fail(e.getMessage());
         }
-        sheet.set(BuildSystem.SPOT, new BlueprintSpot(level.dimension(), site, Rotation.NONE));
+        sheet.set(BuildContent.SPOT, new BlueprintSpot(level.dimension(), site, Rotation.NONE));
         player.setItemInHand(InteractionHand.MAIN_HAND, sheet);
         depot.insert(player);
         depot.build();
