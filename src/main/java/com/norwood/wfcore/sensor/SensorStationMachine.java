@@ -41,6 +41,7 @@ public abstract class SensorStationMachine extends MultiblockControllerMachine i
         MAINTENANCE,
         NO_POWER,
         NO_LINK,
+        NO_WATER,
         STARTING,
         ONLINE;
 
@@ -97,6 +98,24 @@ public abstract class SensorStationMachine extends MultiblockControllerMachine i
     protected abstract double linkRange();
 
     protected abstract double linkMast();
+
+    /** Lang key part while {@link Status#ONLINE}. */
+    public String activity() {
+        return "online";
+    }
+
+    /** EU a tick. */
+    public long getDraw() {
+        return GTValues.VA[GTValues.LV];
+    }
+
+    protected boolean isWet(ServerLevel level) {
+        return true;
+    }
+
+    protected final long getStoredEnergy() {
+        return energy == null ? 0 : energy.getEnergyStored();
+    }
 
     protected void tickOnline(ServerLevel level) {}
 
@@ -214,6 +233,9 @@ public abstract class SensorStationMachine extends MultiblockControllerMachine i
         if (hops < 0) {
             return Status.NO_LINK;
         }
+        if (!isWet(level)) {
+            return Status.NO_WATER;
+        }
         if (maintenance != null) {
             maintenance.calculateMaintenance();
         }
@@ -221,8 +243,8 @@ public abstract class SensorStationMachine extends MultiblockControllerMachine i
     }
 
     private boolean drain() {
-        long draw = GTValues.VA[GTValues.LV];
-        if (energy == null || energy.getEnergyStored() < draw) {
+        long draw = getDraw();
+        if (energy == null || getStoredEnergy() < draw) {
             return false;
         }
         energy.removeEnergy(draw);

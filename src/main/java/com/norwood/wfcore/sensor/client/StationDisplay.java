@@ -36,14 +36,14 @@ abstract class StationDisplay<T extends SensorStationMachine> implements WidgetD
     static int tone(Status status) {
         return switch (status) {
             case ONLINE -> GOOD;
-            case STARTING, MAINTENANCE, NO_LINK -> WARM;
+            case STARTING, MAINTENANCE, NO_LINK, NO_WATER -> WARM;
             case UNFORMED, NO_POWER -> DEAD;
         };
     }
 
     static String statusKey(SensorStationMachine station) {
         Status status = station.getStatus();
-        return "wfcore.sensor." + (status == Status.ONLINE ? station.kind() + ".online" : "status." + status.name().toLowerCase(Locale.ROOT));
+        return "wfcore.sensor." + (status == Status.ONLINE ? station.kind() + "." + station.activity() : "status." + status.name().toLowerCase(Locale.ROOT));
     }
 
     /** Between the title and the status line. */

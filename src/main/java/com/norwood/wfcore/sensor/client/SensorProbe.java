@@ -12,6 +12,7 @@ import com.norwood.wfcore.WFCore;
 import com.norwood.wfcore.sensor.SeismicStationMachine;
 import com.norwood.wfcore.sensor.SensorStationMachine;
 import com.norwood.wfcore.sensor.SensorStationMachine.Status;
+import com.norwood.wfcore.sensor.SonarStationMachine;
 import com.norwood.wfcore.sensor.ThermalStationMachine;
 import com.wf.wflib.probe.api.ProbeContext;
 import com.wf.wflib.probe.api.ProbeInfo;
@@ -47,7 +48,7 @@ public final class SensorProbe {
             float left = station.getStartTicks() - station.getProgress(0);
             info.bar(1 - left / station.getStartTicks(), 110, tone, Component.translatable(KEY + "ready_in", (int) Math.ceil(left / 20)));
         } else if (status != Status.ONLINE) {
-            info.text(Component.translatable(KEY + "help." + name), DIM);
+            info.text(Component.translatable(KEY + "help." + name, station.getDraw()), DIM);
         }
         info.entry(Component.translatable(KEY + "range"), Component.translatable(KEY + "blocks", (int) station.getRange()));
         if (station.getHops() >= 0) {
@@ -58,6 +59,9 @@ public final class SensorProbe {
         }
         if (station instanceof ThermalStationMachine thermal && status == Status.ONLINE) {
             info.entry(Component.translatable(KEY + "contacts"), Component.literal(Integer.toString(thermal.getContacts().length)));
+        }
+        if (station instanceof SonarStationMachine sonar && status == Status.ONLINE) {
+            info.entry(Component.translatable(KEY + "sonar.contacts"), Component.literal(Integer.toString(sonar.getContacts().length)));
         }
     }
 }

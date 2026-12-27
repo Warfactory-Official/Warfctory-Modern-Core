@@ -39,9 +39,11 @@ import com.norwood.wfcore.rack.RackProbe;
 import com.norwood.wfcore.rack.ServerRackMachine;
 import com.norwood.wfcore.rack.client.ServerRackRenderer;
 import com.norwood.wfcore.sensor.SeismicStationMachine;
+import com.norwood.wfcore.sensor.SonarStationMachine;
 import com.norwood.wfcore.sensor.ThermalStationMachine;
 import com.norwood.wfcore.sensor.client.SeismicStationRenderer;
 import com.norwood.wfcore.sensor.client.SensorProbe;
+import com.norwood.wfcore.sensor.client.SonarStationRenderer;
 import com.norwood.wfcore.sensor.client.ThermalStationRenderer;
 
 @EventBusSubscriber(modid = WFCore.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -117,6 +119,9 @@ public class WFClientEvents {
         event.registerBlockEntityRenderer(
                 (BlockEntityType<ThermalStationMachine>) WFMachines.THERMAL_STATION.getBlockEntityType(),
                 ThermalStationRenderer::new);
+        event.registerBlockEntityRenderer(
+                (BlockEntityType<SonarStationMachine>) WFMachines.SONAR_STATION.getBlockEntityType(),
+                SonarStationRenderer::new);
         event.registerBlockEntityRenderer(WFBlocks.DEPOSIT_BE.get(), DepositBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(WFBlocks.FOUNDRY_CASTING_BE.get(), FoundryCastingRenderer::new);
         if (RailStations.isLoaded()) {

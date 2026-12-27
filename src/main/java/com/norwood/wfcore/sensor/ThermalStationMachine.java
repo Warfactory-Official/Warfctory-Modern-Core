@@ -1,21 +1,12 @@
 package com.norwood.wfcore.sensor;
 
-import java.util.Arrays;
-import java.util.List;
-
-import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 
 import com.gregtechceu.gtceu.api.blockentity.BlockEntityCreationInfo;
-import com.gregtechceu.gtceu.api.sync_system.annotations.SyncToClient;
 import com.wf.wflib.recon.api.Band;
-import com.wf.wflib.recon.api.IffState;
-import com.wf.wflib.recon.api.ReconNet;
 import com.wf.wflib.recon.api.SensorSpec;
-import com.wf.wflib.recon.api.Track;
 
-public class ThermalStationMachine extends SensorStationMachine {
+public class ThermalStationMachine extends ContactStationMachine {
 
     /** Front to back, then up, then along the front's clockwise. */
     public static final String[][] SLICES = {
@@ -35,11 +26,6 @@ public class ThermalStationMachine extends SensorStationMachine {
 
     private static final double RANGE = 96, HOTTEST = 1.5, EYES = 10, LINK = 112;
     private static final int START = 300;
-    private static final int LOOK = 10, STALE = 60, MOST = 8;
-
-    /** Nearest first, see {@link #bearing}. */
-    @SyncToClient
-    private int[] contacts = {};
 
     private float yaw, pitch;
     private double aimedAt;
@@ -73,65 +59,19 @@ public class ThermalStationMachine extends SensorStationMachine {
         return EYES;
     }
 
-    //////////////////// contacts ////////////////////
-
-    public int[] getContacts() {
-        return contacts;
-    }
-
-    /** Degrees, 0 = north, clockwise. */
-    public static int bearing(int contact) {
-        return contact & 0x1FF;
-    }
-
-    public static int distance(int contact) {
-        return contact >> 9 & 0x3FF;
-    }
-
-    /** Degrees above the horizon. */
-    public static int elevation(int contact) {
-        return (contact >> 19 & 0xFF) - 90;
-    }
-
-    public static boolean friendly(int contact) {
-        return contact >> 27 != 0;
-    }
-
-    private int pack(Track track, long now) {
-        BlockPos pos = getBlockPos();
-        double dx = track.predictedX(now) - pos.getX() - 0.5, dz = track.predictedZ(now) - pos.getZ() - 0.5;
-        double dy = track.predictedY(now) - pos.getY() - 0.5 - EYES, flat = Math.sqrt(dx * dx + dz * dz);
-        int bearing = Math.floorMod((int) Math.round(Math.toDegrees(Math.atan2(dx, -dz))), 360);
-        int elevation = (int) Math.round(Math.toDegrees(Math.atan2(dy, flat)));
-        int distance = Math.min(0x3FF, (int) Math.sqrt(flat * flat + dy * dy));
-        return bearing | distance << 9 | elevation + 90 << 19 | (track.iff() == IffState.FRIENDLY ? 1 << 27 : 0);
+    @Override
+    protected Band band() {
+        return Band.THERMAL;
     }
 
     @Override
-    protected void tickOnline(ServerLevel level) {
-        long now = level.getGameTime();
-        if (now % LOOK != 0) {
-            return;
-        }
-        List<Track> tracks = ReconNet.picture(level, netId()).tracks();
-        show(tracks.stream()
-                .filter(track -> (track.bandMask() & 1 << Band.THERMAL.ordinal()) != 0 && now - track.lastSeenTick() <= STALE)
-                .map(track -> pack(track, now))
-                .filter(contact -> distance(contact) <= RANGE * HOTTEST)
-                .sorted((a, b) -> distance(a) - distance(b))
-                .limit(MOST).mapToInt(Integer::intValue).toArray());
+    protected double reach() {
+        return RANGE * HOTTEST;
     }
 
     @Override
-    protected void tickBlind() {
-        show(new int[0]);
-    }
-
-    private void show(int[] seen) {
-        if (!Arrays.equals(contacts, seen)) {
-            contacts = seen;
-            syncDataHolder.markClientSyncFieldDirty("contacts");
-        }
+    protected double eyeHeight() {
+        return EYES;
     }
 
     //////////////////// head, client ////////////////////
@@ -147,6 +87,7 @@ public class ThermalStationMachine extends SensorStationMachine {
             return;
         }
         float toYaw, toPitch = 0;
+        int[] contacts = getContacts();
         if (contacts.length > 0) {
             toYaw = bearing(contacts[0]) - 180 - getFrontFacing().toYRot();
             toPitch = Math.clamp(elevation(contacts[0]), -STEEPEST, STEEPEST);

@@ -38,6 +38,7 @@ import com.norwood.wfcore.rack.RackBlocks;
 import com.norwood.wfcore.rack.ServerRackMachine;
 import com.norwood.wfcore.sensor.SeismicStationMachine;
 import com.norwood.wfcore.sensor.SensorStationMachine;
+import com.norwood.wfcore.sensor.SonarStationMachine;
 import com.norwood.wfcore.sensor.ThermalStationMachine;
 import com.norwood.wfcore.radar.RadarProfile;
 import com.norwood.wfcore.common.machine.crafting.CraftingStationMachine;
@@ -74,6 +75,7 @@ public class WFMachines {
     public static MachineEntry<MultiblockMachineDefinition> SERVER_RACK;
     public static MachineEntry<MultiblockMachineDefinition> SEISMIC_STATION;
     public static MachineEntry<MultiblockMachineDefinition> THERMAL_STATION;
+    public static MachineEntry<MultiblockMachineDefinition> SONAR_STATION;
     public static MachineEntry<MultiblockMachineDefinition> LARGE_BLAST_FURNACE;
     public static MachineEntry<MultiblockMachineDefinition> SOLARIS_FURNACE;
     public static MachineEntry<MultiblockMachineDefinition> PRIMITIVE_ALLOYER;
@@ -320,6 +322,8 @@ public class WFMachines {
                 SeismicStationMachine.SLICES, () -> WFBlocks.ALUMINIUM_SHEET_CASING.get(), "block/casings/aluminium_sheet_casing");
         THERMAL_STATION = sensorStation("thermal", "Thermal Watchtower", ThermalStationMachine::new,
                 ThermalStationMachine.SLICES, () -> WFBlocks.BOLTABLE_CASING_BOLTED.get(), "block/casings/boltable_casing_bolted");
+        SONAR_STATION = sensorStation("sonar", "Sonar Station", SonarStationMachine::new,
+                SonarStationMachine.SLICES, () -> WFBlocks.ALUMINIUM_SHEET_CASING.get(), "block/casings/aluminium_sheet_casing");
 
         CRAFTING_STATION = WF_MACHINES.multiblock("crafting_station", CraftingStationMachine::new)
                 .langValue("Crafting Station")
@@ -1394,7 +1398,9 @@ public class WFMachines {
                             .where('K', blocks(housing.get())
                                     .or(abilities(PartAbility.INPUT_ENERGY).setMinGlobalLimited(1).setMaxGlobalLimited(2, 1))
                                     .or(autoAbilities(true, false, false)))
+                            .where('T', blocks(GTBlocks.CASING_STEEL_SOLID.get()))
                             .where('a', air())
+                            .where('w', air().or(blocks(Blocks.WATER)))
                             .where(' ', any())
                             .build();
                 })
