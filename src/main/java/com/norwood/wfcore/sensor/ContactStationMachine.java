@@ -16,7 +16,7 @@ import com.wf.wflib.recon.api.Track;
 /** Shows what its net holds in one band. */
 public abstract class ContactStationMachine extends SensorStationMachine {
 
-    private static final int LOOK = 10, STALE = 60, MOST = 8;
+    private static final int LOOK = 10, STALE = 60;
 
     /** Nearest first, see {@link #bearing}. */
     @SyncToClient
@@ -33,6 +33,11 @@ public abstract class ContactStationMachine extends SensorStationMachine {
 
     protected double eyeHeight() {
         return 0;
+    }
+
+    /** Contacts kept, the nearest. */
+    protected int most() {
+        return 8;
     }
 
     protected boolean shows(int contact) {
@@ -83,7 +88,7 @@ public abstract class ContactStationMachine extends SensorStationMachine {
                 .map(track -> pack(track, now))
                 .filter(this::shows)
                 .sorted((a, b) -> distance(a) - distance(b))
-                .limit(MOST).mapToInt(Integer::intValue).toArray());
+                .limit(most()).mapToInt(Integer::intValue).toArray());
     }
 
     @Override

@@ -9,6 +9,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 
 import com.norwood.wfcore.WFCore;
+import com.norwood.wfcore.sensor.RadarStationMachine;
 import com.norwood.wfcore.sensor.SeismicStationMachine;
 import com.norwood.wfcore.sensor.SensorStationMachine;
 import com.norwood.wfcore.sensor.SensorStationMachine.Status;
@@ -59,6 +60,9 @@ public final class SensorProbe {
         }
         if (station instanceof ThermalStationMachine thermal && status == Status.ONLINE) {
             info.entry(Component.translatable(KEY + "contacts"), Component.literal(Integer.toString(thermal.getContacts().length)));
+        }
+        if (station instanceof RadarStationMachine radar && status == Status.ONLINE) {
+            info.entry(Component.translatable(KEY + "radar.contacts"), Component.literal(Integer.toString(radar.getContacts().length)));
         }
         if (station instanceof SonarStationMachine sonar && status == Status.ONLINE) {
             info.entry(Component.translatable(KEY + "sonar.contacts"), Component.literal(Integer.toString(sonar.getContacts().length)));

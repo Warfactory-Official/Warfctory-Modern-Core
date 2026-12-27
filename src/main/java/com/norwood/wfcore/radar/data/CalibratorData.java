@@ -8,20 +8,22 @@ import net.minecraft.world.level.saveddata.SavedData;
 
 import com.norwood.wfcore.common.world.LevelSavedCache;
 
-import it.unimi.dsi.fastutil.longs.LongIterator;
-import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.Long2LongMap;
+import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 
 public class CalibratorData extends SavedData {
 
     private static final String DATA_NAME = "wfcore_calibrators";
 
-    private final LongOpenHashSet positions = new LongOpenHashSet();
+    /** Position -> game time a player placed it. */
+    private final Long2LongOpenHashMap placed = new Long2LongOpenHashMap();
 
     public CalibratorData() {}
 
     public CalibratorData(CompoundTag tag, HolderLookup.Provider registries) {
-        for (long packed : tag.getLongArray("positions")) {
-            positions.add(packed);
+        long[] positions = tag.getLongArray("positions"), times = tag.getLongArray("times");
+        for (int i = 0; i < times.length; i++) {
+            placed.put(positions[i], times[i]);
         }
     }
 
@@ -32,22 +34,25 @@ public class CalibratorData extends SavedData {
         return CACHE.get(level);
     }
 
-    public synchronized void add(BlockPos pos) {
-        if (positions.add(pos.asLong())) {
+    public synchronized void add(BlockPos pos, long time) {
+        if (placed.put(pos.asLong(), time) != time) {
             setDirty();
         }
     }
 
     public synchronized void remove(BlockPos pos) {
-        if (positions.remove(pos.asLong())) {
+        if (placed.remove(pos.asLong()) != placed.defaultReturnValue()) {
             setDirty();
         }
     }
 
-    public synchronized boolean hasWithin(int tx, int tz, int tol) {
+    public synchronized boolean hasWithin(int tx, int tz, int tol, long since) {
         long tolSq = (long) tol * tol;
-        for (LongIterator it = positions.iterator(); it.hasNext();) {
-            BlockPos p = BlockPos.of(it.nextLong());
+        for (Long2LongMap.Entry entry : placed.long2LongEntrySet()) {
+            if (entry.getLongValue() < since) {
+                continue;
+            }
+            BlockPos p = BlockPos.of(entry.getLongKey());
             long dx = p.getX() - tx;
             long dz = p.getZ() - tz;
             if (dx * dx + dz * dz <= tolSq) {
@@ -59,7 +64,8 @@ public class CalibratorData extends SavedData {
 
     @Override
     public synchronized CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        tag.putLongArray("positions", positions.toLongArray());
+        tag.putLongArray("positions", placed.keySet().toLongArray());
+        tag.putLongArray("times", placed.values().toLongArray());
         return tag;
     }
 }

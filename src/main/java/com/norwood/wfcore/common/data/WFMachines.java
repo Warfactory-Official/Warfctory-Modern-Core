@@ -39,6 +39,7 @@ import com.norwood.wfcore.rack.ServerRackMachine;
 import com.norwood.wfcore.sensor.SeismicStationMachine;
 import com.norwood.wfcore.sensor.SensorStationMachine;
 import com.norwood.wfcore.sensor.SonarStationMachine;
+import com.norwood.wfcore.sensor.RadarStationMachine;
 import com.norwood.wfcore.sensor.ThermalStationMachine;
 import com.norwood.wfcore.common.machine.crafting.CraftingStationMachine;
 import com.norwood.wfcore.integration.warforge.WarforgeIntegration;
@@ -75,6 +76,7 @@ public class WFMachines {
     public static MachineEntry<MultiblockMachineDefinition> SEISMIC_STATION;
     public static MachineEntry<MultiblockMachineDefinition> THERMAL_STATION;
     public static MachineEntry<MultiblockMachineDefinition> SONAR_STATION;
+    public static MachineEntry<MultiblockMachineDefinition> RADAR_STATION;
     public static MachineEntry<MultiblockMachineDefinition> LARGE_BLAST_FURNACE;
     public static MachineEntry<MultiblockMachineDefinition> SOLARIS_FURNACE;
     public static MachineEntry<MultiblockMachineDefinition> PRIMITIVE_ALLOYER;
@@ -323,6 +325,8 @@ public class WFMachines {
                 ThermalStationMachine.SLICES, () -> WFBlocks.BOLTABLE_CASING_BOLTED.get(), "block/casings/boltable_casing_bolted");
         SONAR_STATION = sensorStation("sonar", "Sonar Station", SonarStationMachine::new,
                 SonarStationMachine.SLICES, () -> WFBlocks.ALUMINIUM_SHEET_CASING.get(), "block/casings/aluminium_sheet_casing");
+        RADAR_STATION = sensorStation("radar", "Radar Station", RadarStationMachine::new,
+                RadarStationMachine.SLICES, () -> WFBlocks.ALUMINIUM_SHEET_CASING.get(), "block/casings/aluminium_sheet_casing");
 
         CRAFTING_STATION = WF_MACHINES.multiblock("crafting_station", CraftingStationMachine::new)
                 .langValue("Crafting Station")
@@ -605,7 +609,7 @@ public class WFMachines {
                 .register();
 
         RADAR = WF_MACHINES.multiblock("radar", RadarMachine::new)
-                .langValue("Radar")
+                .langValue("Large Radar")
                 .appearanceBlock(() -> WFBlocks.ALUMINIUM_SHEET_CASING.get())
                 .hasBER(false)
                 .allowExtendedFacing(false)
@@ -613,7 +617,7 @@ public class WFMachines {
                 .pattern(definition -> {
                     var pattern = MultiblockPatternBuilder.start(
                                 RelativeDirection.BACK, RelativeDirection.UP, RelativeDirection.RIGHT);
-                    for (String[] slice : RadarPlatform.SLICES) {
+                    for (String[] slice : LargeRadarStructure.SLICES) {
                         pattern.slice(slice);
                     }
                     return pattern
@@ -629,6 +633,11 @@ public class WFMachines {
                                     .or(autoAbilities(true, false, false)))
                             .where('E', blocks(WFBlocks.GALVANIZED_STEEL_CASING.get()))
                             .where('F', blocks(WFBlocks.CONDENSED_CABLES.get()))
+                            .where('G', blocks(matBlock(WFMaterials.GalvanizedSteel.value())))
+                            // Placed unbolted, then bolted with the bolt gun.
+                            .where('H', blocks(WFBlocks.BOLTABLE_CASING_BOLTED.get()))
+                            .where('I', frames(GTMaterials.Aluminium))
+                            .where('J', blocks(matBlock(GTMaterials.Aluminium.value())))
                             .where(' ', any())
                             .build();
                 })
@@ -1389,6 +1398,7 @@ public class WFMachines {
                             .where('F', frames(WFMaterials.GalvanizedSteel))
                             .where('A', blocks(WFBlocks.ALUMINIUM_SHEET_CASING.get()))
                             .where('C', blocks(WFBlocks.CONDENSED_CABLES.get()))
+                            .where('G', blocks(WFBlocks.GALVANIZED_STEEL_CASING.get()))
                             .where('H', blocks(housing.get()))
                             .where('K', blocks(housing.get())
                                     .or(abilities(PartAbility.INPUT_ENERGY).setMinGlobalLimited(1).setMaxGlobalLimited(2, 1))

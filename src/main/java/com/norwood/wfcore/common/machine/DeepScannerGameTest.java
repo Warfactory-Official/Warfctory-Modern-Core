@@ -12,7 +12,13 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.BlockSnapshot;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -24,7 +30,10 @@ import com.norwood.wfcore.common.data.WFBlocks;
 import com.norwood.wfcore.common.data.WFMachines;
 import com.norwood.wfcore.radar.DeepRumble;
 import com.norwood.wfcore.radar.RadarFinds;
+import com.mojang.authlib.GameProfile;
 import com.norwood.wfcore.radar.RadarProfile;
+import com.norwood.wfcore.radar.RadarSession;
+import com.norwood.wfcore.radar.data.CalibratorData;
 import com.norwood.wfcore.radar.data.RadarRegistryData;
 
 import java.util.ArrayList;
@@ -226,7 +235,83 @@ public class DeepScannerGameTest {
                 }
             }
         }
-        helper.succeedWhen(() -> helper.assertTrue(((CalibratorMachine) level.getBlockEntity(controller)).isFormed(), "not formed"));
+        long[] target = { RadarSession.pack(controller.getX() + 20, controller.getZ()) };
+        var profile = new GameProfile(UUID.randomUUID(), "surveyor");
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(((CalibratorMachine) level.getBlockEntity(controller)).isFormed(), "not formed"))
+                .thenExecute(() -> {
+                    long now = level.getGameTime();
+                    helper.assertValueEqual(RadarSession.placedMask(level, target, 128, 0), 0, "placed by nobody");
+                    announce(level, controller, new FakePlayer(level, profile));
+                    helper.assertValueEqual(RadarSession.placedMask(level, target, 128, 0), 0, "placed by a machine");
+                    announce(level, controller, new ServerPlayer(level.getServer(), level, profile, ClientInformation.createDefault()));
+                    helper.assertValueEqual(RadarSession.placedMask(level, target, 128, now), 1, "placed by hand");
+                    helper.assertValueEqual(RadarSession.placedMask(level, target, 128, now + 1), 0, "older than the session");
+                    ((CalibratorMachine) level.getBlockEntity(controller)).onUnload();
+                    helper.assertValueEqual(RadarSession.placedMask(level, target, 128, now), 1, "unloaded");
+                    level.removeBlock(controller, false);
+                    helper.assertValueEqual(RadarSession.placedMask(level, target, 128, now), 0, "broken");
+                })
+                .thenSucceed();
+    }
+
+    private static void announce(ServerLevel level, BlockPos at, ServerPlayer placer) {
+        NeoForge.EVENT_BUS.post(new BlockEvent.EntityPlaceEvent(BlockSnapshot.create(level.dimension(), level, at),
+                Blocks.STONE.defaultBlockState(), placer));
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 600)
+    public static void theLargeRadarFormsAndNeedsItsCalibratorThroughout(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos controller = helper.absolutePos(new BlockPos(8, 200, 8));
+        String[][] slices = LargeRadarStructure.SLICES;
+        int hatches = 0;
+        for (int slice = 0; slice < slices.length; slice++) {
+            for (int y = 0; y < slices[slice].length; y++) {
+                for (int x = 0; x < slices[slice][y].length(); x++) {
+                    BlockState state = switch (slices[slice][y].charAt(x)) {
+                        case 'A' -> facing(WFMachines.RADAR.getBlock());
+                        case 'B' -> WFBlocks.CONCRETE_BASE.getDefaultState();
+                        case 'C' -> named("wfcore:galvanized_steel_frame").defaultBlockState();
+                        case 'D' -> WFBlocks.ALUMINIUM_SHEET_CASING.getDefaultState();
+                        case 'E' -> WFBlocks.GALVANIZED_STEEL_CASING.getDefaultState();
+                        case 'F' -> WFBlocks.CONDENSED_CABLES.getDefaultState();
+                        case 'G' -> named("wfcore:galvanized_steel_block").defaultBlockState();
+                        case 'H' -> WFBlocks.BOLTABLE_CASING_BOLTED.getDefaultState();
+                        case 'I' -> named("gtceu:aluminium_frame").defaultBlockState();
+                        case 'J' -> named("gtceu:aluminium_block").defaultBlockState();
+                        case 'K' -> switch (hatches++) {
+                            case 0 -> facing(GTMachines.ENERGY_INPUT_HATCH[GTValues.HV].getBlock());
+                            case 1 -> facing(GTMachines.AUTO_MAINTENANCE_HATCH.getBlock());
+                            default -> WFBlocks.ALUMINIUM_SHEET_CASING.getDefaultState();
+                        };
+                        default -> null;
+                    };
+                    if (state != null) {
+                        level.setBlockAndUpdate(controller.relative(FRONT.getClockWise(), x - 8).above(y - 2).relative(FRONT.getOpposite(), slice - 3), state);
+                    }
+                }
+            }
+        }
+        RadarMachine radar = (RadarMachine) level.getBlockEntity(controller);
+        BlockPos calibrator = controller.offset(3000, 0, 0);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(radar.isFormed(), "not formed"))
+                .thenExecute(() -> {
+                    CalibratorData.get(level).add(calibrator, 1);
+                    radar.sessionTargets = new long[] { RadarSession.pack(calibrator.getX(), calibrator.getZ()) };
+                    radar.sessionTargetCount = 1;
+                    radar.isActive = true;
+                })
+                .thenIdle(140)
+                .thenExecute(() -> {
+                    helper.assertTrue(radar.isActive, "stopped with its calibrator standing");
+                    CalibratorData.get(level).remove(calibrator);
+                })
+                .thenIdle(60)
+                .thenExecute(() -> helper.assertTrue(radar.isActive, "stopped at once"))
+                .thenWaitUntil(() -> helper.assertFalse(radar.isActive, "went on without its calibrator"))
+                .thenSucceed();
     }
 
     @GameTest(template = ARENA)

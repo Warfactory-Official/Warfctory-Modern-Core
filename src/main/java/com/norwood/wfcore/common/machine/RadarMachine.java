@@ -62,6 +62,11 @@ public class RadarMachine extends MultiblockControllerMachine
                           implements IMuiMachine, IOpticalComputationReceiver {
 
     private static final double SCAN_TIER_FACTOR = 0.8;
+    private static final int MASK_REFRESH = 20;
+    /** Ticks a scan survives without a calibrator: a structure may re-form when its chunks load. */
+    private static final int MISSING_GRACE = 100;
+    /** Relay dishes on the tower. */
+    private static final int RELAYS = 3;
 
     protected final RadarProfile profile;
 
@@ -87,6 +92,9 @@ public class RadarMachine extends MultiblockControllerMachine
     @SaveField
     @SyncToClient
     protected long[] sessionTargets = new long[0];
+    /** Game time the session began; calibrators placed earlier do not count. */
+    @SaveField
+    private long sessionSince;
     /** Authoritative session size (primitive int always syncs; drives client button/gate logic). */
     @SaveField
     @SyncToClient
@@ -116,14 +124,15 @@ public class RadarMachine extends MultiblockControllerMachine
     /** Set together with {@link #lastScan}. */
     @Nullable
     private List<ClusterData> found;
-    private int rumbleIn;
+    private int rumbleIn, missing;
     @SyncToClient
     protected int voltageTier = -1;
     @SyncToClient
     protected boolean powered;
     private transient String lastTickLog = "";
     private float turned, rate;
-    private double turnedAt;
+    private double turnedAt, relaysAt;
+    private final float[] relays = new float[RELAYS];
 
     public RadarMachine(BlockEntityCreationInfo info) {
         this(info, RadarProfile.RADAR);
@@ -209,8 +218,14 @@ public class RadarMachine extends MultiblockControllerMachine
             setComputationReady(avail >= getRequiredCWUt());
             setPowered(drainEnergy(true));
         }
-        if (getOffsetTimer() % 20 == 0 && hasSession()) {
+        if (getOffsetTimer() % MASK_REFRESH == 0 && hasSession()) {
             refreshPlacedMask();
+            missing = isActive && !allCalibratorsPlaced() ? missing + MASK_REFRESH : 0;
+            if (missing > MISSING_GRACE) {
+                tickLog("ABORTED: calibrator gone");
+                missing = 0;
+                stopScan();
+            }
         }
         if (!isActive) {
             setAnimAdvancing(true); // idle loops freely
@@ -477,6 +492,7 @@ public class RadarMachine extends MultiblockControllerMachine
         }
         sessionError = 0;
         setFinished(false);
+        sessionSince = serverLevel.getGameTime();
         setSession(targets);
         refreshPlacedMask();
         WFCore.LOGGER.info("[Radar@{}] session initiated: {} calibrator target(s)", getBlockPos(), targets.length);
@@ -510,7 +526,7 @@ public class RadarMachine extends MultiblockControllerMachine
 
     private void refreshPlacedMask() {
         if (hasSession() && getLevel() instanceof ServerLevel serverLevel) {
-            setPlacedMask(RadarSession.placedMask(serverLevel, sessionTargets, profile.calibTolerance()));
+            setPlacedMask(RadarSession.placedMask(serverLevel, sessionTargets, profile.calibTolerance(), sessionSince));
         }
     }
 
@@ -541,7 +557,7 @@ public class RadarMachine extends MultiblockControllerMachine
     //////////////////// antenna, client ////////////////////
 
     /** Degrees a tick; share of it while not scanning; share gained or lost a tick. */
-    private static final float TURN = 3, IDLE = 0.3F, SPIN_UP = 0.008F;
+    private static final float TURN = 1.5F, IDLE = 0.3F, SPIN_UP = 0.008F, RELAY_TURN = 0.8F;
 
     /** Turns the antenna on to {@code now}; degrees. */
     public float turn(double now) {
@@ -550,6 +566,18 @@ public class RadarMachine extends MultiblockControllerMachine
         rate = Mth.approach(rate, !powered ? 0 : !isActive ? IDLE : animAdvancing ? 1 : 0, SPIN_UP * passed);
         turned = (turned + rate * TURN * passed) % 360;
         return turned;
+    }
+
+    /** Client only: relay dishes towards their calibrators. @return degrees clockwise from the front */
+    public float[] aimRelays(double now) {
+        float passed = (float) Math.clamp(now - relaysAt, 0, 20);
+        relaysAt = now;
+        for (int i = 0; powered && i < RELAYS && i < sessionTargets.length; i++) {
+            double dx = RadarSession.unpackX(sessionTargets[i]) - getBlockPos().getX(), dz = RadarSession.unpackZ(sessionTargets[i]) - getBlockPos().getZ();
+            float to = (float) Math.toDegrees(Math.atan2(dx, -dz)) - 180 - getFrontFacing().toYRot();
+            relays[i] = Mth.approachDegrees(relays[i], to, RELAY_TURN * passed);
+        }
+        return relays;
     }
 
     private boolean isSited() {

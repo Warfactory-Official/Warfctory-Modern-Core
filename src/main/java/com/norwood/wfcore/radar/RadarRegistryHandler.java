@@ -7,11 +7,14 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
 
 import com.norwood.wfcore.WFCore;
+import com.norwood.wfcore.common.machine.CalibratorMachine;
 import com.norwood.wfcore.radar.data.RadarRegistryData;
 
 /**
@@ -34,6 +37,10 @@ public class RadarRegistryHandler {
     @SubscribeEvent
     public void onBlockPlace(BlockEvent.EntityPlaceEvent event) {
         update(event.getLevel(), event.getPos(), event.getPlacedBlock(), true);
+        if (event.getEntity() instanceof ServerPlayer && !(event.getEntity() instanceof FakePlayer) &&
+                event.getLevel().getBlockEntity(event.getPos()) instanceof CalibratorMachine calibrator) {
+            calibrator.placedByHand();
+        }
     }
 
     @SubscribeEvent

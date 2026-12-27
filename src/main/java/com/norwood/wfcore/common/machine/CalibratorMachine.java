@@ -3,6 +3,7 @@ package com.norwood.wfcore.common.machine;
 import com.gregtechceu.gtceu.api.blockentity.BlockEntityCreationInfo;
 import com.gregtechceu.gtceu.api.machine.feature.IMuiMachine;
 import com.gregtechceu.gtceu.api.machine.multiblock.MultiblockControllerMachine;
+import com.gregtechceu.gtceu.api.sync_system.annotations.SaveField;
 
 import brachy.modularui.api.drawable.Text;
 import brachy.modularui.api.widget.IWidget;
@@ -12,6 +13,7 @@ import brachy.modularui.value.sync.BooleanSyncValue;
 import brachy.modularui.value.sync.PanelSyncManager;
 import brachy.modularui.widget.ParentWidget;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 
@@ -22,14 +24,28 @@ import java.util.List;
 
 public class CalibratorMachine extends MultiblockControllerMachine implements IMuiMachine {
 
+    private static final int REACH = 2;
+
+    private boolean unloading;
+    /** Game time a player placed the controller; 0 = placed by a drone or machine, never counts. */
+    @SaveField
+    private long placedAt;
 
     public CalibratorMachine(BlockEntityCreationInfo info) {
         super(info);
     }
 
+    public void placedByHand() {
+        placedAt = getLevel().getGameTime();
+        setChanged();
+        if (isFormed()) {
+            register();
+        }
+    }
+
     private void register() {
-        if (getLevel() instanceof ServerLevel serverLevel) {
-            CalibratorData.get(serverLevel).add(getBlockPos());
+        if (placedAt > 0 && getLevel() instanceof ServerLevel serverLevel) {
+            CalibratorData.get(serverLevel).add(getBlockPos(), placedAt);
         }
     }
 
@@ -48,7 +64,18 @@ public class CalibratorMachine extends MultiblockControllerMachine implements IM
     @Override
     public void invalidateStructure(String substructureName) {
         super.invalidateStructure(substructureName);
-        deregister();
+        BlockPos pos = getBlockPos();
+        if (!unloading && getLevel().hasChunksAt(pos.offset(-REACH, 0, -REACH), pos.offset(REACH, 0, REACH))) {
+            deregister();
+        }
+    }
+
+    /** GT takes the structure apart on unload; the calibrator still stands. */
+    @Override
+    public void onUnload() {
+        unloading = true;
+        super.onUnload();
+        unloading = false;
     }
 
     @Override
@@ -77,7 +104,10 @@ public class CalibratorMachine extends MultiblockControllerMachine implements IM
                 () -> new BooleanSyncValue(this::isFormed));
 
         widgets.add(Text.lang("wfcore.machine.satellite_distance_calibrator.name").asWidget());
-        widgets.add(Text.dynamic(() -> getStatusText(isFormedSync.getBoolValue())).asWidget());
+        BooleanSyncValue byHand = syncManager.getOrCreateSyncHandler("byHand", BooleanSyncValue.class,
+                () -> new BooleanSyncValue(() -> placedAt > 0));
+        widgets.add(Text.dynamic(() -> isFormedSync.getBoolValue() && !byHand.getBoolValue() ?
+                Component.translatable("wfcore.gui.calibrator.not_by_hand") : getStatusText(isFormedSync.getBoolValue())).asWidget());
         widgets.add(Text.lang("wfcore.gui.calibrator.hint").asWidget());
         return widgets;
     }

@@ -65,19 +65,23 @@ public class SensorStationGameTest {
                                                                    Block controllerBlock, Block housing, int tier, int height, int pipes) {
         ServerLevel level = helper.getLevel();
         BlockPos controller = helper.absolutePos(new BlockPos(8, height, 10)), hatch = null;
-        int inputs = 0;
+        int inputs = 0, first = 0;
+        while (slices[first][layer].charAt(column) != 'S') {
+            first++;
+        }
         for (int slice = 0; slice < slices.length; slice++) {
             String[] rows = slices[slice];
             int shaft = 0;
             for (int y = rows.length - 1; y >= 0; y--) {
                 for (int x = 0; x < rows[y].length(); x++) {
-                    BlockPos pos = controller.relative(FRONT.getClockWise(), x - column).above(y - layer).relative(FRONT.getOpposite(), slice);
+                    BlockPos pos = controller.relative(FRONT.getClockWise(), x - column).above(y - layer).relative(FRONT.getOpposite(), slice - first);
                     BlockState state = switch (rows[y].charAt(x)) {
                         case 'B' -> WFBlocks.CONCRETE_BASE.getDefaultState();
                         case 'P' -> shaft++ < pipes ? GTBlocks.CASING_STEEL_PIPE.getDefaultState() : null;
                         case 'F' -> BuiltInRegistries.BLOCK.get(WFCore.id("galvanized_steel_frame")).defaultBlockState();
                         case 'A' -> WFBlocks.ALUMINIUM_SHEET_CASING.getDefaultState();
                         case 'C' -> WFBlocks.CONDENSED_CABLES.getDefaultState();
+                        case 'G' -> WFBlocks.GALVANIZED_STEEL_CASING.getDefaultState();
                         case 'H' -> housing.defaultBlockState();
                         case 'T' -> GTBlocks.CASING_STEEL_SOLID.getDefaultState();
                         case 'S' -> facing(controllerBlock);
@@ -106,6 +110,11 @@ public class SensorStationGameTest {
     private static Built<ThermalStationMachine> thermal(GameTestHelper helper, int height) {
         return build(helper, ThermalStationMachine.SLICES, ThermalStationMachine.COLUMN, ThermalStationMachine.LAYER,
                 WFMachines.THERMAL_STATION.getBlock(), WFBlocks.BOLTABLE_CASING_BOLTED.get(), GTValues.LV, height, 0);
+    }
+
+    private static Built<RadarStationMachine> radar(GameTestHelper helper, int height) {
+        return build(helper, RadarStationMachine.SLICES, RadarStationMachine.COLUMN, RadarStationMachine.LAYER,
+                WFMachines.RADAR_STATION.getBlock(), WFBlocks.ALUMINIUM_SHEET_CASING.get(), GTValues.MV, height, 0);
     }
 
     private static Built<SonarStationMachine> sonar(GameTestHelper helper, int height) {
@@ -183,6 +192,31 @@ public class SensorStationGameTest {
         BlockPos at = station.getBlockPos();
         return Plot.single(band, at.getX() + 0.5 + east, at.getY(), at.getZ() + 0.5, 1, 0, 1, 1, 9, ContactClass.VEHICLE, false, 0,
                 level.getGameTime());
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 400)
+    public static void theRadarStationShowsRadarContactsInReachOnly(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var built = radar(helper, 150);
+        RadarStationMachine station = built.station;
+        long net = SourceIds.of(hub(helper, station));
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(station.isFormed(), "not formed"))
+                .thenExecute(() -> built.power(level))
+                .thenWaitUntil(() -> helper.assertValueEqual(station.getStatus(), SensorStationMachine.Status.STARTING, "powered"))
+                .thenExecute(() -> built.warmUp(helper))
+                .thenWaitUntil(() -> {
+                    built.power(level);
+                    if (level.getGameTime() % 10 == 0) {
+                        ReconNet.contributePlots(level, net, List.of(plot(level, station, Band.RADAR, 300),
+                                plot(level, station, Band.RADAR, 700), plot(level, station, Band.THERMAL, -40)));
+                    }
+                    int[] contacts = station.getContacts();
+                    helper.assertValueEqual(contacts.length, 1, "contacts");
+                    helper.assertTrue(Math.abs(RadarStationMachine.bearing(contacts[0]) - 90) < 10, "not in the east");
+                    helper.assertTrue(Math.abs(RadarStationMachine.distance(contacts[0]) - 300) < 12, "wrong distance");
+                })
+                .thenSucceed();
     }
 
     @GameTest(template = ARENA, timeoutTicks = 400)

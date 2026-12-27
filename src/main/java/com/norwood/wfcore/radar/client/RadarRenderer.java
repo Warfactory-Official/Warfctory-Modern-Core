@@ -26,14 +26,15 @@ import com.wf.wflib.ui.api.WorldScreens;
 
 import org.joml.Matrix4f;
 
-/** Places as in tools/radar_station_model.py. */
+/** Places as in tools/large_radar_model.py. */
 public class RadarRenderer implements BlockEntityRenderer<RadarMachine> {
 
-    private static final MachineModel MODEL = new MachineModel(WFCore.id("model/radar_station.glb"));
+    private static final MachineModel MODEL = new MachineModel(WFCore.id("model/large_radar.glb"));
     private static final int VIEW_DISTANCE = 256, DISPLAY_FPS = 15, BLINK = 40;
     private static final float PX = 1 / 16F, PROUD = 0.004F, SCREEN_WIDTH = 14 * PX, SCREEN_HEIGHT = 12 * PX;
-    private static final float BEARING_Y = 10.5F, AXIS_Z = 3;
-    private static final int TOP = 9;
+    private static final float BEARING_Y = 37, AXIS_Z = 5, RELAY_Y = 20.9F;
+    private static final float[][] RELAYS = { { -7, -2 }, { 7, -2 }, { 7, 12 } };
+    private static final int TOP = 36;
 
     public RadarRenderer(BlockEntityRendererProvider.Context context) {}
 
@@ -51,14 +52,25 @@ public class RadarRenderer implements BlockEntityRenderer<RadarMachine> {
         if (model != null) {
             long now = radar.getLevel().getGameTime();
             float turn = (float) Math.toRadians(-radar.turn(now + (double) partialTick));
+            float[] relays = radar.aimRelays(now + (double) partialTick);
             boolean lit = radar.isPowered() && now % BLINK < BLINK / 2;
             Matrix4f[] palette = model.newPalette();
             NodeTable nodes = model.layout().nodeTable();
             for (int slot = 0; slot < palette.length; slot++) {
                 Matrix4f m = palette[slot].identity();
                 String name = nodes.nodeName(slot);
-                if (!name.equals("body")) {
-                    m.translation(0, BEARING_Y, AXIS_Z).rotateY(turn);
+                switch (name) {
+                    case "body", "lamps" -> {}
+                    case "rotor", "lit", "dark" -> m.translation(0, BEARING_Y, AXIS_Z).rotateY(turn);
+                    default -> {
+                        int relay = name.charAt(name.length() - 1) - '0';
+                        m.translation(RELAYS[relay][0], RELAY_Y, RELAYS[relay][1]);
+                        if (name.startsWith("relay")) {
+                            m.rotateY((float) Math.toRadians(-relays[relay])).rotateX((float) -Math.PI / 2);
+                        } else if (name.startsWith("linked") != (radar.isPowered() && relay < radar.getSessionTargetCount() && radar.isPlaced(relay))) {
+                            m.zero().m33(1);
+                        }
+                    }
                 }
                 if (name.equals("lit") && !lit || name.equals("dark") && lit) {
                     m.zero().m33(1);
@@ -83,6 +95,6 @@ public class RadarRenderer implements BlockEntityRenderer<RadarMachine> {
 
     @Override
     public AABB getRenderBoundingBox(RadarMachine radar) {
-        return new AABB(radar.getBlockPos()).inflate(10, 0, 10).expandTowards(0, 20, 0);
+        return new AABB(radar.getBlockPos()).inflate(20, 0, 20).expandTowards(0, 58, 0);
     }
 }

@@ -51,11 +51,11 @@ public final class RadarSession {
         return targets;
     }
 
-    public static int placedMask(ServerLevel level, long[] targets, int tol) {
+    public static int placedMask(ServerLevel level, long[] targets, int tol, long since) {
         CalibratorData data = CalibratorData.get(level);
         int mask = 0;
         for (int i = 0; i < targets.length; i++) {
-            if (data.hasWithin(unpackX(targets[i]), unpackZ(targets[i]), tol)) {
+            if (data.hasWithin(unpackX(targets[i]), unpackZ(targets[i]), tol, since)) {
                 mask |= 1 << i;
             }
         }
