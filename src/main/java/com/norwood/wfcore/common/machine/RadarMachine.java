@@ -122,7 +122,10 @@ public class RadarMachine extends MultiblockControllerMachine
     @Nullable
     protected TickableSubscription tickSub;
     @Nullable
-    protected volatile UUID lastScan;
+    protected UUID lastScan;
+    /** The clustering under way. Not saved: a scan resumed from disk clusters again. */
+    @Nullable
+    private UUID pending;
     @SyncToClient
     protected int voltageTier = -1;
     private transient String lastTickLog = "";
@@ -187,6 +190,8 @@ public class RadarMachine extends MultiblockControllerMachine
         this.maintenance = null;
         setActive(false);
         setScanProgress(0);
+        lastScan = null;
+        pending = null;
         this.computationReady = false;
         this.availableCWUt = 0;
         if (tickSub != null) {
@@ -212,6 +217,9 @@ public class RadarMachine extends MultiblockControllerMachine
         if (!isActive) {
             setAnimAdvancing(true); // idle loops freely
             return;
+        }
+        if (pending == null) {
+            cluster((ServerLevel) getLevel());
         }
         int targetTicks = getScanDurationTicks();
         if (hasMaintenanceProblems()) {
@@ -343,25 +351,26 @@ public class RadarMachine extends MultiblockControllerMachine
         lastScan = null;
         WFCore.LOGGER.info("[Radar@{}] startScan OK: isActive=true, scanDuration={} ticks, kicking off DBSCAN",
                 getBlockPos(), getScanDurationTicks());
+        cluster(serverLevel);
+    }
 
-        BlockPos origin = getBlockPos();
-        Runnable kick = () -> RadarClustering.scan(serverLevel, profile, origin)
-                .thenAccept(clusters -> serverLevel.getServer().execute(() -> {
-                    UUID id = UUID.randomUUID();
-                    RadarScanData.get(serverLevel).addScan(id, clusters);
-                    this.lastScan = id;
-                }))
-                .exceptionally(ex -> {
+    private void cluster(ServerLevel level) {
+        UUID id = UUID.randomUUID();
+        pending = id;
+        RadarClustering.scan(level, profile, getBlockPos())
+                .thenAcceptAsync(clusters -> {
+                    if (id.equals(pending)) {
+                        RadarScanData.get(level).addScan(id, clusters);
+                        lastScan = id;
+                    }
+                }, level.getServer())
+                .exceptionallyAsync(ex -> {
                     WFCore.LOGGER.error("Radar DBSCAN failed", ex);
-                    serverLevel.getServer().execute(this::stopScan);
+                    if (id.equals(pending)) {
+                        stopScan();
+                    }
                     return null;
-                });
-        // scan reads level.players() + the per-level cache: server thread only
-        if (serverLevel.getServer().isSameThread()) {
-            kick.run();
-        } else {
-            serverLevel.getServer().execute(kick);
-        }
+                }, level.getServer());
     }
 
     /** Cancel a running scan and return the radar to idle without writing anything to the data stick. */
@@ -371,6 +380,7 @@ public class RadarMachine extends MultiblockControllerMachine
         setScanProgress(0);
         setFinished(false);
         lastScan = null;
+        pending = null;
         setAnimAdvancing(true);
     }
 
@@ -389,6 +399,7 @@ public class RadarMachine extends MultiblockControllerMachine
         clearSession();
         setFinished(true);
         lastScan = null;
+        pending = null;
     }
 
     public boolean canScan() {
