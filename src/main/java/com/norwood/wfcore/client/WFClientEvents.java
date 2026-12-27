@@ -38,6 +38,11 @@ import com.norwood.wfcore.integration.combinedassault.VehicleGate;
 import com.norwood.wfcore.rack.RackProbe;
 import com.norwood.wfcore.rack.ServerRackMachine;
 import com.norwood.wfcore.rack.client.ServerRackRenderer;
+import com.norwood.wfcore.sensor.SeismicStationMachine;
+import com.norwood.wfcore.sensor.ThermalStationMachine;
+import com.norwood.wfcore.sensor.client.SeismicStationRenderer;
+import com.norwood.wfcore.sensor.client.SensorProbe;
+import com.norwood.wfcore.sensor.client.ThermalStationRenderer;
 
 @EventBusSubscriber(modid = WFCore.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class WFClientEvents {
@@ -80,6 +85,7 @@ public class WFClientEvents {
             visualize(WFMachines.SERVER_RACK.getBlockEntityType(),
                     GemRenderMachineVisual.of(ServerRackRenderer.CABINET, new BlockPos(0, 0, -1), new BlockPos(0, 1, 0)));
             RackProbe.registerClient();
+            SensorProbe.register();
             if (RailStations.isLoaded()) {
                 RailStationsClient.init();
                 DroneBasesClient.init();
@@ -105,6 +111,12 @@ public class WFClientEvents {
         event.registerBlockEntityRenderer(
                 (BlockEntityType<ServerRackMachine>) WFMachines.SERVER_RACK.getBlockEntityType(),
                 ServerRackRenderer::new);
+        event.registerBlockEntityRenderer(
+                (BlockEntityType<SeismicStationMachine>) WFMachines.SEISMIC_STATION.getBlockEntityType(),
+                SeismicStationRenderer::new);
+        event.registerBlockEntityRenderer(
+                (BlockEntityType<ThermalStationMachine>) WFMachines.THERMAL_STATION.getBlockEntityType(),
+                ThermalStationRenderer::new);
         event.registerBlockEntityRenderer(WFBlocks.DEPOSIT_BE.get(), DepositBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(WFBlocks.FOUNDRY_CASTING_BE.get(), FoundryCastingRenderer::new);
         if (RailStations.isLoaded()) {

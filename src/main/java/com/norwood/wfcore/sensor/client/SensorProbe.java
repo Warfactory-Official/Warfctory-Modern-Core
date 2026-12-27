@@ -1,0 +1,63 @@
+package com.norwood.wfcore.sensor.client;
+
+import java.util.List;
+import java.util.Locale;
+
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.Vec3;
+
+import com.norwood.wfcore.WFCore;
+import com.norwood.wfcore.sensor.SeismicStationMachine;
+import com.norwood.wfcore.sensor.SensorStationMachine;
+import com.norwood.wfcore.sensor.SensorStationMachine.Status;
+import com.norwood.wfcore.sensor.ThermalStationMachine;
+import com.wf.wflib.probe.api.ProbeContext;
+import com.wf.wflib.probe.api.ProbeInfo;
+import com.wf.wflib.probe.api.ProbeNode;
+import com.wf.wflib.probe.api.ProbeProviders;
+
+public final class SensorProbe {
+
+    private static final String KEY = "wfcore.sensor.";
+    private static final int DIM = 0xFFB8AEA3;
+
+    private SensorProbe() {}
+
+    public static void register() {
+        ProbeProviders.addBlockNodes(WFCore.id("sensor_station"), be -> be instanceof SensorStationMachine station && station.isFormed(),
+                SensorProbe::nodes, ProbeProviders.CAPABILITY_PRIORITY);
+    }
+
+    private static void nodes(List<ProbeNode> out, ProbeContext ctx, BlockEntity be) {
+        SensorStationMachine station = (SensorStationMachine) be;
+        Direction front = station.getFrontFacing();
+        Vec3 at = Vec3.atCenterOf(station.getBlockPos()).relative(front, 0.52);
+        out.add(new ProbeNode("station", at, info -> readout(info, station)).colour(StationDisplay.tone(station.getStatus())));
+    }
+
+    private static void readout(ProbeInfo info, SensorStationMachine station) {
+        Status status = station.getStatus();
+        int tone = StationDisplay.tone(status);
+        info.title(station.getDefinition().asStack().getHoverName());
+        String name = status.name().toLowerCase(Locale.ROOT);
+        info.text(Component.translatable(StationDisplay.statusKey(station)), tone);
+        if (status == Status.STARTING) {
+            float left = station.getStartTicks() - station.getProgress(0);
+            info.bar(1 - left / station.getStartTicks(), 110, tone, Component.translatable(KEY + "ready_in", (int) Math.ceil(left / 20)));
+        } else if (status != Status.ONLINE) {
+            info.text(Component.translatable(KEY + "help." + name), DIM);
+        }
+        info.entry(Component.translatable(KEY + "range"), Component.translatable(KEY + "blocks", (int) station.getRange()));
+        if (station.getHops() >= 0) {
+            info.entry(Component.translatable(KEY + "link"), Component.translatable(KEY + "hops", station.getHops()));
+        }
+        if (station instanceof SeismicStationMachine seismic && seismic.getHeardAt() > 0) {
+            info.entry(Component.translatable(KEY + "heard"), Component.translatable(KEY + "blocks", seismic.getHeardDistance()));
+        }
+        if (station instanceof ThermalStationMachine thermal && status == Status.ONLINE) {
+            info.entry(Component.translatable(KEY + "contacts"), Component.literal(Integer.toString(thermal.getContacts().length)));
+        }
+    }
+}

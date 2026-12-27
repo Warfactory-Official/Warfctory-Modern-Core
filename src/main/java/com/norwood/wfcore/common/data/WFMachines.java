@@ -9,6 +9,7 @@ import com.gregtechceu.gtceu.api.data.chemical.material.Material;
 import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
 import com.gregtechceu.gtceu.api.machine.MachineDefinition;
 import com.gregtechceu.gtceu.api.registry.registrate.entry.MachineEntry;
+import com.gregtechceu.gtceu.api.machine.MachineInstanceFactory;
 import com.gregtechceu.gtceu.api.machine.MultiblockMachineDefinition;
 import com.gregtechceu.gtceu.api.machine.multiblock.PartAbility;
 import com.gregtechceu.gtceu.api.machine.multiblock.WorkableElectricMultiblockMachine;
@@ -35,6 +36,9 @@ import com.norwood.wfcore.WFCore;
 import com.norwood.wfcore.common.machine.*;
 import com.norwood.wfcore.rack.RackBlocks;
 import com.norwood.wfcore.rack.ServerRackMachine;
+import com.norwood.wfcore.sensor.SeismicStationMachine;
+import com.norwood.wfcore.sensor.SensorStationMachine;
+import com.norwood.wfcore.sensor.ThermalStationMachine;
 import com.norwood.wfcore.radar.RadarProfile;
 import com.norwood.wfcore.common.machine.crafting.CraftingStationMachine;
 import com.norwood.wfcore.integration.warforge.WarforgeIntegration;
@@ -46,6 +50,7 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
+import java.util.function.Supplier;
 import java.util.List;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
@@ -67,6 +72,8 @@ public class WFMachines {
     public static MachineEntry<MultiblockMachineDefinition> MV_NETWORK_SWITCH;
     public static MachineEntry<MultiblockMachineDefinition> LARGE_TRANSFORMER;
     public static MachineEntry<MultiblockMachineDefinition> SERVER_RACK;
+    public static MachineEntry<MultiblockMachineDefinition> SEISMIC_STATION;
+    public static MachineEntry<MultiblockMachineDefinition> THERMAL_STATION;
     public static MachineEntry<MultiblockMachineDefinition> LARGE_BLAST_FURNACE;
     public static MachineEntry<MultiblockMachineDefinition> SOLARIS_FURNACE;
     public static MachineEntry<MultiblockMachineDefinition> PRIMITIVE_ALLOYER;
@@ -308,6 +315,11 @@ public class WFMachines {
                         WFCore.id("block/multiblock/server_rack"));
         rack.block(RackBlocks.Controller::new).build();
         SERVER_RACK = rack.register();
+
+        SEISMIC_STATION = sensorStation("seismic", "Seismic Borehole Station", SeismicStationMachine::new,
+                SeismicStationMachine.SLICES, () -> WFBlocks.ALUMINIUM_SHEET_CASING.get(), "block/casings/aluminium_sheet_casing");
+        THERMAL_STATION = sensorStation("thermal", "Thermal Watchtower", ThermalStationMachine::new,
+                ThermalStationMachine.SLICES, () -> WFBlocks.BOLTABLE_CASING_BOLTED.get(), "block/casings/boltable_casing_bolted");
 
         CRAFTING_STATION = WF_MACHINES.multiblock("crafting_station", CraftingStationMachine::new)
                 .langValue("Crafting Station")
@@ -1349,5 +1361,44 @@ public class WFMachines {
 
     private static Block matBlock(Material material) {
         return ChemicalHelper.getBlock(TagPrefix.block, material);
+    }
+
+    private static <T extends SensorStationMachine> MachineEntry<MultiblockMachineDefinition> sensorStation(String kind, String lang,
+                                                                                                            MachineInstanceFactory<T> factory,
+                                                                                                            String[][] slices,
+                                                                                                            Supplier<? extends Block> housing,
+                                                                                                            String housingTexture) {
+        String tooltip = "wfcore.sensor." + kind + ".tooltip";
+        return WF_MACHINES.multiblock(kind + "_station", factory)
+                .langValue(lang)
+                .hasBER(false)
+                .appearanceBlock(housing)
+                .rotationState(RotationState.NON_Y_AXIS)
+                .allowExtendedFacing(false)
+                .allowFlip(false)
+                .tooltips(Component.translatable(tooltip + 0), Component.translatable(tooltip + 1), Component.translatable(tooltip + 2))
+                .pattern(definition -> {
+                    var pattern = MultiblockPatternBuilder.start(
+                            RelativeDirection.BACK, RelativeDirection.UP, RelativeDirection.RIGHT);
+                    for (String[] slice : slices) {
+                        pattern.slice(slice);
+                    }
+                    return pattern
+                            .where('S', controller(blocks(definition.getBlock())))
+                            .where('B', blocks(WFBlocks.CONCRETE_BASE.get()))
+                            .where('P', blocks(GTBlocks.CASING_STEEL_PIPE.get()))
+                            .where('F', frames(WFMaterials.GalvanizedSteel))
+                            .where('A', blocks(WFBlocks.ALUMINIUM_SHEET_CASING.get()))
+                            .where('C', blocks(WFBlocks.CONDENSED_CABLES.get()))
+                            .where('H', blocks(housing.get()))
+                            .where('K', blocks(housing.get())
+                                    .or(abilities(PartAbility.INPUT_ENERGY).setMinGlobalLimited(1).setMaxGlobalLimited(2, 1))
+                                    .or(autoAbilities(true, false, false)))
+                            .where('a', air())
+                            .where(' ', any())
+                            .build();
+                })
+                .workableCasingModel(WFCore.id(housingTexture), WFCore.id("block/multiblock/server_rack"))
+                .register();
     }
 }
