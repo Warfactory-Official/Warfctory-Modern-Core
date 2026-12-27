@@ -38,20 +38,20 @@ import com.norwood.wfcore.client.render.gltf.AnimTransition;
 import com.norwood.wfcore.common.data.WFItems;
 import com.norwood.wfcore.common.sound.WFSounds;
 import com.norwood.wfcore.integration.combinedassault.drone.automation.AutomationFitting;
-import com.wf.wflib.build.BlueprintLibrary;
-import com.wf.wflib.build.BuildSystem;
-import com.wf.wflib.build.ConstructionPlan;
-import com.wf.wflib.build.Placement;
-import com.wf.wflib.build.SalvagePlan;
-import com.wf.wflib.build.SiteRules;
+import com.wf.wflib.build.api.BlueprintLibrary;
+import com.wf.wflib.build.api.BuildContent;
+import com.wf.wflib.build.api.ConstructionPlan;
+import com.wf.wflib.build.api.Placement;
+import com.wf.wflib.build.api.SalvagePlan;
+import com.wf.wflib.build.api.SiteRules;
 import com.wf.wflib.build.api.Blueprint;
 import com.wf.wflib.build.api.BlueprintFormat;
 import com.wf.wflib.build.api.BuildJobs;
 import com.wf.wflib.build.api.WorkBase;
 import com.wf.wflib.build.api.WorkBases;
 import com.wf.wflib.build.api.WorkPlan;
-import com.wf.wflib.build.plan.BlueprintRef;
-import com.wf.wflib.build.plan.BlueprintSpot;
+import com.wf.wflib.build.api.BlueprintRef;
+import com.wf.wflib.build.api.BlueprintSpot;
 import com.wf.wflib.compat.api.TerritoryVerdict;
 import com.wf.wflib.drone.api.DroneEntity;
 import com.wf.wflib.drone.api.DroneMission;
@@ -516,13 +516,13 @@ public class ConstructionDepotMachine extends DroneBaseMachine implements WorkBa
     }
 
     void insert(Player player) {
-        ItemStack sheet = player.getMainHandItem().has(BuildSystem.BLUEPRINT) ? player.getMainHandItem() : player.getOffhandItem();
-        BlueprintRef ref = sheet.get(BuildSystem.BLUEPRINT);
+        ItemStack sheet = player.getMainHandItem().has(BuildContent.BLUEPRINT) ? player.getMainHandItem() : player.getOffhandItem();
+        BlueprintRef ref = sheet.get(BuildContent.BLUEPRINT);
         if (ref == null) {
             refuse("no written blueprint in your hands");
             return;
         }
-        BlueprintSpot spot = sheet.get(BuildSystem.SPOT);
+        BlueprintSpot spot = sheet.get(BuildContent.SPOT);
         if (spot != null && !spot.level().equals(getLevel().dimension())) {
             refuse("its site is in another dimension");
             return;
