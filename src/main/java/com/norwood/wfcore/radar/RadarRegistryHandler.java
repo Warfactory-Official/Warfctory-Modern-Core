@@ -1,5 +1,10 @@
 package com.norwood.wfcore.radar;
 
+import net.neoforged.neoforge.event.VanillaGameEvent;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.neoforged.neoforge.event.level.BlockEvent;
@@ -15,7 +20,7 @@ import com.norwood.wfcore.radar.data.RadarRegistryData;
  *
  * <p>
  * The 1.12.2 version mixed into vanilla {@code World#addTileEntity}/{@code removeTileEntity};
- * modern uses Forge's block place/break events, which is enough since {@link RadarRegistryData} is
+ * modern uses block and game events; {@link RadarRegistryData} is
  * persisted {@link net.minecraft.world.level.saveddata.SavedData} (positions survive chunk unloads).
  *
  * <p>
@@ -28,28 +33,36 @@ public class RadarRegistryHandler {
 
     @SubscribeEvent
     public void onBlockPlace(BlockEvent.EntityPlaceEvent event) {
-        if (!(event.getLevel() instanceof ServerLevel level)) {
-            return;
-        }
-        try {
-            ResourceLocation id = BuiltInRegistries.BLOCK.getKey(event.getPlacedBlock().getBlock());
-            if (id != null && RadarConfig.isWhitelisted(id)) {
-                RadarRegistryData.get(level).addMachine(event.getPos(), RadarConfig.getValue(id));
-            }
-        } catch (Exception | LinkageError t) {
-            logRadarFailure(t);
-        }
+        update(event.getLevel(), event.getPos(), event.getPlacedBlock(), true);
     }
 
     @SubscribeEvent
     public void onBlockBreak(BlockEvent.BreakEvent event) {
-        if (!(event.getLevel() instanceof ServerLevel level)) {
+        update(event.getLevel(), event.getPos(), event.getState(), false);
+    }
+
+    /** Construction drones fire no block place or break event. */
+    @SubscribeEvent
+    public void onGameEvent(VanillaGameEvent event) {
+        boolean placed = event.getVanillaEvent().is(GameEvent.BLOCK_PLACE.key());
+        if ((placed || event.getVanillaEvent().is(GameEvent.BLOCK_DESTROY.key())) && event.getContext().affectedState() != null) {
+            update(event.getLevel(), BlockPos.containing(event.getEventPosition()), event.getContext().affectedState(), placed);
+        }
+    }
+
+    private static void update(LevelAccessor world, BlockPos pos, BlockState state, boolean placed) {
+        if (!(world instanceof ServerLevel level)) {
             return;
         }
         try {
-            ResourceLocation id = BuiltInRegistries.BLOCK.getKey(event.getState().getBlock());
-            if (id != null && RadarConfig.isWhitelisted(id)) {
-                RadarRegistryData.get(level).removeMachine(event.getPos());
+            ResourceLocation id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+            if (!RadarConfig.isWhitelisted(id)) {
+                return;
+            }
+            if (placed) {
+                RadarRegistryData.get(level).addMachine(pos, RadarConfig.getValue(id));
+            } else {
+                RadarRegistryData.get(level).removeMachine(pos);
             }
         } catch (Exception | LinkageError t) {
             logRadarFailure(t);

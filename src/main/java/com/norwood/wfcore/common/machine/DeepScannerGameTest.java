@@ -4,6 +4,8 @@ import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.common.data.GTMachines;
 
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -187,6 +189,19 @@ public class DeepScannerGameTest {
                     }
                 })
                 .thenSucceed();
+    }
+
+    @GameTest(template = ARENA)
+    public static void aMachineSetByADroneIsATarget(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(4, 3, 4));
+        BlockState furnace = Blocks.FURNACE.defaultBlockState();
+        level.setBlockAndUpdate(at, furnace);
+        level.gameEvent(GameEvent.BLOCK_PLACE, at, GameEvent.Context.of(furnace));
+        helper.assertTrue(RadarRegistryData.get(level).snapshot().containsKey(at.asLong()), "placed, not a target");
+        level.destroyBlock(at, false);
+        helper.assertFalse(RadarRegistryData.get(level).snapshot().containsKey(at.asLong()), "gone, still a target");
+        helper.succeed();
     }
 
     @GameTest(template = ARENA)
