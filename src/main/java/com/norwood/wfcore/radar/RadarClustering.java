@@ -98,7 +98,8 @@ public final class RadarClustering {
      */
     public static CompletableFuture<List<ClusterData>> scan(ServerLevel level, RadarProfile profile, BlockPos origin) {
         if (profile.range() > 0) {
-            return calculateDBSCAN(collectTargets(level, profile, origin), profile.eps(), profile.minPts());
+            return calculateDBSCAN(collectTargets(level, profile, origin), profile.eps(), profile.minPts(),
+                    profile.deepScanner);
         }
         long now = level.getGameTime();
         Map<RadarProfile, Cached> perProfile = CACHE.computeIfAbsent(level, l -> new HashMap<>());
@@ -109,8 +110,8 @@ public final class RadarClustering {
                 return cached.future();
             }
         }
-        CompletableFuture<List<ClusterData>> future =
-                calculateDBSCAN(collectTargets(level, profile, origin), profile.eps(), profile.minPts());
+        CompletableFuture<List<ClusterData>> future = calculateDBSCAN(collectTargets(level, profile, origin),
+                profile.eps(), profile.minPts(), profile.deepScanner);
         Cached entry = new Cached(now, future);
         perProfile.put(profile, entry);
         // Completes off-thread; evict on the server thread, only if still this entry.
@@ -124,6 +125,12 @@ public final class RadarClustering {
 
     public static CompletableFuture<List<ClusterData>> calculateDBSCAN(Map<IntCoord2, DataPoint> objMap,
                                                                        int eps, int minPts) {
+        return calculateDBSCAN(objMap, eps, minPts, false);
+    }
+
+    /** @param onStructures centre on the cluster's machines when it has any, not on wandering players */
+    private static CompletableFuture<List<ClusterData>> calculateDBSCAN(Map<IntCoord2, DataPoint> objMap,
+                                                                        int eps, int minPts, boolean onStructures) {
         return CompletableFuture.supplyAsync(() -> {
             DBSCANClusterer<IntCoord2> dbscan = new DBSCANClusterer<>(eps, minPts);
             List<Cluster<IntCoord2>> clusters = dbscan.cluster(new ArrayList<>(objMap.keySet()));
@@ -151,12 +158,23 @@ public final class RadarClustering {
 
                 int population = 0;
                 int value = 0;
+                long structureX = 0, structureZ = 0;
                 for (IntCoord2 point : points) {
                     DataPoint dataPoint = objMap.get(point);
                     switch (dataPoint.type()) {
                         case PLAYER -> population++;
-                        case STRUCTURE -> value += dataPoint.value() > 0 ? dataPoint.value() : 1;
+                        case STRUCTURE -> {
+                            value += dataPoint.value() > 0 ? dataPoint.value() : 1;
+                            structureX += point.getX();
+                            structureZ += point.getZ();
+                        }
                     }
+                }
+
+                long structures = points.size() - population;
+                if (onStructures && structures > 0) {
+                    center = new IntCoord2((int) Math.floorDiv(structureX, structures),
+                            (int) Math.floorDiv(structureZ, structures));
                 }
 
                 out.add(new ClusterData(points, center,

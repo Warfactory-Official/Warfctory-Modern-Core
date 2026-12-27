@@ -12,15 +12,21 @@ import java.util.function.Consumer;
  */
 public final class RadarProfile {
 
-    public static final RadarProfile RADAR = new RadarProfile("radar", true, 200, 10, 2000, 5000, 128, 3,
+    public static final RadarProfile RADAR = new RadarProfile("radar", true, false, 200, 10, 2000, 5000, 128, 3,
             GTValues.HV, 128, 15000, 0, 0, 1.0, 1.0);
-    public static final RadarProfile SEISMIC = new RadarProfile("seismic_radar", false, 48, 3, 200, 500, 16, 2,
-            GTValues.MV, 16, 6000, 1024, 32, 4.0, 0.0);
+    /** The Deep Scanner. */
+    public static final RadarProfile SEISMIC = new RadarProfile("seismic_radar", false, true, 48, 3, 0, 0, 0, 0,
+            GTValues.LV, 0, 24000, 1024, 32, 1.0, 0.0);
 
     /** Machine id; lang keys {@code wfcore.machine.<name>.*}. */
     public final String name;
     /** Radar dish gates: Y >= 100 + sky access. */
     public final boolean needsSky;
+    /**
+     * No data stick or calibrators, scan time and draw fixed at {@code minTier}, finds are rough areas anchored on
+     * machines, and deep players in range hear it.
+     */
+    public final boolean deepScanner;
     final Defaults defaults;
 
     volatile int eps;
@@ -44,12 +50,13 @@ public final class RadarProfile {
                     int calibBaseCount, int minTier, int baseCWUt, int scanTicks, int range, int depthThreshold,
                     double deepMultiplier, double shallowMultiplier) {}
 
-    private RadarProfile(String name, boolean needsSky, int eps, int minPts, int calibMinDistance,
+    private RadarProfile(String name, boolean needsSky, boolean deepScanner, int eps, int minPts, int calibMinDistance,
                          int calibMaxDistance, int calibTolerance, int calibBaseCount, int minTier, int baseCWUt,
                          int scanTicks, int range, int depthThreshold, double deepMultiplier,
                          double shallowMultiplier) {
         this.name = name;
         this.needsSky = needsSky;
+        this.deepScanner = deepScanner;
         this.defaults = new Defaults(eps, minPts, calibMinDistance, calibMaxDistance, calibTolerance,
                 calibBaseCount, minTier, baseCWUt, scanTicks, range, depthThreshold, deepMultiplier,
                 shallowMultiplier);
@@ -113,7 +120,7 @@ public final class RadarProfile {
     public int minTier() { return minTier; }
     /** CWU/t at {@code minTier} and {@code minTier + 1}; x4 per tier above. */
     public int baseCWUt() { return baseCWUt; }
-    /** Scan ticks at {@code minTier}; x0.8 per tier above. */
+    /** Scan ticks at {@code minTier}; x0.8 per tier above unless {@link #deepScanner}. */
     public int scanTicks() { return scanTicks; }
     /** Horizontal radius around the machine; 0 = whole level. */
     public int range() { return range; }

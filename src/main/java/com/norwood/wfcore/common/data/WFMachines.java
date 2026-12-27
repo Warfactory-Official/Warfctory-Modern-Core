@@ -40,7 +40,6 @@ import com.norwood.wfcore.sensor.SeismicStationMachine;
 import com.norwood.wfcore.sensor.SensorStationMachine;
 import com.norwood.wfcore.sensor.SonarStationMachine;
 import com.norwood.wfcore.sensor.ThermalStationMachine;
-import com.norwood.wfcore.radar.RadarProfile;
 import com.norwood.wfcore.common.machine.crafting.CraftingStationMachine;
 import com.norwood.wfcore.integration.warforge.WarforgeIntegration;
 import com.norwood.wfcore.integration.warforge.WarforgeMachines;
@@ -610,11 +609,12 @@ public class WFMachines {
                 .appearanceBlock(() -> WFBlocks.ALUMINIUM_SHEET_CASING.get())
                 .hasBER(false)
                 .allowExtendedFacing(false)
+                .allowFlip(false)
                 .pattern(definition -> {
                     var pattern = MultiblockPatternBuilder.start(
-                                RelativeDirection.RIGHT, RelativeDirection.UP, RelativeDirection.FRONT);
-                    for (String[] aisle : RadarStructure.AISLES) {
-                        pattern.slice(aisle);
+                                RelativeDirection.BACK, RelativeDirection.UP, RelativeDirection.RIGHT);
+                    for (String[] slice : RadarPlatform.SLICES) {
+                        pattern.slice(slice);
                     }
                     return pattern
                             .where('A', controller(blocks(definition.getBlock())))
@@ -629,47 +629,42 @@ public class WFMachines {
                                     .or(autoAbilities(true, false, false)))
                             .where('E', blocks(WFBlocks.GALVANIZED_STEEL_CASING.get()))
                             .where('F', blocks(WFBlocks.CONDENSED_CABLES.get()))
-                            .where('G', blocks(matBlock(WFMaterials.GalvanizedSteel.value())))
-                            // Requires the bolted casing block: built with the unbolted casing, then bolted
-                            // into place with the bolt gun to complete the structure (1.12.2 mechanic).
-                            .where('H', blocks(WFBlocks.BOLTABLE_CASING_BOLTED.get()))
-                            .where('I', frames(GTMaterials.Aluminium))
-                            .where('J', blocks(matBlock(GTMaterials.Aluminium.value())))
                             .where(' ', any())
                             .build();
                 })
                 .workableCasingModel(WFCore.id("block/casings/aluminium_sheet_casing"),
-                        WFCore.id("block/multiblock/radar"))
+                        WFCore.id("block/multiblock/server_rack"))
                 .register();
 
-        SEISMIC_RADAR = WF_MACHINES.multiblock("seismic_radar", info -> new RadarMachine(info, RadarProfile.SEISMIC))
-                .langValue("Seismic Radar")
+        SEISMIC_RADAR = WF_MACHINES.multiblock("seismic_radar", DeepScannerMachine::new)
+                .langValue("Deep Scanner")
                 .appearanceBlock(() -> WFBlocks.ALUMINIUM_SHEET_CASING.get())
+                .hasBER(false)
                 .allowExtendedFacing(false)
+                .allowFlip(false)
                 .tooltips(Component.translatable("wfcore.machine.seismic_radar.tooltip"))
-                .pattern(definition -> MultiblockPatternBuilder.start(
-                                RelativeDirection.BACK, RelativeDirection.UP, RelativeDirection.RIGHT)
-                        .slice("BBBBB", "CKAKC", "CDDDC", "     ")
-                        .slice("BBBBB", "KFFFK", "DEGED", "  I  ")
-                        .slice("BBBBB", "CKKKC", "CDDDC", "     ")
-                        .where('A', controller(blocks(definition.getBlock())))
-                        .where('B', blocks(WFBlocks.CONCRETE_BASE.get()))
-                        .where('C', frames(WFMaterials.GalvanizedSteel))
-                        .where('D', blocks(WFBlocks.ALUMINIUM_SHEET_CASING.get()))
-                        .where('K', blocks(WFBlocks.ALUMINIUM_SHEET_CASING.get())
-                                .or(abilities(PartAbility.INPUT_ENERGY).setMinGlobalLimited(1)
-                                        .setMaxGlobalLimited(2, 1))
-                                .or(abilities(PartAbility.COMPUTATION_DATA_RECEPTION).setMaxGlobalLimited(1, 1))
-                                .or(autoAbilities(true, false, false)))
-                        .where('E', blocks(WFBlocks.GALVANIZED_STEEL_CASING.get()))
-                        .where('F', blocks(WFBlocks.CONDENSED_CABLES.get()))
-                        .where('G', blocks(matBlock(WFMaterials.GalvanizedSteel.value())))
-                        .where('I', frames(GTMaterials.Aluminium))
-                        .where(' ', any())
-                        .build())
-                // TODO: placeholder look (GT large miner overlay); no glTF model.
+                .pattern(definition -> {
+                    var pattern = MultiblockPatternBuilder.start(
+                            RelativeDirection.BACK, RelativeDirection.UP, RelativeDirection.RIGHT);
+                    for (String[] slice : DeepScannerMachine.SLICES) {
+                        pattern.slice(slice);
+                    }
+                    return pattern
+                            .where('A', controller(blocks(definition.getBlock())))
+                            .where('B', blocks(WFBlocks.CONCRETE_BASE.get()))
+                            .where('C', frames(WFMaterials.GalvanizedSteel))
+                            .where('D', blocks(WFBlocks.ALUMINIUM_SHEET_CASING.get()))
+                            .where('K', blocks(WFBlocks.ALUMINIUM_SHEET_CASING.get())
+                                    .or(abilities(PartAbility.INPUT_ENERGY).setMinGlobalLimited(1)
+                                            .setMaxGlobalLimited(2, 1))
+                                    .or(autoAbilities(true, false, false)))
+                            .where('E', blocks(WFBlocks.GALVANIZED_STEEL_CASING.get()))
+                            .where('a', air())
+                            .where(' ', any())
+                            .build();
+                })
                 .workableCasingModel(WFCore.id("block/casings/aluminium_sheet_casing"),
-                        GTCEu.id("block/multiblock/large_miner"))
+                        WFCore.id("block/multiblock/server_rack"))
                 .register();
 
         SATELLITE_CALIBRATOR = WF_MACHINES.multiblock("satellite_distance_calibrator", CalibratorMachine::new)
@@ -693,7 +688,7 @@ public class WFMachines {
                             .toMultiPredicate()
                             .setController(true);
                     return MultiblockPatternBuilder.start(
-                                RelativeDirection.RIGHT, RelativeDirection.UP, RelativeDirection.FRONT)
+                                RelativeDirection.BACK, RelativeDirection.UP, RelativeDirection.RIGHT)
                             .slice("ASA", "F F", "F F", "AAA", "PPP")
                             .slice("AAA", " C ", " C ", "ACA", "PPP")
                             .slice("AAA", "F F", "F F", "AAA", "PPP")

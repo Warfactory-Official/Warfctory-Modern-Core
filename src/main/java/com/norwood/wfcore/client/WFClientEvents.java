@@ -38,6 +38,10 @@ import com.norwood.wfcore.integration.combinedassault.VehicleGate;
 import com.norwood.wfcore.rack.RackProbe;
 import com.norwood.wfcore.rack.ServerRackMachine;
 import com.norwood.wfcore.rack.client.ServerRackRenderer;
+import com.norwood.wfcore.common.machine.DeepScannerMachine;
+import com.norwood.wfcore.common.machine.RadarMachine;
+import com.norwood.wfcore.radar.client.DeepScannerRenderer;
+import com.norwood.wfcore.radar.client.RadarRenderer;
 import com.norwood.wfcore.sensor.SeismicStationMachine;
 import com.norwood.wfcore.sensor.SonarStationMachine;
 import com.norwood.wfcore.sensor.ThermalStationMachine;
@@ -52,9 +56,6 @@ public class WFClientEvents {
     // Declaring these in static fields is the whole of the registration: GemRender treats a declared
     // handle as an asset it must import, and does the import at the end of a resource reload on the
     // render thread. Nothing is loaded here, and nothing is loaded by whichever visual asks first.
-
-    /** Shared radar dish model; the mesh, atlas and clips load once and every radar visual reuses them. */
-    public static final MachineModel RADAR_MODEL = new MachineModel(WFCore.id("model/radar.gltf"));
 
     /** Shared drilling-rig model; states {@code idle}/{@code running} driven by the drill rig machine. */
     public static final MachineModel DRILL_RIG_MODEL = new MachineModel(WFCore.id("model/drill_rig.glb"));
@@ -78,8 +79,6 @@ public class WFClientEvents {
             if (VehicleGate.isLoaded()) {
                 AssemblyLines.install();
             }
-            visualize(WFMachines.RADAR.getBlockEntityType(),
-                    GemRenderMachineVisual.of(RADAR_MODEL, new BlockPos(0, 15, 0)));
             visualize(WFMachines.DRILL_RIG.getBlockEntityType(),
                     GemRenderMachineVisual.of(DRILL_RIG_MODEL, new BlockPos(0, -2, 1)));
             visualize(WFMachines.RESEARCH_UNIT.getBlockEntityType(),
@@ -113,6 +112,12 @@ public class WFClientEvents {
         event.registerBlockEntityRenderer(
                 (BlockEntityType<ServerRackMachine>) WFMachines.SERVER_RACK.getBlockEntityType(),
                 ServerRackRenderer::new);
+        event.registerBlockEntityRenderer(
+                (BlockEntityType<RadarMachine>) WFMachines.RADAR.getBlockEntityType(),
+                RadarRenderer::new);
+        event.registerBlockEntityRenderer(
+                (BlockEntityType<DeepScannerMachine>) WFMachines.SEISMIC_RADAR.getBlockEntityType(),
+                DeepScannerRenderer::new);
         event.registerBlockEntityRenderer(
                 (BlockEntityType<SeismicStationMachine>) WFMachines.SEISMIC_STATION.getBlockEntityType(),
                 SeismicStationRenderer::new);

@@ -15,64 +15,51 @@ import com.gregtechceu.gtceu.api.machine.multiblock.part.MultiblockPartMachine;
 import com.gregtechceu.gtceu.api.machine.multiblock.MultiblockControllerMachine;
 import com.gregtechceu.gtceu.api.machine.trait.notifiable.NotifiableItemStackHandler;
 import com.gregtechceu.gtceu.api.misc.EnergyContainerList;
-import com.gregtechceu.gtceu.api.multiblock.util.RelativeDirection;
+import com.gregtechceu.gtceu.api.transfer.item.CustomItemStackHandler;
 import com.gregtechceu.gtceu.common.data.GTItems;
 import com.gregtechceu.gtceu.utils.GTUtil;
 
 import com.gregtechceu.gtceu.api.sync_system.annotations.SyncToClient;
 import com.gregtechceu.gtceu.api.sync_system.annotations.SaveField;
-import com.gregtechceu.gtceu.common.mui.GTGuiTextures;
 
-import brachy.modularui.api.drawable.Text;
-import brachy.modularui.api.widget.IWidget;
 import brachy.modularui.factory.PosGuiData;
+import brachy.modularui.screen.ModularPanel;
 import brachy.modularui.screen.UISettings;
-import brachy.modularui.value.sync.InteractionSyncHandler;
 import brachy.modularui.value.sync.PanelSyncManager;
-import brachy.modularui.value.sync.StringSyncValue;
-import brachy.modularui.widget.ParentWidget;
-import brachy.modularui.widgets.ButtonWidget;
-import brachy.modularui.widgets.layout.Flow;
-import brachy.modularui.widgets.slot.ItemSlot;
-import brachy.modularui.widgets.slot.ModularSlot;
 
-import com.norwood.wfcore.common.mui.WFMuiWidgets;
 
+import net.minecraft.util.Mth;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.phys.Vec3;
 
 import com.norwood.wfcore.WFCore;
-import com.norwood.wfcore.client.render.gltf.AnimTransition;
-import com.norwood.wfcore.client.render.gltf.IAnimatedMachine;
+import com.norwood.wfcore.radar.DeepRumble;
 import com.norwood.wfcore.radar.RadarClustering;
+import com.norwood.wfcore.radar.RadarFinds;
+import com.norwood.wfcore.radar.RadarGui;
 import com.norwood.wfcore.radar.RadarProfile;
 import com.norwood.wfcore.radar.RadarDataStick;
 import com.norwood.wfcore.radar.RadarSession;
 import com.norwood.wfcore.radar.data.RadarScanData;
+import com.norwood.wfcore.radar.math.ClusterData;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
-import net.minecraft.world.phys.AABB;
-import com.norwood.wfcore.client.render.mask.RenderMaskManager;
 
 /**
  * Radar multiblock controller. Snapshots online players + registered machines, runs DBSCAN to find bases,
  * and writes the scan UUID onto a data stick for the printer to read back. Scanning is gated on computation:
  * the radar needs a Computation Data Reception hatch fed (over an optical pipe) by a server rack, and stalls
- * without burning energy when the CWU runs short.
+ * without burning energy when the CWU runs short. {@link RadarProfile#deepScanner} drops the stick, session and
+ * computation; its finds only reach the PDA map.
  */
 public class RadarMachine extends MultiblockControllerMachine
-                          implements IMuiMachine, IOpticalComputationReceiver, IAnimatedMachine, IWideRenderBoundsMachine {
+                          implements IMuiMachine, IOpticalComputationReceiver {
 
     private static final double SCAN_TIER_FACTOR = 0.8;
 
@@ -126,9 +113,17 @@ public class RadarMachine extends MultiblockControllerMachine
     /** The clustering under way. Not saved: a scan resumed from disk clusters again. */
     @Nullable
     private UUID pending;
+    /** Set together with {@link #lastScan}. */
+    @Nullable
+    private List<ClusterData> found;
+    private int rumbleIn;
     @SyncToClient
     protected int voltageTier = -1;
+    @SyncToClient
+    protected boolean powered;
     private transient String lastTickLog = "";
+    private float turned, rate;
+    private double turnedAt;
 
     public RadarMachine(BlockEntityCreationInfo info) {
         this(info, RadarProfile.RADAR);
@@ -137,8 +132,8 @@ public class RadarMachine extends MultiblockControllerMachine
     public RadarMachine(BlockEntityCreationInfo info, RadarProfile profile) {
         super(info);
         this.profile = profile;
-        this.dataStickInv = attachTrait(
-                new NotifiableItemStackHandler(1, IO.IN).setFilter(RadarMachine::isDataItem));
+        this.dataStickInv = attachTrait(new NotifiableItemStackHandler(1, IO.IN)
+                .setFilter(stack -> !profile.deepScanner && isDataItem(stack)));
     }
 
     private static boolean isDataItem(ItemStack stack) {
@@ -191,9 +186,11 @@ public class RadarMachine extends MultiblockControllerMachine
         setActive(false);
         setScanProgress(0);
         lastScan = null;
+        found = null;
         pending = null;
-        this.computationReady = false;
+        setComputationReady(false);
         this.availableCWUt = 0;
+        setPowered(false);
         if (tickSub != null) {
             tickSub.unsubscribe();
             tickSub = null;
@@ -209,7 +206,8 @@ public class RadarMachine extends MultiblockControllerMachine
         if (getOffsetTimer() % 10 == 0) {
             int avail = requestCWU(true);
             this.availableCWUt = avail;
-            this.computationReady = avail >= getRequiredCWUt();
+            setComputationReady(avail >= getRequiredCWUt());
+            setPowered(drainEnergy(true));
         }
         if (getOffsetTimer() % 20 == 0 && hasSession()) {
             refreshPlacedMask();
@@ -229,7 +227,7 @@ public class RadarMachine extends MultiblockControllerMachine
         }
         if (!drainEnergy(true)) {
             setAnimAdvancing(false); // power loss mid-scan: freeze the dish where it is
-            tickLog("STALLED: not enough energy (need " + GTValues.VA[Math.max(profile.minTier(), voltageTier)]
+            tickLog("STALLED: not enough energy (need " + drawPerTick()
                     + ", stored " + (energyContainer == null ? "n/a" : energyContainer.getEnergyStored()) + ")");
             return;
         }
@@ -245,6 +243,9 @@ public class RadarMachine extends MultiblockControllerMachine
         }
         setAnimAdvancing(true); // powered and scanning: keep spinning
         tickLog("scanning");
+        if (profile.deepScanner) {
+            tickRumble((ServerLevel) getLevel());
+        }
 
         if (scanProgress <= targetTicks) {
             if (++scanProgress % 20 == 0) {
@@ -257,6 +258,15 @@ public class RadarMachine extends MultiblockControllerMachine
             } else {
                 scanProgress = targetTicks - 1; // wait for the async clustering to finish
             }
+        }
+    }
+
+    private void tickRumble(ServerLevel level) {
+        if (rumbleIn == 0) {
+            rumbleIn = level.random.nextIntBetweenInclusive(DeepRumble.MIN_GAP, DeepRumble.MAX_GAP);
+        }
+        if (--rumbleIn == 0) {
+            DeepRumble.send(level, getBlockPos(), profile);
         }
     }
 
@@ -288,6 +298,20 @@ public class RadarMachine extends MultiblockControllerMachine
         }
     }
 
+    private void setComputationReady(boolean ready) {
+        if (computationReady != ready) {
+            computationReady = ready;
+            syncDataHolder.markClientSyncFieldDirty("computationReady");
+        }
+    }
+
+    private void setPowered(boolean has) {
+        if (powered != has) {
+            powered = has;
+            syncDataHolder.markClientSyncFieldDirty("powered");
+        }
+    }
+
     private void setVoltageTier(int tier) {
         if (voltageTier != tier) {
             voltageTier = tier;
@@ -307,7 +331,7 @@ public class RadarMachine extends MultiblockControllerMachine
         if (energyContainer == null) {
             return false;
         }
-        long energyToDrain = GTValues.VA[Math.max(profile.minTier(), voltageTier)];
+        long energyToDrain = drawPerTick();
         long result = energyContainer.getEnergyStored() - energyToDrain;
         if (result >= 0L && result <= energyContainer.getEnergyCapacity()) {
             if (!simulate) {
@@ -316,6 +340,10 @@ public class RadarMachine extends MultiblockControllerMachine
             return true;
         }
         return false;
+    }
+
+    private long drawPerTick() {
+        return GTValues.VA[profile.deepScanner ? profile.minTier() : Math.max(profile.minTier(), voltageTier)];
     }
 
     public int getRequiredCWUt() {
@@ -349,6 +377,7 @@ public class RadarMachine extends MultiblockControllerMachine
         setFinished(false);
         setScanProgress(0);
         lastScan = null;
+        found = null;
         WFCore.LOGGER.info("[Radar@{}] startScan OK: isActive=true, scanDuration={} ticks, kicking off DBSCAN",
                 getBlockPos(), getScanDurationTicks());
         cluster(serverLevel);
@@ -360,8 +389,11 @@ public class RadarMachine extends MultiblockControllerMachine
         RadarClustering.scan(level, profile, getBlockPos())
                 .thenAcceptAsync(clusters -> {
                     if (id.equals(pending)) {
-                        RadarScanData.get(level).addScan(id, clusters);
+                        if (!profile.deepScanner) {
+                            RadarScanData.get(level).addScan(id, clusters);
+                        }
                         lastScan = id;
+                        found = clusters;
                     }
                 }, level.getServer())
                 .exceptionallyAsync(ex -> {
@@ -380,6 +412,7 @@ public class RadarMachine extends MultiblockControllerMachine
         setScanProgress(0);
         setFinished(false);
         lastScan = null;
+        found = null;
         pending = null;
         setAnimAdvancing(true);
     }
@@ -388,7 +421,11 @@ public class RadarMachine extends MultiblockControllerMachine
         setActive(false);
         setScanProgress(0);
         ItemStack stick = dataStickInv.getStackInSlot(0);
-        if (!stick.isEmpty() && lastScan != null && getLevel() instanceof ServerLevel serverLevel) {
+        if (getLevel() instanceof ServerLevel level && found != null) {
+            RadarFinds.get(level).record(level, getBlockPos(), getOwnerUUID(), profile, found);
+        }
+        if (!profile.deepScanner && !stick.isEmpty() && lastScan != null
+                && getLevel() instanceof ServerLevel serverLevel) {
             // The scan id is a data component now; RadarDataStick owns the accessor.
             UUID previous = RadarDataStick.readScan(stick);
             if (previous != null) {
@@ -399,12 +436,13 @@ public class RadarMachine extends MultiblockControllerMachine
         clearSession();
         setFinished(true);
         lastScan = null;
+        found = null;
         pending = null;
     }
 
     public boolean canScan() {
-        return isFormed() && !isActive && voltageTier >= profile.minTier() && hasDataStick() && isSited() &&
-                !hasMaintenanceProblems() && allCalibratorsPlaced() &&
+        return isFormed() && !isActive && voltageTier >= profile.minTier() && isSited() &&
+                !hasMaintenanceProblems() && (profile.deepScanner || hasDataStick() && allCalibratorsPlaced()) &&
                 drainEnergy(true) && hasComputation();
     }
 
@@ -425,7 +463,8 @@ public class RadarMachine extends MultiblockControllerMachine
     }
 
     public void initiateSession() {
-        if (isActive || voltageTier < profile.minTier() || !(getLevel() instanceof ServerLevel serverLevel)) {
+        if (profile.deepScanner || isActive || voltageTier < profile.minTier()
+                || !(getLevel() instanceof ServerLevel serverLevel)) {
             return;
         }
         long[] targets = RadarSession.generate(serverLevel, getBlockPos(), getCalibratorCount(), profile);
@@ -483,102 +522,34 @@ public class RadarMachine extends MultiblockControllerMachine
         return isActive;
     }
 
+    public boolean isFinished() {
+        return finished;
+    }
+
+    public boolean isPowered() {
+        return powered;
+    }
+
+    public boolean isComputationReady() {
+        return computationReady;
+    }
+
     public boolean isAnimAdvancing() {
         return animAdvancing;
     }
 
-    //////////////////// animated model (drawn by GemRenderMachineVisual) ////////////////////
+    //////////////////// antenna, client ////////////////////
 
-    @Override
-    public String getAnimState() {
-        return isScanning() ? "running" : "idle";
-    }
+    /** Degrees a tick; share of it while not scanning; share gained or lost a tick. */
+    private static final float TURN = 3, IDLE = 0.3F, SPIN_UP = 0.008F;
 
-    @Override
-    public boolean isAnimationRunning() {
-        return isAnimAdvancing();
-    }
-
-    @Override
-    public AnimTransition getAnimTransition(String from, String to) {
-        // spin up instantly, but play the dish's rotation out to its loop end before settling to idle
-        return "running".equals(to) ? AnimTransition.SNAP : AnimTransition.FINISH_LOOP;
-    }
-
-    @Override
-    public Vec3 getModelTransform() {
-        return switch (getFrontFacing()) {
-            case WEST -> new Vec3(-4.5, 10, 0.5);
-            case EAST -> new Vec3(5.5, 10, 0.5);
-            case NORTH -> new Vec3(0.5, 10, -4.5);
-            case SOUTH -> new Vec3(0.5, 10, 5.5);
-            default -> Vec3.ZERO;
-        };
-    }
-
-    @Override
-    public Vec3 getModelScale() {
-        return new Vec3(1.25, 1.25, 1.25);
-    }
-
-    @Override
-    public boolean shouldRenderModel() {
-        return isFormed();
-    }
-
-    /**
-     * The upper dish/tower blocks (structure layers >= 22) the GLTF model visually replaces. Computed
-     * client-side from the controller position + facing and {@link RadarStructure#AISLES}; fully
-     * deterministic, so no server sync is needed. Offsets are laid out along the same relative directions
-     * the pattern is built with ({@code start(FRONT, UP, RIGHT)}).
-     */
-    @Override
-    public Collection<BlockPos> getHiddenBlocks() {
-        final int animatedLayer = 22;
-        String[][] aisles = RadarStructure.AISLES;
-
-        int cChar = -1, cString = -1, cAisle = -1;
-        outer:
-        for (int a = 0; a < aisles.length; a++) {
-            for (int s = 0; s < aisles[a].length; s++) {
-                int idx = aisles[a][s].indexOf('A');
-                if (idx >= 0) {
-                    cAisle = a;
-                    cString = s;
-                    cChar = idx;
-                    break outer;
-                }
-            }
-        }
-        if (cChar < 0) {
-            return List.of();
-        }
-
-        Direction front = getFrontFacing();
-        Direction up = getUpwardsFacing();
-        boolean flipped = isFlipped();
-        Direction charDir = RelativeDirection.FRONT.getRelativeFacing(front, up, flipped);
-        Direction stringDir = RelativeDirection.UP.getRelativeFacing(front, up, flipped);
-        Direction aisleDir = RelativeDirection.RIGHT.getRelativeFacing(front, up, flipped);
-
-        BlockPos controller = getBlockPos();
-        List<BlockPos> hidden = new ArrayList<>();
-        for (int a = 0; a < aisles.length; a++) {
-            for (int s = animatedLayer; s < aisles[a].length; s++) {
-                String layer = aisles[a][s];
-                for (int c = 0; c < layer.length(); c++) {
-                    char ch = layer.charAt(c);
-                    if (ch == ' ' || ch == 'A') {
-                        continue;
-                    }
-                    hidden.add(controller
-                            .relative(charDir, c - cChar)
-                            .relative(stringDir, s - cString)
-                            .relative(aisleDir, a - cAisle));
-                }
-            }
-        }
-        return hidden;
+    /** Turns the antenna on to {@code now}; degrees. */
+    public float turn(double now) {
+        float passed = (float) Math.clamp(now - turnedAt, 0, 20);
+        turnedAt = now;
+        rate = Mth.approach(rate, !powered ? 0 : !isActive ? IDLE : animAdvancing ? 1 : 0, SPIN_UP * passed);
+        turned = (turned + rate * TURN * passed) % 360;
+        return turned;
     }
 
     private boolean isSited() {
@@ -602,6 +573,9 @@ public class RadarMachine extends MultiblockControllerMachine
         if (voltageTier < profile.minTier()) {
             return Integer.MAX_VALUE; // won't scan (see canScan)
         }
+        if (profile.deepScanner) {
+            return profile.scanTicks();
+        }
         // x0.8/tier, not GT's x0.5 overclock: high-voltage scans stay long.
         double ticks = profile.scanTicks() * Math.pow(SCAN_TIER_FACTOR, voltageTier - profile.minTier());
         return (int) Math.round(ticks);
@@ -612,11 +586,9 @@ public class RadarMachine extends MultiblockControllerMachine
         return target <= 0 ? 0 : ((double) scanProgress / target) * 100.0;
     }
 
-
     public long getEnergyDrawPerTick() {
-        return voltageTier < profile.minTier() ? 0 : GTValues.VA[voltageTier];
+        return voltageTier < profile.minTier() ? 0 : drawPerTick();
     }
-
 
     public long getTotalEnergyCost() {
         return getEnergyDrawPerTick() * getScanDurationTicks();
@@ -626,247 +598,100 @@ public class RadarMachine extends MultiblockControllerMachine
         return (long) getRequiredCWUt() * getScanDurationTicks();
     }
 
-    private boolean canPreviewCost() {
-        return isFormed() && voltageTier >= profile.minTier() && getScanDurationTicks() != Integer.MAX_VALUE;
-    }
-    private static String compact(long v) {
-        if (v < 1_000L) {
-            return Long.toString(v);
-        }
-        if (v < 1_000_000L) {
-            return String.format("%.1fk", v / 1_000.0);
-        }
-        if (v < 1_000_000_000L) {
-            return String.format("%.1fM", v / 1_000_000.0);
-        }
-        return String.format("%.1fG", v / 1_000_000_000.0);
-    }
-
-    private String getScanHeaderText() {
-        if (!canPreviewCost()) {
-            return "";
-        }
-        int secs = getScanDurationTicks() / 20;
-        return String.format("§8Full scan ~%dm %02ds:", secs / 60, secs % 60);
-    }
-
-    private String getPowerText() {
-        if (!canPreviewCost()) {
-            return "";
-        }
-        return String.format("§7Power: §f%,d EU/t §8(%s)", getEnergyDrawPerTick(), compact(getTotalEnergyCost()));
-    }
-
-    private String getComputeText() {
-        if (!canPreviewCost()) {
-            return "";
-        }
-        return String.format("§7Compute: §f%d CWU/t §8(%s)", getRequiredCWUt(), compact(getTotalComputationCost()));
-    }
-
     //////////////////// UI ////////////////////
 
-    // The LDLib FancyUI tooltip panel that this used to feed (attachTooltips/TooltipsPanel, and the parts'
-    // attachFancyTooltipsToController) does not exist in GregTech 8.0.0 — the whole api.gui.fancy package
-    // went with IFancyUIMachine. The maintenance hatch now surfaces its own status through the panel
-    // builder's trait configurators, which MachineUIPanelBuilder adds by default, so nothing replaces this.
-
-    /** The session list is capped by sessionPlacedMask being an int, so 32 rows always covers it. */
-    private static final int MAX_SESSION_LINES = 32;
-
     @Override
-    public void buildMainUI(ParentWidget<?> mainWidget, PosGuiData guiData, PanelSyncManager syncManager,
-                            UISettings settings) {
-        StringSyncValue primaryLabel = syncManager.getOrCreateSyncHandler("primaryLabel", StringSyncValue.class,
-                () -> new StringSyncValue(this::getPrimaryButtonText));
-        StringSyncValue secondaryLabel = syncManager.getOrCreateSyncHandler("secondaryLabel", StringSyncValue.class,
-                () -> new StringSyncValue(this::getSecondaryButtonText));
-
-        mainWidget.child(Flow.column()
-                .coverChildren()
-                .childPadding(2)
-                .margin(4, 2)
-                .child(WFMuiWidgets.displayBox(getWidgetsForDisplay(syncManager)))
-                .child(Flow.row()
-                        .coverChildren()
-                        .childPadding(4)
-                        .child(new ButtonWidget<>()
-                                .size(78, 18)
-                                .background(GTGuiTextures.BUTTON)
-                                .overlay(Text.dynamic(() -> Component.literal(primaryLabel.getValue())))
-                                .syncHandler(new InteractionSyncHandler()
-                                        .setOnMousePressed(button -> onPrimaryClick())))
-                        .child(new ButtonWidget<>()
-                                .size(76, 18)
-                                .background(GTGuiTextures.BUTTON)
-                                .overlay(Text.dynamic(() -> Component.literal(secondaryLabel.getValue())))
-                                .syncHandler(new InteractionSyncHandler()
-                                        .setOnMousePressed(button -> onSecondaryClick())))
-                        // Pulling the stick mid-scan would strand the scan with nowhere to write, so the
-                        // slot refuses pickup while active, as the LDLib SlotWidget did.
-                        .child(new ItemSlot()
-                                .slot(new ModularSlot(dataStickInv.storage, 0) {
-
-                                    @Override
-                                    public boolean mayPickup(Player player) {
-                                        return !isActive && super.mayPickup(player);
-                                    }
-                                }.singletonSlotGroup(0))
-                                .background(GTGuiTextures.SLOT))));
+    public ModularPanel<?> buildUI(PosGuiData data, PanelSyncManager syncManager, UISettings settings) {
+        return RadarGui.build(this, syncManager);
     }
 
-    /**
-     * The scrollable status readout: status line, scan progress, and the session's target list.
-     *
-     * <p>
-     * The status line is synced as a finished string rather than recomputed on the client, because
-     * {@link #hasMaintenanceProblems()} reads the maintenance hatch part, which is only resolved on the
-     * server — the client's copy is always null and would silently report "no problems". Everything else
-     * here derives from {@code @SyncToClient} fields or from config, so it is computed in place.
-     */
-    @Override
-    public List<IWidget> getWidgetsForDisplay(PanelSyncManager syncManager) {
-        List<IWidget> widgets = super.getWidgetsForDisplay(syncManager);
-        StringSyncValue statusText = syncManager.getOrCreateSyncHandler("statusText", StringSyncValue.class,
-                () -> new StringSyncValue(this::getStatusText));
-
-        widgets.add(Text.lang("wfcore.machine." + profile.name + ".name").asWidget());
-        widgets.add(Text.dynamic(() -> Component.literal(statusText.getValue())).asWidget());
-        widgets.add(WFMuiWidgets.conditionalLine(() -> isActive,
-                () -> Component.literal(getProgressText())));
-
-        widgets.add(WFMuiWidgets.conditionalLine(this::hasSession,
-                () -> Component.translatable("wfcore.gui.radar.calibrators_progress",
-                        Integer.bitCount(sessionPlacedMask & fullMask(sessionTargetCount)), sessionTargetCount)));
-        for (int i = 0; i < MAX_SESSION_LINES; i++) {
-            final int index = i;
-            widgets.add(WFMuiWidgets.conditionalLine(() -> hasSession() && index < sessionTargetCount,
-                    () -> targetLine(index)));
-        }
-
-        widgets.add(WFMuiWidgets.conditionalLine(() -> !isActive && !finished && canPreviewCost(),
-                () -> Component.literal(getScanHeaderText())));
-        widgets.add(WFMuiWidgets.conditionalLine(() -> !isActive && !finished && canPreviewCost(),
-                () -> Component.literal(getPowerText())));
-        widgets.add(WFMuiWidgets.conditionalLine(() -> !isActive && !finished && canPreviewCost(),
-                () -> Component.literal(getComputeText())));
-        return widgets;
+    public RadarProfile profile() {
+        return profile;
     }
 
-    /** One session line: check mark + target coords + distance/bearing from the radar (computed client-side). */
-    private Component targetLine(int i) {
-        boolean placed = (sessionPlacedMask & (1 << i)) != 0;
-        String mark = placed ? "§a✔" : "§c✘";
-        if (i >= sessionTargets.length) {
-            return Component.literal(String.format("%s §7#%d", mark, i + 1));
-        }
-        int tx = RadarSession.unpackX(sessionTargets[i]);
-        int tz = RadarSession.unpackZ(sessionTargets[i]);
-        double dist = Math.hypot((double) tx - getBlockPos().getX(), (double) tz - getBlockPos().getZ());
-        String brg = bearing(tx - getBlockPos().getX(), tz - getBlockPos().getZ());
-        return Component.literal(String.format("%s §fX %d, Z %d §7(%.1fk %s)", mark, tx, tz, dist / 1000.0, brg));
+    public CustomItemStackHandler getStickStorage() {
+        return dataStickInv.storage;
     }
 
-    /** 8-point compass bearing from a (dx, dz) offset (+X = East, +Z = South). */
-    private static String bearing(double dx, double dz) {
-        double ang = (Math.toDegrees(Math.atan2(dz, dx)) + 360.0) % 360.0;
-        String[] dirs = { "E", "SE", "S", "SW", "W", "NW", "N", "NE" };
-        return dirs[(int) Math.round(ang / 45.0) % 8];
+    public long getBufferedEnergy() {
+        return energyContainer == null ? 0 : energyContainer.getEnergyStored();
     }
 
-    private void onPrimaryClick() {
-        if (isRemote()) {
-            return;
-        }
-        if (isActive) {
-            stopScan();
-            return;
-        }
-        if (!hasSession()) {
-            initiateSession();
-            return;
-        }
-        logScanGates();
-        if (canScan()) {
-            WFCore.LOGGER.info("[Radar@{}] gates passed -> startScan()", getBlockPos());
-            startScan();
-        } else {
-            WFCore.LOGGER.info("[Radar@{}] NOT scanning (isActive={}, canScan={})", getBlockPos(), isActive, canScan());
-        }
+    public long getEnergyBuffer() {
+        return energyContainer == null ? 0 : energyContainer.getEnergyCapacity();
     }
 
-    private void onSecondaryClick() {
-        if (isRemote()) {
-            return;
-        }
-        if (hasSession() && !isActive) {
-            cancelSession();
-        }
+    public int getAvailableCWUt() {
+        return availableCWUt;
     }
 
-    private String getPrimaryButtonText() {
-        String key = isActive ? "wfcore.gui.radar.stop_scan"
-                : !hasSession() ? "wfcore.gui.radar.initiate_session"
-                        : "wfcore.gui.radar.start_scan";
-        return Component.translatable(key).getString();
+    public int getScanProgress() {
+        return scanProgress;
     }
 
-    private String getSecondaryButtonText() {
-        return hasSession() && !isActive
-                ? Component.translatable("wfcore.gui.radar.cancel_session").getString()
-                : "";
+    public long[] getSessionTargets() {
+        return sessionTargets;
     }
 
-    private void logScanGates() {
-        WFCore.LOGGER.info("[Radar@{}] gates: formed={} !active={} tier={}(min {})->{} dataStick={} y>=100={}({}) "
-                        + "skylight={} energyOK={} computationOK={}",
-                getBlockPos(), isFormed(), !isActive, voltageTier, profile.minTier(), voltageTier >= profile.minTier(),
-                hasDataStick(),
-                isCorrectY(), getBlockPos().getY(), hasSkylightAccess(), drainEnergy(true), hasComputation());
-        WFCore.LOGGER.info("[Radar@{}]   detail: energyContainer={} computationProvider={} requiredCWUt={} availCWUt={}",
-                getBlockPos(), energyContainer == null ? "null" : "present",
-                computationProvider == null ? "null" : computationProvider.getClass().getSimpleName(),
-                getRequiredCWUt(), requestCWU(true));
+    public int getSessionTargetCount() {
+        return sessionTargetCount;
     }
 
-    private String getStatusText() {
+    public boolean isPlaced(int target) {
+        return (sessionPlacedMask & (1 << target)) != 0;
+    }
+
+    public int getPlacedCount() {
+        return Integer.bitCount(sessionPlacedMask & fullMask(sessionTargetCount));
+    }
+
+    /** Server only: the maintenance hatch is unknown to the client. */
+    public String statusKey() {
         if (!isFormed()) {
-            return "§cIncomplete structure";
+            return "incomplete";
         }
         if (profile.needsSky && !isCorrectY()) {
-            return "§cMust be built at Y >= 100";
+            return "too_low";
         }
         if (profile.needsSky && !hasSkylightAccess()) {
-            return "§cNeeds sky access";
+            return "no_sky";
         }
         if (voltageTier < profile.minTier()) {
-            return "§cRequires an " + GTValues.VN[profile.minTier()] + "+ energy hatch";
+            return "low_tier";
         }
         if (hasMaintenanceProblems()) {
-            return "§cNeeds maintenance";
+            return "maintenance";
         }
         if (isActive) {
-            return animAdvancing ? "§eScanning..." : "§6Stalled - no power/computation";
+            return animAdvancing ? "scanning" : !powered ? "stalled_power" : "stalled_computing";
         }
         if (finished) {
-            return "§bScan saved to data stick";
+            return profile.deepScanner ? "sent" : "saved";
+        }
+        if (!powered) {
+            return "no_power";
+        }
+        if (profile.deepScanner) {
+            return "ready";
         }
         if (!hasDataStick()) {
-            return "§eInsert a data stick";
+            return "insert_stick";
         }
         if (sessionError == 1) {
-            return "§cCan't fit calibrators (world border)";
+            return "no_room";
         }
         if (!hasSession()) {
-            return "§eInitiate a scan session";
+            return "new_session";
         }
         if (!allCalibratorsPlaced()) {
-            return "§ePlace the satellite calibrators";
+            return "place_calibrators";
         }
-        if (!computationReady) {
-            return String.format("§cNo computation (needs %d CWU/t)", getRequiredCWUt());
-        }
-        return "§aReady to scan";
+        return computationReady ? "ready" : "no_computing";
+    }
+
+    public Component statusText(String key) {
+        return Component.translatable("wfcore.gui.radar.status." + key, GTValues.VN[profile.minTier()],
+                getRequiredCWUt());
     }
 
     /** One-line server-side state for {@code /wfcore_radar machine}. */
@@ -888,38 +713,9 @@ public class RadarMachine extends MultiblockControllerMachine
         return String.format("%s formed=%b tier=%d active=%b progress=%d/%d finished=%b canScan=%b "
                         + "energy=%b cwu=%d/%d stick=%b status='%s' session=%d/%d%s stickScan=%s%s",
                 profile.name, isFormed(), voltageTier, isActive, scanProgress, getScanDurationTicks(), finished,
-                canScan(), drainEnergy(true), requestCWU(true), getRequiredCWUt(), hasDataStick(), getStatusText(),
+                canScan(), drainEnergy(true), requestCWU(true), getRequiredCWUt(), hasDataStick(),
+                statusText(statusKey()).getString(),
                 Integer.bitCount(sessionPlacedMask & fullMask(sessionTargetCount)), sessionTargetCount, targets,
                 stickScan, scan);
     }
-
-    private String getProgressText() {
-        if (!isActive) {
-            return "";
-        }
-        return String.format("§e%.1f%%", getProgressPercent());
-    }
-
-    // ---------------------------------------------------------------------------------------------
-    // Merged in from the former RadarBlockEntity. GT 8.0.0 folded MetaMachineBlockEntity into
-    // MetaMachine, so the machine *is* the BlockEntity and these overrides belong here.
-    // ---------------------------------------------------------------------------------------------
-
-    @Override
-    public AABB getRenderBounds() {
-        // The dish spans the full ~47-block structure above the controller; inflate generously so the
-        // model is never frustum-culled when only its top is on screen.
-        return new AABB(getBlockPos()).inflate(64);
-    }
-
-    @Override
-    public void onUnload() {
-        // Drop the render mask when the controller is broken or its chunk unloads. The visual releases it
-        // too; this is the path for a client with Flywheel disabled, where no visual was ever built.
-        if (level != null && level.isClientSide) {
-            RenderMaskManager.removeDisableModel(getBlockPos());
-        }
-        super.onUnload();
-    }
-
 }

@@ -342,7 +342,7 @@ def animate():
     return {"idle_loop": idle, "work_loop": work}
 
 
-def write(m, name, clips, places, axis, parents):
+def write(m, name, clips, places, axis, parents, see="BLEND"):
     """places: node -> origin, else axis; parents: node -> [children]"""
     faces = m.faces
     order = sorted(range(len(faces)), key=lambda i: -faces[i][1].h)
@@ -417,7 +417,7 @@ def write(m, name, clips, places, axis, parents):
     material = {"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0, "roughnessFactor": 1}}
     doc = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [i for i in range(len(out)) if i not in ride]}], "nodes": out, "meshes": meshes,
            "materials": [{"name": "body", **material, "emissiveTexture": {"index": 1}, "emissiveFactor": [1, 1, 1]},
-                         {"name": "glass", **material, "alphaMode": "BLEND", "doubleSided": True}],
+                         {"name": "glass", **material, "alphaMode": see, "doubleSided": True}],
            "textures": [{"sampler": 0, "source": 0}, {"sampler": 0, "source": 1}],
            "samplers": [{"magFilter": 9728, "minFilter": 9728, "wrapS": 33071, "wrapT": 33071}],
            "images": [{"mimeType": "image/png", "extras": {"resourceLocation": f"wfcore:textures/model/{name}{s}.png"}} for s in ("", "_glow")],

@@ -60,6 +60,10 @@ public final class RadarConfig {
                     .defineInRange("minPts", d.minPts(), 1, 100_000);
             builder.pop();
 
+            if (profile.deepScanner) {
+                return defineDeep(builder, profile, eps, minPts);
+            }
+
             builder.comment("Satellite Distance Calibrator scan-session tuning.",
                     "A scan session generates target points the player must build calibrators at before scanning.")
                     .push("calibrator");
@@ -107,10 +111,36 @@ public final class RadarConfig {
                     minTier, baseCWUt, scanTicks, range, depthThreshold, deep, shallow);
         }
 
+        private static ProfileSpec defineDeep(ModConfigSpec.Builder builder, RadarProfile profile,
+                                              ModConfigSpec.IntValue eps, ModConfigSpec.IntValue minPts) {
+            RadarProfile.Defaults d = profile.defaults;
+            builder.comment("Scan cost. Energy = VA[minTier] EU/t while scanning.").push("scan");
+            var minTier = builder.comment("Lowest energy-hatch voltage tier that scans (0=ULV, 1=LV, 2=MV, 3=HV, ...).")
+                    .defineInRange("minTier", d.minTier(), 0, 14);
+            var scanTicks = builder.comment("Scan duration (ticks) at every tier.")
+                    .defineInRange("scanTicks", d.scanTicks(), 1, 10_000_000);
+            builder.pop();
+
+            builder.comment("What the scan sees.").push("detection");
+            var range = builder.comment("Horizontal radius (blocks) around the machine; targets beyond are ignored.",
+                    "0 = whole level.")
+                    .defineInRange("range", d.range(), 0, 30_000_000);
+            var depthThreshold = builder.comment(
+                    "Only targets deeper than this many blocks below the level's sea level are detected.")
+                    .defineInRange("depthThreshold", d.depthThreshold(), 0, 4096);
+            builder.pop();
+            return new ProfileSpec(profile, eps, minPts, null, null, null, null, minTier, null, scanTicks, range,
+                    depthThreshold, null, null);
+        }
+
         void bake() {
             RadarProfile.Defaults d = profile.defaults;
-            profile.apply(new RadarProfile.Defaults(eps.get(), minPts.get(), calibMin.get(), calibMax.get(),
-                    calibTolerance.get(), calibBaseCount.get(), minTier.get(), baseCWUt.get(), scanTicks.get(),
+            profile.apply(new RadarProfile.Defaults(eps.get(), minPts.get(),
+                    calibMin == null ? d.calibMinDistance() : calibMin.get(),
+                    calibMax == null ? d.calibMaxDistance() : calibMax.get(),
+                    calibTolerance == null ? d.calibTolerance() : calibTolerance.get(),
+                    calibBaseCount == null ? d.calibBaseCount() : calibBaseCount.get(), minTier.get(),
+                    baseCWUt == null ? d.baseCWUt() : baseCWUt.get(), scanTicks.get(),
                     range == null ? d.range() : range.get(),
                     depthThreshold == null ? d.depthThreshold() : depthThreshold.get(),
                     deepMultiplier == null ? d.deepMultiplier() : deepMultiplier.get(),
@@ -122,7 +152,7 @@ public final class RadarConfig {
         WHITELIST.defaultReturnValue(0);
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
         MACHINES = builder.comment(
-                "Radar target whitelist (shared by radar and seismic radar).",
+                "Radar target whitelist (shared by radar and deep scanner).",
                 "Every machine/block listed here is visible to the radar and contributes to a base's score.",
                 "Use registry names directly; GregTech Modern machines are keyed by their registry name.",
                 "Format per entry: \"registryId=value\" where value is the richness contributed to the combined base score (defaults to 1 if the =value is omitted).",
@@ -138,8 +168,8 @@ public final class RadarConfig {
 
         RADAR_SPEC = ProfileSpec.define(builder, RadarProfile.RADAR, false);
 
-        builder.comment("Seismic radar: cheap short-range scanner that sees deep (underground) targets.")
-                .push("seismic");
+        builder.comment("Deep Scanner: LV, slow, sees only what is deep underground.")
+                .push("deep_scanner");
         SEISMIC_SPEC = ProfileSpec.define(builder, RadarProfile.SEISMIC, true);
         builder.pop();
 
