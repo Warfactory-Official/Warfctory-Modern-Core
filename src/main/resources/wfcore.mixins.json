@@ -21,7 +21,8 @@
     "PlayerListMaintenanceGateMixin",
     "QuantumChestLockAccessor",
     "QuantumTankLockInvoker",
-    "SplashPotionMixin"
+    "SplashPotionMixin",
+    "TreeLandmarkMixin"
   ],
   "client": [
     "BlockRenderDispatcherMixin",

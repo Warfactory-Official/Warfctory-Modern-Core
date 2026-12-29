@@ -1,0 +1,75 @@
+{
+  "targets": [
+    "wfcore:barite_deposit",
+    "wfcore:beryllium_deposit",
+    "wfcore:blue_topaz_deposit",
+    "wfcore:ilmenite_deposit",
+    "wfcore:magnesite_deposit",
+    "wfcore:molybdenite_deposit",
+    "wfcore:monazite_deposit",
+    "wfcore:naquadah_deposit",
+    "wfcore:platinum_group_deposit",
+    "wfcore:realgar_deposit",
+    "wfcore:scheelite_deposit",
+    "wfcore:sphalerite_deposit",
+    "wfcore:stibnite_deposit",
+    "wfcore:tantalite_deposit",
+    "wfcore:uraninite_deposit"
+  ],
+  "patches": {
+    "count": [
+      1,
+      1
+    ],
+    "radius": [
+      8,
+      10
+    ]
+  },
+  "rings": [
+    {
+      "to": 1,
+      "ground": [
+        "minecraft:stone",
+        "minecraft:gravel",
+        "minecraft:coarse_dirt",
+        "minecraft:grass_block"
+      ],
+      "plants": [
+        "gtceu:{material}_indicator"
+      ],
+      "plant_chance": 0.05
+    },
+    {
+      "to": 1.5,
+      "chance": 0.05,
+      "ground": [
+        "minecraft:grass_block"
+      ],
+      "plants": [
+        "gtceu:{material}_indicator"
+      ],
+      "plant_chance": 1
+    }
+  ],
+  "rocks": {
+    "count": [
+      3,
+      3
+    ],
+    "radius": [
+      1.5,
+      3.6
+    ],
+    "blocks": [
+      "gtceu:{material}_ore",
+      "minecraft:stone",
+      "minecraft:stone",
+      "minecraft:stone",
+      "minecraft:stone",
+      "minecraft:stone",
+      "minecraft:mossy_cobblestone",
+      "minecraft:mossy_cobblestone"
+    ]
+  }
+}

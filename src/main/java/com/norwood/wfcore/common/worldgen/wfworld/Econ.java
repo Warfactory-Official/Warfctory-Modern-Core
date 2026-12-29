@@ -276,10 +276,11 @@ public final class Econ {
             tot = 1;
         }
         double minShare = num(p.get("min_share"), 0);
+        JsonObject floors = obj(p.get("share_floor"));
         double s = 0;
         for (var e : out.entrySet()) {
             GroupClass g = e.getValue();
-            double sh = Math.max(g.demand / tot, minShare);
+            double sh = Math.max(g.demand / tot, num(floors.get(e.getKey()), minShare));
             e.setValue(new GroupClass(g.tier, g.demand, sh));
             s += sh;
         }
@@ -303,7 +304,7 @@ public final class Econ {
         double dFalloff = num(districts.get("falloff"), 0);
         String dSeed = str(districts.get("seed"));
         JsonObject spots = obj(p.get("spots"));
-        for (String f : List.of("low", "high", "oil")) {
+        for (String f : List.of("low", "high")) {
             JsonArray rng = arr(districts.get(f));
             z.add("district_" + f, Dj.obj("type", "cells", "size", dSize, "jitter", dJitter, "seed", dSeed + suf,
                     "min", num(getAt(rng, 0), 0), "max", num(getAt(rng, 1), 1), "falloff", dFalloff));
@@ -318,17 +319,37 @@ public final class Econ {
             JsonArray parts = new JsonArray();
             parts.add("district_" + f);
             parts.add("spot_" + f);
-            if (!f.equals("oil")) {
-                parts.add("inland");
-            }
+            parts.add("inland");
             z.add("hot_" + f, Dj.obj("type", "multiply", "zones", parts));
         }
+        JsonObject cc = obj(p.get("claim_clumps"));
+        JsonObject cells = Dj.obj("type", "cells", "size", num(cc.get("size"), 0), "jitter", num(cc.get("jitter"), 1),
+                "seed", "wf2_claim" + suf);
+        z.add("claim_value", cells);
+        JsonObject clumps = cells.deepCopy();
+        clumps.addProperty("min", 0);
+        clumps.addProperty("max", num(cc.get("share"), 0));
+        clumps.addProperty("falloff", num(cc.get("falloff"), 0));
+        z.add("claim_cells", clumps);
+        z.add("claim_core", Dj.obj("type", "remap", "zone", "claim_cells", "low", 0.5, "high", 0.51));
+        z.add("claim_select", Dj.obj("type", "remap", "zone", "claim_value", "low", 0, "high",
+                num(cc.get("share"), 0)));
+        z.add("claim_shape", claimWarp(cc, "claim_core", suf));
+        z.add("pick_claim", claimWarp(cc, "claim_select", suf));
+        z.add("claim_district", Dj.obj("type", "remap", "zone", "district_low", "low", 0.5, "high", 0.51));
+        z.add("claim_clumps", Dj.obj("type", "multiply", "zones",
+                strs(List.of("claim_district", "claim_shape", "inland"))));
         JsonArray sub = new JsonArray();
         sub.add("hot_low");
         z.add("scatter_area", Dj.obj("type", "subtract", "zone", "inland", "subtract", sub));
         z.add("yield", Dj.obj("type", "noise", "noise", p.get("yield_noise") == null ? JsonNull.INSTANCE :
                 p.get("yield_noise").deepCopy(), "seed", "wf2_yield" + suf));
         return z;
+    }
+
+    private static JsonObject claimWarp(JsonObject cc, String zone, String suf) {
+        return Dj.obj("type", "warp", "zone", zone, "noise", obj(cc.get("noise")).deepCopy(), "amplitude",
+                num(cc.get("warp"), 0), "seed", "wf2_claim_warp" + suf);
     }
 
     private static double smoothT(double t) {
@@ -439,20 +460,50 @@ public final class Econ {
                         "targets", strs(List.of(v)), "base", 0, "layers", list(hot)));
             }
         }
-        JsonObject wf = obj(p.get("warforge"));
+        new TreeMap<>(obj(p.get("hot_veins")).asMap()).forEach((v, w) -> {
+            for (JsonElement e : arr(catalog.get("gtceu:ore_vein"))) {
+                if (e.getAsJsonObject().get("id").getAsString().equals(v)) {
+                    r.add(Dj.obj("name", "ore " + v.substring(v.indexOf(':') + 1) + " (hot climate)", "system",
+                            "ore_vein", "targets", strs(List.of(v)), "base", 0, "layers",
+                            list(layer("hot_climate", num(w, 0)))));
+                }
+            }
+        });
+
         TreeMap<String, Double> claimShares = new TreeMap<>();
         claims.forEach((k, g) -> claimShares.put(k, g.share));
-        r.add(Dj.obj("name", "claim veins in low hotspots", "system", "warforge", "mode", "assign", "base", 0,
-                "select", "pick_low", "mix", mix(claimShares), "layers", list(layer("hot_low", num(wf.get("hot"), 0)))));
+        r.add(Dj.obj("name", "claim vein clumps", "system", "warforge", "mode", "assign", "base", 0,
+                "select", "pick_claim", "mix", mix(claimShares), "layers", list(layer("claim_clumps", 1))));
         r.add(Dj.obj("name", "stock claim veins off", "system", "warforge", "targets", strs(List.of("*")), "base",
                 0));
+        for (var quota : List.of(Map.entry("uranium", "rich uranium"), Map.entry("lithium", "lithium"))) {
+            JsonObject q = obj(p.get(quota.getKey()));
+            String target = str(q.get("target"));
+            for (JsonElement e : arr(catalog.get("wfcore:deposit"))) {
+                if (e.getAsJsonObject().get("id").getAsString().equals(target)) {
+                    r.add(Dj.obj("name", quota.getValue(), "system", "deposit", "mode", "assign", "base", 0, "known",
+                            num(p.get("known"), 0), "count", num(q.get("count"), 0), "spacing",
+                            num(q.get("spacing"), 0), "targets", strs(List.of(target)), "layers",
+                            list(layer("inland", 1))));
+                }
+            }
+        }
+        JsonObject sites = obj(p.get("sites"));
+        for (var site : new TreeMap<>(obj(sites.get("types")).asMap()).entrySet()) {
+            String target = site.getKey();
+            JsonArray row = site.getValue().getAsJsonArray();
+            for (JsonElement e : arr(catalog.get("wfcore:deposit"))) {
+                if (e.getAsJsonObject().get("id").getAsString().equals(target)) {
+                    r.add(Dj.obj("name", target.substring(target.indexOf(':') + 1) + " sites", "system", "deposit",
+                            "mode", "assign", "base", 0, "known", num(p.get("known"), 0), "count",
+                            row.get(0).getAsDouble(), "spacing", num(sites.get("spacing"), 0), "richness",
+                            row.get(1).getAsDouble(), "targets", strs(List.of(target)), "layers",
+                            list(layer("inland", 1))));
+                }
+            }
+        }
         JsonObject dp = obj(p.get("deposit"));
         double[] dpPoor = floats(arr(dp.get("poor")), new double[] { 0.5, 1 });
-        TreeMap<String, Double> depShares = new TreeMap<>();
-        deposits.forEach((k, g) -> depShares.put(k, g.share));
-        r.add(Dj.obj("name", "deposits in EV+ hotspots", "system", "deposit", "mode", "assign", "base", 0, "richness",
-                num(dp.get("hot_richness"), 1), "select", "pick_high", "mix", mix(depShares), "layers",
-                list(layer("hot_high", num(dp.get("hot"), 0)))));
         JsonObject scatterP = obj(p.get("scatter"));
         TreeMap<String, Double> sc = new TreeMap<>();
         deposits.forEach((k, g) -> {
@@ -482,20 +533,26 @@ public final class Econ {
         double[] oilPoor = floats(arr(oil.get("poor")), new double[] { 0.4, 0.9 });
         double[] gasPoor = floats(arr(gas.get("poor")), new double[] { 0.5, 1 });
         String gasTarget = str(gas.get("target"));
-        r.add(Dj.obj("name", "oil fields", "system", "bedrock_fluid", "mode", "assign", "base", 0, "richness",
-                num(oil.get("field_richness"), 1), "select", "pick_oil", "mix", mix(types), "layers",
-                list(layer("hot_oil", num(oil.get("field"), 0)))));
-        r.add(Dj.obj("name", "gas in low hotspots", "system", "bedrock_fluid", "mode", "assign", "base", 0,
-                "richness", num(gas.get("hot_richness"), 1), "targets", strs(List.of(gasTarget)), "layers",
-                list(layer("hot_low", num(gas.get("hot"), 0)))));
+        JsonObject fields = obj(p.get("fields"));
+        for (var field : new TreeMap<>(obj(fields.get("types")).asMap()).entrySet()) {
+            String target = field.getKey();
+            if (known.containsKey(target)) {
+                String name = target.substring(target.indexOf(':') + 1).replaceFirst("_deposit$", "");
+                r.add(Dj.obj("name", name + " fields", "system", "bedrock_fluid", "mode", "assign", "base", 0, "known",
+                        num(p.get("known"), 0), "count", field.getValue().getAsDouble(), "spacing",
+                        num(fields.get("spacing"), 0), "richness", num(fields.get("richness"), 1), "targets",
+                        strs(List.of(target)), "layers", list(layer("inland", 1))));
+            }
+        }
         r.add(Dj.obj("name", "oil scattered", "system", "bedrock_fluid", "mode", "assign", "base", 0, "richness",
                 oilPoor[0], "mix", mix(types), "layers", list(poorLayer(oilPoor, 0), layer("scatter_area",
                         num(oil.get("scatter"), 0)))));
         r.add(Dj.obj("name", "gas scattered", "system", "bedrock_fluid", "mode", "assign", "base", 0, "richness",
                 gasPoor[0], "targets", strs(List.of(gasTarget)), "layers", list(poorLayer(gasPoor, 0),
                         layer("scatter_area", num(gas.get("scatter"), 0)))));
-        r.add(Dj.obj("name", "sea salt water", "system", "bedrock_fluid", "mode", "assign", "base", 0, "targets",
-                strs(List.of(str(salt.get("target")))), "layers", list(layer("open_sea", num(salt.get("sea"), 0)))));
+        r.add(Dj.obj("name", "salt water fields", "system", "bedrock_fluid", "mode", "assign", "base", 0, "known",
+                num(p.get("known"), 0), "count", num(salt.get("count"), 0), "spacing", num(salt.get("spacing"), 0),
+                "targets", strs(List.of(str(salt.get("target")))), "layers", list(layer("open_sea", 1))));
         List<String> stockOff = new ArrayList<>();
         known.forEach((id, e) -> {
             if (dimsHas(e, OVERWORLD)) {
@@ -521,6 +578,9 @@ public final class Econ {
                     continue;
                 }
                 String id = e.get("id").getAsString();
+                if (obj(p.get("hot_veins")).has(id)) {
+                    continue;
+                }
                 overworldShort.put(id.contains(":") ? id.substring(id.indexOf(':') + 1) : id, num(e.get("weight"), 0));
             }
         }
@@ -534,6 +594,15 @@ public final class Econ {
             double w = num(e.getValue(), 0);
             if (c != null && c.weight < w) {
                 veins.put(e.getKey(), new VeinClass(c.tier, c.scatter, w, c.serves));
+            }
+        });
+        obj(p.get("vein_override")).entrySet().forEach(e -> {
+            VeinClass c = veins.get(e.getKey());
+            if (c != null) {
+                JsonObject o = e.getValue().getAsJsonObject();
+                String tier = str(o.get("tier"));
+                veins.put(e.getKey(), new VeinClass(tier, num(obj(p.get("scatter")).get(tier), 0),
+                        num(o.get("weight"), 0), c.serves));
             }
         });
         if (ages.isEmpty()) {

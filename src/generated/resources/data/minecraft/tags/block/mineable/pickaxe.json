@@ -14,6 +14,7 @@
     "wfcore:pylon_medium_steel_transformer",
     "wfcore:pylon_large",
     "wfcore:substation",
-    "wfcore:pipe_anchor"
+    "wfcore:pipe_anchor",
+    "wfcore:gas_vent"
   ]
 }

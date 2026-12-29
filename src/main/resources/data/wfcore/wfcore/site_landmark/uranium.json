@@ -1,0 +1,78 @@
+{
+  "targets": [
+    "wf2:rich_uraninite_deposit"
+  ],
+  "material": "uraninite",
+  "patches": {
+    "count": [
+      1,
+      1
+    ],
+    "radius": [
+      13,
+      15
+    ]
+  },
+  "rings": [
+    {
+      "to": 0.85,
+      "ground": [
+        "minecraft:coarse_dirt",
+        "minecraft:coarse_dirt",
+        "minecraft:podzol",
+        "minecraft:gravel",
+        "minecraft:tuff"
+      ],
+      "plants": [
+        "minecraft:dead_bush",
+        "minecraft:dead_bush",
+        "gtceu:{material}_indicator"
+      ],
+      "plant_chance": 0.09
+    },
+    {
+      "to": 1,
+      "chance": 0.5,
+      "ground": [
+        "minecraft:coarse_dirt",
+        "minecraft:podzol",
+        "minecraft:gravel"
+      ]
+    },
+    {
+      "to": 1.5,
+      "chance": 0.2,
+      "ground": [
+        "minecraft:coarse_dirt",
+        "minecraft:podzol"
+      ]
+    }
+  ],
+  "rocks": {
+    "count": [
+      3,
+      3
+    ],
+    "radius": [
+      1.6,
+      3.4
+    ],
+    "blocks": [
+      "gtceu:tuff_{material}_ore",
+      "minecraft:tuff",
+      "minecraft:tuff",
+      "minecraft:tuff",
+      "minecraft:cobbled_deepslate",
+      "minecraft:cobbled_deepslate",
+      "minecraft:cobbled_deepslate",
+      "minecraft:cobbled_deepslate"
+    ]
+  },
+  "dead_trees": {
+    "count": [
+      4,
+      6
+    ],
+    "log": "minecraft:stripped_oak_log"
+  }
+}

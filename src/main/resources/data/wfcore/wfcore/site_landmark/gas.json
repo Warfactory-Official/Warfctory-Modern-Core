@@ -1,0 +1,47 @@
+{
+  "targets": [
+    "gtceu:natural_gas_deposit"
+  ],
+  "per_cell": 4,
+  "patches": {
+    "count": [
+      4,
+      6
+    ],
+    "radius": [
+      2.8,
+      3.8
+    ],
+    "spread": 11
+  },
+  "rings": [
+    {
+      "to": 0.45,
+      "ground": [
+        "minecraft:blackstone"
+      ]
+    },
+    {
+      "to": 1,
+      "ground": [
+        "minecraft:gravel",
+        "minecraft:coarse_dirt",
+        "minecraft:blackstone"
+      ]
+    },
+    {
+      "to": 1.35,
+      "chance": 0.4,
+      "ground": [
+        "minecraft:coarse_dirt"
+      ]
+    }
+  ],
+  "vents": {
+    "burning": 2,
+    "mound": [
+      "minecraft:smooth_basalt",
+      "minecraft:blackstone"
+    ]
+  }
+}

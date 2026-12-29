@@ -29,7 +29,7 @@ class EconParityTest {
         Assumptions.assumeTrue(Files.isRegularFile(fixture), "no Go fixture at " + fixture.toAbsolutePath());
         Econ econ = new Econ(JsonParser.parseString(Files.readString(Path.of(
                 "src/main/resources/assets/wfcore/wfworld/econ.json"))).getAsJsonObject());
-        JsonObject catalog = JsonParser.parseString(Files.readString(WORKSPACE.resolve("resource_catalog.json")))
+        JsonObject catalog = JsonParser.parseString(Files.readString(WORKSPACE.resolve("resource_catalog.wf2.json")))
                 .getAsJsonObject();
         Econ.Result r = econ.generate(econ.defaultParams, catalog, List.of("_a_0", "_a_1"));
         JsonObject go = JsonParser.parseString(Files.readString(fixture)).getAsJsonObject();

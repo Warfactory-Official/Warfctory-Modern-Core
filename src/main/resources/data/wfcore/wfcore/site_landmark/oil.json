@@ -1,0 +1,62 @@
+{
+  "targets": [
+    "gtceu:oil_deposit",
+    "gtceu:light_oil_deposit",
+    "gtceu:heavy_oil_deposit",
+    "gtceu:raw_oil_deposit"
+  ],
+  "per_cell": 4,
+  "patches": {
+    "count": [
+      3,
+      5
+    ],
+    "radius": [
+      2.6,
+      5.2
+    ],
+    "spread": 10
+  },
+  "rings": [
+    {
+      "to": 0.95,
+      "ground": [
+        "minecraft:coal_block",
+        "minecraft:mud",
+        "minecraft:mud"
+      ]
+    },
+    {
+      "to": 1.35,
+      "ground": [
+        "minecraft:mud",
+        "minecraft:coarse_dirt",
+        "minecraft:coarse_dirt",
+        "minecraft:podzol"
+      ],
+      "plants": [
+        "minecraft:dead_bush"
+      ],
+      "plant_chance": 0.1
+    },
+    {
+      "to": 1.8,
+      "chance": 0.2,
+      "ground": [
+        "minecraft:coarse_dirt"
+      ]
+    }
+  ],
+  "pool": {
+    "to": 0.65,
+    "liquid": "gtceu:{name}",
+    "bed": "minecraft:mud"
+  },
+  "dead_trees": {
+    "count": [
+      1,
+      3
+    ],
+    "log": "minecraft:stripped_oak_log"
+  }
+}
