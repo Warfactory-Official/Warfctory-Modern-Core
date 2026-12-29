@@ -20,6 +20,7 @@ import com.norwood.wfcore.WFCore;
 import com.norwood.wfcore.rack.RackBlocks;
 import com.norwood.wfcore.common.block.BoltableCasingBlock;
 import com.norwood.wfcore.common.block.DepositBlock;
+import com.norwood.wfcore.common.block.GasVentBlock;
 import com.norwood.wfcore.common.block.FoundryCastingBlock;
 import com.norwood.wfcore.common.block.MiningChargeBlock;
 import com.norwood.wfcore.common.machine.DepositBlockEntity;
@@ -61,6 +62,7 @@ public class WFBlocks {
     public static BlockEntry<Block> CONCRETE_BASE;
     public static BlockEntry<Block> DRILL_HEAD;
     public static BlockEntry<DepositBlock> DEPOSIT;
+    public static BlockEntry<GasVentBlock> GAS_VENT;
     public static BlockEntityEntry<DepositBlockEntity> DEPOSIT_BE;
     public static BlockEntry<MiningChargeBlock> MINING_CHARGE;
     public static BlockEntry<MiningChargeBlock> DEEP_MINING_CHARGE;
@@ -121,6 +123,14 @@ public class WFBlocks {
                 .register();
         DEPOSIT_BE = WF_MACHINES.blockEntity("deposit", DepositBlockEntity::new)
                 .validBlock(DEPOSIT)
+                .register();
+
+        GAS_VENT = WF_MACHINES.block("gas_vent", GasVentBlock::new)
+                .initialProperties(() -> Blocks.BLACKSTONE)
+                .properties(p -> p.noLootTable().lightLevel(s -> s.getValue(GasVentBlock.LIT) ? 12 : 0))
+                .lang("Gas Vent")
+                .blockstate(NonNullBiConsumer.noop())
+                .tag(BlockTags.MINEABLE_WITH_PICKAXE)
                 .register();
 
         // Demolition charge: cube blast (radius 3) that mines only natural blocks, fortune II on ores. Inert

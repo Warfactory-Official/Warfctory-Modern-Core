@@ -5,6 +5,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
+import com.gregtechceu.gtceu.api.data.chemical.material.info.MaterialIconType;
 import com.gregtechceu.gtceu.api.registry.GTRegistries;
 import com.norwood.wfcore.config.WFCoreConfig;
 
@@ -33,6 +34,7 @@ public final class DepositType {
     private final int clusterMax;
     private final String prospectorMaterial;
     private final ResourceLocation overlayTexture;
+    private final Material overlayMaterial;
     private final int overlayColor;
     private final boolean stock;
 
@@ -43,6 +45,7 @@ public final class DepositType {
                 ResourceLocation.fromNamespaceAndPath(id.getNamespace(), "block/deposit/" + id.getPath());
         this.prospectorMaterial = b.prospectorMaterial;
         this.overlayTexture = b.overlayTexture;
+        this.overlayMaterial = b.overlayMaterial;
         this.overlayColor = b.overlayColor;
         this.stock = b.stock;
         int defMin = WFCoreConfig.getDefaultYieldMin();
@@ -77,7 +80,8 @@ public final class DepositType {
      */
     @Nullable
     public ResourceLocation overlayTexture() {
-        return overlayTexture;
+        return overlayMaterial == null ? overlayTexture :
+                MaterialIconType.ore.getBlockTexturePath(overlayMaterial.getMaterialIconSet(), true);
     }
 
     /**
@@ -167,6 +171,7 @@ public final class DepositType {
         private int clusterMax = 6;
         private String prospectorMaterial;
         private ResourceLocation overlayTexture;
+        private Material overlayMaterial;
         private int overlayColor = -1;
         private boolean stock = true;
 
@@ -185,6 +190,12 @@ public final class DepositType {
             return this;
         }
 
+
+        /** The material's GregTech ore overlay, icon set parents included. */
+        public Builder overlay(Material material) {
+            this.overlayMaterial = material;
+            return this;
+        }
 
         public Builder overlay(String overlayTexture) {
             this.overlayTexture = ResourceLocation.parse(overlayTexture);

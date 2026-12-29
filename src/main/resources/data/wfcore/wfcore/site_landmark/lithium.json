@@ -1,0 +1,91 @@
+{
+  "targets": [
+    "wf2:lithium_deposit"
+  ],
+  "material": "lepidolite",
+  "patches": {
+    "count": [
+      1,
+      1
+    ],
+    "radius": [
+      13,
+      15
+    ]
+  },
+  "rings": [
+    {
+      "to": 0.62,
+      "sink": 2,
+      "ground": [
+        "minecraft:calcite",
+        "minecraft:calcite",
+        "minecraft:white_concrete_powder",
+        "minecraft:diorite"
+      ],
+      "plants": [
+        "gtceu:{material}_indicator"
+      ],
+      "plant_chance": 0.03
+    },
+    {
+      "to": 0.85,
+      "sink": 1,
+      "ground": [
+        "minecraft:calcite",
+        "minecraft:calcite",
+        "minecraft:white_concrete_powder",
+        "minecraft:diorite"
+      ],
+      "plants": [
+        "gtceu:{material}_indicator"
+      ],
+      "plant_chance": 0.02
+    },
+    {
+      "to": 1,
+      "sink": 1,
+      "ground": [
+        "minecraft:coarse_dirt",
+        "minecraft:packed_mud",
+        "minecraft:calcite"
+      ]
+    },
+    {
+      "to": 1.35,
+      "chance": 0.3,
+      "ground": [
+        "minecraft:coarse_dirt"
+      ],
+      "plants": [
+        "minecraft:dead_bush"
+      ],
+      "plant_chance": 0.15
+    }
+  ],
+  "cracks": {
+    "to": 0.85,
+    "size": 6,
+    "block": "minecraft:packed_mud"
+  },
+  "rocks": {
+    "count": [
+      2,
+      2
+    ],
+    "radius": [
+      1.7,
+      2.3
+    ],
+    "blocks": [
+      "gtceu:diorite_{material}_ore",
+      "minecraft:calcite",
+      "minecraft:calcite",
+      "minecraft:calcite",
+      "minecraft:calcite",
+      "minecraft:diorite",
+      "minecraft:diorite",
+      "minecraft:diorite"
+    ]
+  }
+}

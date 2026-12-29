@@ -18,7 +18,7 @@ public final class EconGenerator implements ResourceGenerator {
 
     private Econ econ;
 
-    private Econ econ() {
+    private synchronized Econ econ() {
         if (econ == null) {
             try (InputStream in = EconGenerator.class.getResourceAsStream("/assets/wfcore/wfworld/econ.json")) {
                 econ = new Econ(JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8))
@@ -52,13 +52,19 @@ public final class EconGenerator implements ResourceGenerator {
         return new Result(r.attempts().stream().map(a -> new Attempt(a.resources())).toList(), r.report());
     }
 
+    /** Empty suffix => zone seed strings of the season config. */
+    @Override
+    public JsonObject defaultResources(JsonObject catalog) {
+        return econ().generate(defaultParams(), catalog, List.of("")).attempts().getFirst().resources();
+    }
+
     @Override
     public List<String> thumbnailZones() {
-        return List.of("hot_high", "hot_low", "hot_oil", "inland");
+        return List.of("hot_high", "hot_low", "claim_district", "inland");
     }
 
     @Override
     public String legend() {
-        return "R = ore hotspot · G = scatter-forcing hotspot · B = oil field";
+        return "R = ore hotspot · G = scatter-forcing hotspot · B = claim ore district";
     }
 }

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "wfcore:block/gas_vent"
+    },
+    "lit=true": {
+      "model": "wfcore:block/gas_vent_lit"
+    }
+  }
+}
