@@ -12,7 +12,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Pig;
@@ -256,27 +255,6 @@ public class PowerLineGameTest {
         PylonWiring.use(player.getMainHandItem(), h.getLevel(), b.getBlockPos(), player);
         h.assertTrue(span(a, b) != null, "not linked");
         h.assertTrue(player.getMainHandItem().getCount() == 10, "left " + player.getMainHandItem().getCount());
-        h.succeed();
-    }
-
-    @GameTest(template = ARENA)
-    public static void substationCornerPortsExposeGtEnergy(GameTestHelper h) {
-        PylonBlockEntity s = pylon(h, 8, 1, 5, PylonKind.SUBSTATION);
-        ServerLevel level = h.getLevel();
-        BlockPos core = s.getBlockPos();
-        int ports = 0, faces = 0;
-        for (int x = -1; x <= 1; x++) {
-            for (int z = -2; z <= 2; z++) {
-                BlockPos cell = core.offset(x, 0, z);
-                h.assertTrue(PowerLines.isPowerline(level.getBlockState(cell)), "footprint hole at " + cell);
-                for (Direction d : Direction.values()) {
-                    faces++;
-                    if (GTCapabilityHelper.getEnergyContainer(level, cell, d) != null) ports++;
-                }
-            }
-        }
-        h.assertTrue(ports == 8, "ports " + ports + "/" + faces);
-        h.assertTrue(PowerLines.isPowerline(level.getBlockState(core.offset(1, 4, 2))), "roof cell");
         h.succeed();
     }
 

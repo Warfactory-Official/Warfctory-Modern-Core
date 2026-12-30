@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "wfcore:block/machine/watz_pump",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "wfcore:block/machine/watz_pump"
+    },
+    "facing=south": {
+      "model": "wfcore:block/machine/watz_pump",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "wfcore:block/machine/watz_pump",
+      "y": 270
+    }
+  }
+}

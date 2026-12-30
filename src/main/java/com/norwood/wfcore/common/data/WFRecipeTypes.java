@@ -5,6 +5,7 @@ import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
 import com.gregtechceu.gtceu.api.data.chemical.material.stack.MaterialEntry;
 import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
+import com.gregtechceu.gtceu.common.data.GTBlocks;
 import com.gregtechceu.gtceu.common.data.GTItems;
 import com.gregtechceu.gtceu.common.data.GTMachines;
 import com.gregtechceu.gtceu.data.recipe.CustomTags;
@@ -21,6 +22,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
+import com.norwood.wfcore.power.heat.HeatRange;
 import com.norwood.wfcore.integration.combinedassault.drone.DroneBases;
 import com.norwood.wfcore.integration.combinedassault.rail.RailStations;
 import com.norwood.wfcore.WFCore;
@@ -33,8 +35,7 @@ import static com.norwood.wfcore.WFCore.WF_MACHINES;
 
 
 /**
- * WFCore recipe types. {@code LARGE_BLAST_FURNACE} mirrors the 1.12.2 large (warfactory) blast furnace
- * recipe map: 2 item inputs, 1 item output, no fluids, primitive (no EU). Recipes are fully
+ * WFCore recipe types. Recipes are fully
  * programmable from coremods, KubeJS and GroovyScript.
  */
 public class WFRecipeTypes {
@@ -45,13 +46,12 @@ public class WFRecipeTypes {
     public static GTRecipeTypeEntry PRIMITIVE_ALLOYER;
     public static GTRecipeTypeEntry STRANDCASTER;
     public static GTRecipeTypeEntry GAS_EXTRACTOR;
-    public static GTRecipeTypeEntry GREENHOUSE;
     public static GTRecipeTypeEntry MOB_FARMER;
 
     public static void init() {
         LARGE_BLAST_FURNACE = WF_MACHINES.recipeType("large_blast_furnace", GTRecipeTypes.MULTIBLOCK)
-                .setMaxIOSize(2, 1, 0, 1)
-                .UI(builder -> builder.setProgressBar(GTGuiTextures.PROGRESS_ARROW))
+                .setMaxIOSize(2, 2, 0, 1)
+                .UI(builder -> builder.setProgressBar(GTGuiTextures.PROGRESS_ARROW).addRecipeUIModifier(HeatRange::describe))
                 .setSound(GTSoundEntries.FURNACE)
                 .register();
 
@@ -72,7 +72,7 @@ public class WFRecipeTypes {
 
         PRIMITIVE_ALLOYER = WF_MACHINES.recipeType("primitive_alloyer", GTRecipeTypes.MULTIBLOCK)
                 .setMaxIOSize(2, 0, 0, 1)
-                .UI(builder -> builder.setProgressBar(GTGuiTextures.PROGRESS_ARROW))
+                .UI(builder -> builder.setProgressBar(GTGuiTextures.PROGRESS_ARROW).addRecipeUIModifier(HeatRange::describe))
                 .setSound(GTSoundEntries.FURNACE)
                 .register();
 
@@ -94,13 +94,6 @@ public class WFRecipeTypes {
                 .register();
 
 
-        GREENHOUSE = WF_MACHINES.recipeType("greenhouse", GTRecipeTypes.MULTIBLOCK)
-                .setMaxIOSize(3, 3, 1, 0)
-                .UI(builder -> builder.setProgressBar(GTGuiTextures.PROGRESS_ARROW))
-                .setSound(GTSoundEntries.BATH)
-                .register();
-
-
         MOB_FARMER = WF_MACHINES.recipeType("mob_farmer", GTRecipeTypes.MULTIBLOCK)
                 .setMaxIOSize(2, 6, 1, 0)
                 .UI(builder -> builder.setProgressBar(GTGuiTextures.PROGRESS_ARROW))
@@ -108,18 +101,8 @@ public class WFRecipeTypes {
                 .register();
     }
 
-    /**
-     * A single example recipe so the furnace works out of the box. Packs/coremods/KubeJS/GroovyScript
-     * can add their own recipes to {@code wfcore:large_blast_furnace}.
-     */
     public static void addDefaultRecipes(RecipeOutput provider) {
-        LARGE_BLAST_FURNACE.recipeBuilder(WFCore.id("liquid_steel_from_iron"))
-                .inputItems(TagPrefix.ingot, GTMaterials.Iron)
-                .inputItems(TagPrefix.dust, GTMaterials.Coal, 2)
-                .outputFluids(GTMaterials.Steel.getFluid(144))
-                .outputItems(TagPrefix.dustTiny, GTMaterials.DarkAsh)
-                .duration(1200)
-                .save(provider);
+        addSteelRecipes(provider);
 
         addDrillingRecipe(provider, "drill_iron_deposit", "iron_deposit", Items.RAW_IRON);
         addDrillingRecipe(provider, "drill_copper_deposit", "copper_deposit", Items.RAW_COPPER);
@@ -208,19 +191,49 @@ public class WFRecipeTypes {
 
     private static final int ALLOY_BATCH = 16;
 
+    /** GregTech's primitive blast furnace recipes in four fifths of the time. */
+    private static void addSteelRecipes(RecipeOutput provider) {
+        for (Material iron : new Material[] { GTMaterials.Iron.get(), GTMaterials.WroughtIron.get() }) {
+            boolean wrought = iron == GTMaterials.WroughtIron.get();
+            for (Material fuel : new Material[] { GTMaterials.Coal.get(), GTMaterials.Charcoal.get(), GTMaterials.Coke.get() }) {
+                boolean coke = fuel == GTMaterials.Coke.get();
+                int ticks = wrought ? coke ? 480 : 640 : coke ? 1200 : 1440, needs = coke ? 1 : 2;
+                for (TagPrefix form : new TagPrefix[] { TagPrefix.gem.get(), TagPrefix.dust.get(), TagPrefix.block.get() }) {
+                    boolean block = form == TagPrefix.block.get();
+                    var recipe = LARGE_BLAST_FURNACE.recipeBuilder(WFCore.id("steel_from_" + iron.getName() + "_and_" + fuel.getName() + "_" + form.name))
+                            .inputItems(block ? TagPrefix.block : TagPrefix.ingot, iron)
+                            .inputItems(form, fuel, needs)
+                            .outputItems(block ? TagPrefix.block : TagPrefix.ingot, GTMaterials.Steel)
+                            .addData(HeatRange.FROM, 1400).addData(HeatRange.TO, 1550).addData(HeatRange.SLAG, "wfcore:steel_slag")
+                            .duration(block ? 9 * ticks : ticks);
+                    if (block) recipe.outputItems(TagPrefix.dust, coke ? GTMaterials.Ash : GTMaterials.DarkAsh, needs);
+                    else if (coke) recipe.chancedOutput(TagPrefix.dust, GTMaterials.Ash, "1/9");
+                    else recipe.outputItems(TagPrefix.dustTiny, GTMaterials.DarkAsh, 2);
+                    recipe.save(provider);
+                }
+            }
+        }
+        VanillaRecipeHelper.addShapedRecipe(provider, WFCore.id("large_blast_furnace"), WFMachines.LARGE_BLAST_FURNACE.asStack(), "PBP", "BhB", "PBP",
+                'P', new MaterialEntry(TagPrefix.plate, GTMaterials.Iron), 'B', GTBlocks.CASING_PRIMITIVE_BRICKS.asStack());
+        VanillaRecipeHelper.addShapedRecipe(provider, WFCore.id("primitive_alloyer"), WFMachines.PRIMITIVE_ALLOYER.asStack(), "PBP", "BhB", "PBP",
+                'P', new MaterialEntry(TagPrefix.plate, GTMaterials.Copper), 'B', GTBlocks.CASING_PRIMITIVE_BRICKS.asStack());
+    }
+
 
     private static void addPrimitiveAlloyerRecipes(RecipeOutput provider) {
         PRIMITIVE_ALLOYER.recipeBuilder(WFCore.id("brass"))
                 .inputItems(TagPrefix.ingot, GTMaterials.Copper, 3 * ALLOY_BATCH)
                 .inputItems(TagPrefix.ingot, GTMaterials.Zinc, 1 * ALLOY_BATCH)
                 .outputFluids(GTMaterials.Brass.getFluid(576 * ALLOY_BATCH))
+                .addData(HeatRange.FROM, 900).addData(HeatRange.TO, 1050).addData(HeatRange.SLAG, "wfcore:brass_slag")
                 .duration(80)
                 .save(provider);
 
         PRIMITIVE_ALLOYER.recipeBuilder(WFCore.id("bronze"))
-                .inputItems(TagPrefix.ingot, GTMaterials.Tin, 3 * ALLOY_BATCH)
-                .inputItems(TagPrefix.ingot, GTMaterials.Copper, 1 * ALLOY_BATCH)
+                .inputItems(TagPrefix.ingot, GTMaterials.Copper, 3 * ALLOY_BATCH)
+                .inputItems(TagPrefix.ingot, GTMaterials.Tin, 1 * ALLOY_BATCH)
                 .outputFluids(GTMaterials.Bronze.getFluid(576 * ALLOY_BATCH))
+                .addData(HeatRange.FROM, 950).addData(HeatRange.TO, 1100).addData(HeatRange.SLAG, "wfcore:bronze_slag")
                 .duration(80)
                 .save(provider);
 
@@ -228,6 +241,7 @@ public class WFRecipeTypes {
                 .inputItems(TagPrefix.ingot, GTMaterials.Copper, 1 * ALLOY_BATCH)
                 .inputItems(TagPrefix.dust, GTMaterials.Redstone, 4 * ALLOY_BATCH)
                 .outputFluids(GTMaterials.RedAlloy.getFluid(144 * ALLOY_BATCH))
+                .addData(HeatRange.FROM, 1080).addData(HeatRange.TO, 1230).addData(HeatRange.SLAG, "wfcore:red_alloy_slag")
                 .duration(20)
                 .save(provider);
     }

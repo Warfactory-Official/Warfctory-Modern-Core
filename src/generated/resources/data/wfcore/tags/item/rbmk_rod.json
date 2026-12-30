@@ -1,0 +1,11 @@
+{
+  "values": [
+    "wfcore:rbmk_fuel_natural_uranium",
+    "wfcore:rbmk_fuel_leu",
+    "wfcore:rbmk_fuel_plutonium",
+    "wfcore:rbmk_fuel_mox",
+    "wfcore:rbmk_fuel_thorium",
+    "wfcore:rbmk_fuel_source",
+    "wfcore:rbmk_spent_fuel"
+  ]
+}

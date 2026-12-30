@@ -42,7 +42,7 @@ import com.gregtechceu.gtceu.api.sync_system.annotations.SyncToClient;
 import com.gregtechceu.gtceu.api.transfer.item.CustomItemStackHandler;
 import com.gregtechceu.gtceu.common.machine.multiblock.part.OpticalComputationHatchMachine;
 import com.norwood.wfcore.client.render.gltf.IAnimatedMachine;
-import com.norwood.wfcore.common.compute.WFComputeConfig;
+import com.norwood.wfcore.power.climate.Climate;
 import com.norwood.wfcore.common.machine.IWideRenderBoundsMachine;
 import com.norwood.wfcore.common.sound.WFSounds;
 import com.norwood.wfcore.rack.client.RackHum;
@@ -150,6 +150,8 @@ public class ServerRackMachine extends MultiblockControllerMachine
     private int status;
     @SyncToClient
     private boolean linked;
+    @SyncToClient
+    private double ambient;
 
     private IEnergyContainer energy = new EnergyContainerList(List.of());
     private boolean cardsChanged = true;
@@ -190,6 +192,8 @@ public class ServerRackMachine extends MultiblockControllerMachine
         link(getParts().stream().anyMatch(OpticalComputationHatchMachine.class::isInstance));
         cardsChanged = true;
         if (!isRemote()) {
+            ambient = Climate.ambient(getLevel(), getBlockPos());
+            syncDataHolder.markClientSyncFieldDirty("ambient");
             ticking = subscribeServerTick(ticking, this::tick);
         }
     }
@@ -221,6 +225,10 @@ public class ServerRackMachine extends MultiblockControllerMachine
             linked = now;
             syncDataHolder.markClientSyncFieldDirty("linked");
         }
+    }
+
+    double ambient() {
+        return ambient;
     }
 
     //////////////////// shelves ////////////////////
@@ -371,7 +379,6 @@ public class ServerRackMachine extends MultiblockControllerMachine
         if (cardsChanged) {
             countCards();
         }
-        double ambient = WFComputeConfig.ambient(getLevel(), getBlockPos());
         if (Double.isNaN(temperature)) {
             temperature = ambient;
         }

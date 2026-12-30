@@ -48,6 +48,57 @@ public final class WFSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> RACK_STOP = register("rack_stop");
     public static final DeferredHolder<SoundEvent, SoundEvent> RACK_OVERHEAT = register("rack_overheat");
 
+    public static final DeferredHolder<SoundEvent, SoundEvent> SENSOR_WINCH = register("sensor_winch");
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> ZIRNOX_KLAXON = register("zirnox_klaxon");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ZIRNOX_VALVE = register("zirnox_valve");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ZIRNOX_RUN = register("zirnox_run");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ZIRNOX_HISS = register("zirnox_hiss");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ZIRNOX_GROAN = register("zirnox_groan");
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENGINE_SMALL_RUN = register("engine_small_run");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENGINE_LARGE_RUN = register("engine_large_run");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STEAM_TURBINE_RUN = register("steam_turbine_run");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BOILER_GROAN = register("boiler_groan");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BOILER_VALVE = register("boiler_valve");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BOILER_BURST = register("boiler_burst");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BOILER_WARM_UP = register("boiler_warm_up");
+    public static final DeferredHolder<SoundEvent, SoundEvent> METAL_COOL_DOWN = register("metal_cool_down");
+    public static final DeferredHolder<SoundEvent, SoundEvent> FIRE_PIT_RUN = register("fire_pit_run");
+    public static final DeferredHolder<SoundEvent, SoundEvent> FIREBOX_RUN = register("firebox_run");
+    public static final DeferredHolder<SoundEvent, SoundEvent> OIL_BURNER_RUN = register("oil_burner_run");
+    public static final DeferredHolder<SoundEvent, SoundEvent> OIL_BURNER_LIGHT = register("oil_burner_light");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HEATING_COIL_RUN = register("heating_coil_run");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PIT_COVER_SLIDE = register("pit_cover_slide");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DESK_WHEEL = register("desk_wheel");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DESK_LEVER = register("desk_lever");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DESK_BUTTON = register("desk_button");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DESK_KNOB = register("desk_knob");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BOILER_RUN = register("boiler_run");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SUPERHEAT_RUN = register("superheat_run");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STIRLING_RUN = register("stirling_run");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RBMK_RUN = register("rbmk_run");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENGINE_START = register("engine_start");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENGINE_STOP = register("engine_stop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENGINE_CRANK = register("engine_crank");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENGINE_KNOCK = register("engine_knock");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENGINE_BLOWOUT = register("engine_blowout");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENGINE_SEIZE = register("engine_seize");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GAS_TURBINE_START = register("gas_turbine_start");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GAS_TURBINE_STOP = register("gas_turbine_stop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> OVERSPEED = register("overspeed");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STEAM_RELEASE = register("steam_release");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PLANT_ALARM = register("plant_alarm");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SCRAM = register("scram");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROD_INSERT = register("rod_insert");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROD_REMOVE = register("rod_remove");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CRANE_GRAB = register("crane_grab");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GAS_TURBINE_RUN = register("gas_turbine_run");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TURBINE_BURST = register("turbine_burst");
+    public static final DeferredHolder<SoundEvent, SoundEvent> COVER_SLIDE = register("cover_slide");
+
+
+
     private WFSounds() {}
 
     private static DeferredHolder<SoundEvent, SoundEvent> register(String name) {

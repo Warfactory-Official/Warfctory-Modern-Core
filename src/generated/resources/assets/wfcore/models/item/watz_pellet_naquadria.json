@@ -1,0 +1,7 @@
+{
+  "parent": "wfcore:item/watz_pellet",
+  "textures": {
+    "particle": "wfcore:item/reactor/watz_pellet_naquadria",
+    "rod": "wfcore:item/reactor/watz_pellet/watz_pellet_naquadria"
+  }
+}

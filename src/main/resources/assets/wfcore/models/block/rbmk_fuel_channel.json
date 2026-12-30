@@ -1,0 +1,13 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "wfcore:models/block/rbmk_fuel_channel.obj",
+  "flip_v": false,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "wfcore:block/reactor/rbmk_fuel_side",
+    "side": "wfcore:block/reactor/rbmk_fuel_side",
+    "end": "wfcore:block/reactor/rbmk_fuel_top",
+    "inner": "wfcore:block/reactor/rbmk_fuel_inner"
+  }
+}

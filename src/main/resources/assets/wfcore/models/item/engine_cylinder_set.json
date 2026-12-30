@@ -1,0 +1,202 @@
+{
+  "loader": "neoforge:obj",
+  "model": "wfcore:models/item/engine_cylinder_set.obj",
+  "flip_v": false,
+  "gui_light": "side",
+  "ambientocclusion": false,
+  "textures": {
+    "rod": "wfcore:item/reactor/engine_cylinder/plain",
+    "particle": "wfcore:item/reactor/engine_cylinder/plain"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.72,
+        0.72,
+        0.72
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        3,
+        1
+      ],
+      "scale": [
+        0.4,
+        0.4,
+        0.4
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        3,
+        1
+      ],
+      "scale": [
+        0.4,
+        0.4,
+        0.4
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        20,
+        -12
+      ],
+      "translation": [
+        1,
+        3.5,
+        0
+      ],
+      "scale": [
+        0.24,
+        0.24,
+        0.24
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        20,
+        -12
+      ],
+      "translation": [
+        1,
+        3.5,
+        0
+      ],
+      "scale": [
+        0.24,
+        0.24,
+        0.24
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        60
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "scale": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    },
+    "head": {
+      "translation": [
+        0,
+        14,
+        0
+      ]
+    }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "wfcore:cylinder": 1
+      },
+      "model": "wfcore:item/engine_cylinder/bronze"
+    },
+    {
+      "predicate": {
+        "wfcore:cylinder": 2
+      },
+      "model": "wfcore:item/engine_cylinder/steel"
+    },
+    {
+      "predicate": {
+        "wfcore:cylinder": 3
+      },
+      "model": "wfcore:item/engine_cylinder/stainless_steel"
+    },
+    {
+      "predicate": {
+        "wfcore:cylinder": 4
+      },
+      "model": "wfcore:item/engine_cylinder/titanium"
+    },
+    {
+      "predicate": {
+        "wfcore:cylinder": 5
+      },
+      "model": "wfcore:item/engine_cylinder/tungsten_steel"
+    },
+    {
+      "predicate": {
+        "wfcore:cylinder": 6
+      },
+      "model": "wfcore:item/engine_cylinder/aluminium"
+    },
+    {
+      "predicate": {
+        "wfcore:cylinder": 7
+      },
+      "model": "wfcore:item/engine_cylinder/cobalt_brass"
+    },
+    {
+      "predicate": {
+        "wfcore:cylinder": 8
+      },
+      "model": "wfcore:item/engine_cylinder/invar"
+    },
+    {
+      "predicate": {
+        "wfcore:cylinder": 9
+      },
+      "model": "wfcore:item/engine_cylinder/magnalium"
+    },
+    {
+      "predicate": {
+        "wfcore:cylinder": 10
+      },
+      "model": "wfcore:item/engine_cylinder/ultimet"
+    },
+    {
+      "predicate": {
+        "wfcore:cylinder": 11
+      },
+      "model": "wfcore:item/engine_cylinder/tungsten_carbide"
+    }
+  ]
+}

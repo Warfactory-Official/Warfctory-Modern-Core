@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "wfcore:block/machine/heat_stirling",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "wfcore:block/machine/heat_stirling"
+    },
+    "facing=south": {
+      "model": "wfcore:block/machine/heat_stirling",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "wfcore:block/machine/heat_stirling",
+      "y": 270
+    }
+  }
+}

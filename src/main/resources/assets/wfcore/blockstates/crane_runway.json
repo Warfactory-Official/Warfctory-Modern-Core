@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "axis=z": {
+      "model": "wfcore:block/crane_runway"
+    },
+    "axis=x": {
+      "model": "wfcore:block/crane_runway",
+      "y": 90
+    }
+  }
+}

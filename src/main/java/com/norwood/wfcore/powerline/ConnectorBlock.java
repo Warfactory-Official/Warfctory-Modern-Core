@@ -16,16 +16,18 @@ import java.util.Map;
 public class ConnectorBlock extends PowerlineBlock {
 
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
-    private static final Map<Direction, VoxelShape> SHAPES = new EnumMap<>(Direction.class);
+    private static final Map<Direction, VoxelShape> SHAPES = shapes(5, 11);
+    private static final Map<Direction, VoxelShape> BUSHING_SHAPES = shapes(2, 14);
 
-    static {
+    private static Map<Direction, VoxelShape> shapes(double min, double max) {
+        Map<Direction, VoxelShape> shapes = new EnumMap<>(Direction.class);
         for (Direction d : Direction.values()) {
             Direction back = d.getOpposite();
-            double min = 5, max = 11;
-            SHAPES.put(d, Block.box(
+            shapes.put(d, Block.box(
                     back == Direction.WEST ? 0 : min, back == Direction.DOWN ? 0 : min, back == Direction.NORTH ? 0 : min,
                     back == Direction.EAST ? 16 : max, back == Direction.UP ? 16 : max, back == Direction.SOUTH ? 16 : max));
         }
+        return shapes;
     }
 
     public ConnectorBlock(Properties properties, PylonKind kind) {
@@ -49,7 +51,7 @@ public class ConnectorBlock extends PowerlineBlock {
 
     @Override
     VoxelShape shape(BlockState core) {
-        return SHAPES.get(core.getValue(FACING));
+        return (kind == PylonKind.LINE_BUSHING ? BUSHING_SHAPES : SHAPES).get(core.getValue(FACING));
     }
 
     @Override

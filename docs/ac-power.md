@@ -9,7 +9,7 @@ Drawbacks tax endpoints, density and exposure. Distance stays free.
 - Span length is limited by sag: the curve touching ground or a block => refuse. No tiering by length cap.
 - Accepted drawbacks: conversion loss driven by transformer heat, clearance zone with flashover, trip instead of burn, lightning, war exposure.
 - Transformer heat sets conversion loss. Coolant is optional; it buys efficiency.
-- DC <-> AC conversion: Large Transformer only. `SUBSTATION` stays as a junction (no conversion).
+- DC <-> AC conversion: Large Transformer only. Wires end on transformer roofs via `line_bushing` on a hatch.
 - AC input hatch keeps its buffer (`V[tier]*64`).
 - Breaker lives on the AC converter hatch.
 - Sag rule applies to DC spans too; `PylonKind.maxLength` is dropped.

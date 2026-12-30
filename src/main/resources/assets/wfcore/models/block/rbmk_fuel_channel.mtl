@@ -1,0 +1,6 @@
+newmtl end
+map_Kd #end
+newmtl inner
+map_Kd #inner
+newmtl side
+map_Kd #side

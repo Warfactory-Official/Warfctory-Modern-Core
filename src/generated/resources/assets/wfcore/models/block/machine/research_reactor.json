@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "gtceu:machine",
+  "machine": "wfcore:research_reactor",
+  "variants": {
+    "": {
+      "model": {
+        "textures": {
+          "particle": "wfcore:block/reactor/research_casing"
+        }
+      }
+    }
+  }
+}

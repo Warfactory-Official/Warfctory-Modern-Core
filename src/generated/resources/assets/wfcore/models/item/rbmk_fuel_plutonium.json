@@ -1,0 +1,7 @@
+{
+  "parent": "wfcore:item/rbmk_rod",
+  "textures": {
+    "particle": "wfcore:item/reactor/rbmk_fuel_plutonium",
+    "rod": "wfcore:item/reactor/rbmk_rod/rbmk_fuel_plutonium"
+  }
+}

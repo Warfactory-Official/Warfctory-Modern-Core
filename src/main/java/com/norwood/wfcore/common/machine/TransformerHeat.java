@@ -17,28 +17,36 @@ public final class TransformerHeat {
     public static final double K_AIR = 0.58;
     public static final double C = 41;
     public static final double HEAT_SCALE = 1.0 / 64;
-    /** Coolant engages above {@code T_AMB + COOL_BAND}; light load spends none. */
+    /** Coolant engages above {@code ambient + COOL_BAND}; light load spends none. */
     public static final double COOL_BAND = 2;
     /** Fraction of the excess heat content coolant tries to pull per tick. */
     public static final double COOL_PULL = 0.02;
     public static final double COOLANT_FACTOR = 2.0;
 
+    private double ambient = T_AMB;
     private double temperature = T_AMB;
+
+    /** Air around the transformer, kelvin. */
+    public void ambient(double kelvin) {
+        ambient = kelvin;
+        temperature = Math.max(temperature, kelvin);
+    }
+
+    public double ambient() {
+        return ambient;
+    }
 
     public double temperature() {
         return temperature;
     }
 
     public void set(double kelvin) {
-        temperature = Math.max(kelvin, T_AMB);
+        temperature = Math.max(kelvin, ambient);
     }
 
+    /** Falls with the rise over the ambient air. */
     public double eta() {
-        return eta(temperature);
-    }
-
-    public static double eta(double t) {
-        return Math.max(ETA_MIN, ETA_MAX - ALPHA * (t - T_AMB));
+        return Math.max(ETA_MIN, ETA_MAX - ALPHA * (temperature - ambient));
     }
 
     public boolean overheated() {
@@ -51,7 +59,7 @@ public final class TransformerHeat {
     }
 
     public double airLoss() {
-        return K_AIR * (temperature - T_AMB);
+        return K_AIR * (temperature - ambient);
     }
 
     /**
@@ -61,12 +69,12 @@ public final class TransformerHeat {
     public double step(double qIn, DoubleUnaryOperator coolant) {
         double qAir = airLoss();
         double qCool = 0;
-        double excess = temperature - T_AMB;
+        double excess = temperature - ambient;
         if (excess > COOL_BAND) {
             double demand = Math.max(0, qIn - qAir + C * excess * COOL_PULL);
             if (demand > 0) qCool = coolant.applyAsDouble(demand);
         }
-        temperature = Math.max(T_AMB, temperature + (qIn - qAir - qCool) / C);
+        temperature = Math.max(ambient, temperature + (qIn - qAir - qCool) / C);
         return qCool;
     }
 }

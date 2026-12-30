@@ -30,6 +30,7 @@ public final class PylonModels {
         return switch (kind) {
             case CONNECTOR -> new Spec("connector", List.of(), "connector", false);
             case CONNECTOR_SUPER -> new Spec("connector_super", List.of(), "connector_super", false);
+            case LINE_BUSHING -> new Spec("line_bushing", List.of(), "line_bushing", false);
             case PYLON_WOOD -> new Spec("pylon", List.of("Pylon"), "pylon", true);
             case PYLON_STEEL -> new Spec("pylon", List.of("Pylon_steel"), "pylon_steel", true);
             case MEDIUM_WOOD -> new Spec("pylon_medium", List.of("Pylon"), "pylon_medium", false);
@@ -37,7 +38,6 @@ public final class PylonModels {
             case MEDIUM_STEEL -> new Spec("pylon_medium", List.of("Pylon"), "pylon_medium_steel", false);
             case MEDIUM_STEEL_TRANSFORMER -> new Spec("pylon_medium", List.of("Pylon", "Transformer"), "pylon_medium_steel", false);
             case LARGE -> new Spec("pylon_large", List.of(), "pylon_large", true);
-            case SUBSTATION -> new Spec("substation", List.of(), "substation", false);
         };
     }
 

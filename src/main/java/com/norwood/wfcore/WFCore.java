@@ -1,5 +1,7 @@
 package com.norwood.wfcore;
 
+import com.gregtechceu.gtceu.api.data.chemical.material.info.MaterialFlags;
+import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.wf.wflib.core.api.WFLibContent;
 import com.wf.wflib.core.api.WFSystems;
 import com.wf.wflib.resistance.api.BlockResistances;
@@ -15,6 +17,9 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
 
 import com.gregtechceu.gtceu.api.data.chemical.material.event.PostMaterialEvent;
+import com.gregtechceu.gtceu.api.data.chemical.material.properties.PropertyKey;
+import com.gregtechceu.gtceu.api.fluids.FluidBuilder;
+import com.gregtechceu.gtceu.api.fluids.store.FluidStorageKeys;
 import com.gregtechceu.gtceu.api.registry.registrate.GTRegistrate;
 import net.minecraft.network.codec.ByteBufCodecs;
 import com.gregtechceu.gtceu.api.sync_system.data_transformers.ValueTransformers;
@@ -60,6 +65,8 @@ import com.norwood.wfcore.radar.RadarConfig;
 import com.norwood.wfcore.radar.RadarRegistryHandler;
 import com.norwood.wfcore.radar.Retrofitter;
 import com.norwood.wfcore.radar.WFRadarScripts;
+import com.norwood.wfcore.power.PowerContent;
+import com.norwood.wfcore.reactor.ReactorContent;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -86,6 +93,7 @@ public class WFCore {
         WFSystems.require(MOD_ID, "wflib:armor");
         WFSystems.require(MOD_ID, "wflib:mine");
         WFSystems.require(MOD_ID, "wflib:mist");
+        WFSystems.require(MOD_ID, "wflib:carry");
         WFSystems.require(MOD_ID, "wflib:world");
         WorldPlugins.install();
         GasProtection.install();
@@ -177,6 +185,8 @@ public class WFCore {
                     WFCoreConfig.getDepositWorldgenRarity(),
                     WFCoreConfig.isDepositHealEnabled());
             CoolantRegistry.register();
+            ReactorContent.commonSetup();
+            PowerContent.commonSetup();
             WFComputeScripts.apply();
             // Flush WFRadar KubeJS ops now that the block registry is frozen (machine enumeration is safe here).
             WFRadarScripts.apply();
@@ -238,6 +248,8 @@ public class WFCore {
      * survived 8.0.0 — it fires after every material is registered and before the registry freezes.
      */
     private void modifyMaterials(PostMaterialEvent event) {
-        // CustomMaterials.modify();
+        GTMaterials.Bronze.get().addFlags(MaterialFlags.GENERATE_RING);
+        GTMaterials.NaturalGas.getProperty(PropertyKey.FLUID).enqueueRegistration(FluidStorageKeys.LIQUID,
+                new FluidBuilder().temperature(111).color(0xBFD8E6));
     }
 }

@@ -1,5 +1,5 @@
 {
-    "ldlib": {
-        "connection": "wfcore:block/casings/concrete_base_ctm"
-    }
+  "gtceu": {
+    "connection_texture": "wfcore:block/casings/concrete_base_ctm"
+  }
 }

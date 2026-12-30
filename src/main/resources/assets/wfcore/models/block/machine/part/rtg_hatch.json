@@ -1,0 +1,7 @@
+{
+  "parent": "gtceu:block/overlay/2_layer/front",
+  "textures": {
+    "overlay": "wfcore:block/overlay/machine/overlay_rtg_hatch",
+    "overlay_2": "wfcore:block/overlay/machine/overlay_rtg_hatch_emissive"
+  }
+}

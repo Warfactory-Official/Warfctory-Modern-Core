@@ -20,6 +20,8 @@ public class WFCoreKubePlugin implements KubeJSPlugin {
             bindings.add("WFRadar", new WFRadarBindings());
             bindings.add("WFBoltGun", new WFBoltGunBindings());
             bindings.add("WFVehicles", new WFVehicleBindings());
+            bindings.add("WFReactors", new WFReactorBindings());
+            bindings.add("WFRtg", new com.norwood.wfcore.power.rtg.RtgBindings());
         }
     }
 }

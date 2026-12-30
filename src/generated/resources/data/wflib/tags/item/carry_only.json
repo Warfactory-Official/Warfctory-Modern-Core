@@ -1,0 +1,29 @@
+{
+  "values": [
+    "wfcore:zirnox_rod_empty",
+    "wfcore:zirnox_rod_natural_uranium",
+    "wfcore:zirnox_rod_natural_uranium_depleted",
+    "wfcore:zirnox_rod_uranium",
+    "wfcore:zirnox_rod_uranium_depleted",
+    "wfcore:zirnox_rod_u235",
+    "wfcore:zirnox_rod_u235_depleted",
+    "wfcore:zirnox_rod_plutonium",
+    "wfcore:zirnox_rod_plutonium_depleted",
+    "wfcore:zirnox_rod_mox",
+    "wfcore:zirnox_rod_mox_depleted",
+    "wfcore:zirnox_rod_thorium",
+    "wfcore:zirnox_rod_thorium_depleted",
+    "wfcore:zirnox_rod_u233",
+    "wfcore:zirnox_rod_u233_depleted",
+    "wfcore:zirnox_rod_th232",
+    "wfcore:zirnox_rod_tritium",
+    "wfcore:zirnox_rod_lithium",
+    "wfcore:rbmk_fuel_natural_uranium",
+    "wfcore:rbmk_fuel_leu",
+    "wfcore:rbmk_fuel_plutonium",
+    "wfcore:rbmk_fuel_mox",
+    "wfcore:rbmk_fuel_thorium",
+    "wfcore:rbmk_fuel_source",
+    "wfcore:rbmk_spent_fuel"
+  ]
+}

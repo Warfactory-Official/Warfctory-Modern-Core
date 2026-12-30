@@ -28,6 +28,8 @@ The cost sits at the ends and along the line: conversion heat, a live clearance 
 | ![](item:wfcore:ac_input_hatch) AC Input Converter (AC -> DC) | 0 or 1 |
 | fluid input hatch (coolant) | 0 or 1 |
 
+Built at MV, as are the AC converter hatches. Lines can end on its roof: [Transformers](transformers.md).
+
 Without AC hatches it is a plain step-up / step-down transformer with no heat. AC hatches hold a buffer of 64 x EV voltage.
 
 ### Heat

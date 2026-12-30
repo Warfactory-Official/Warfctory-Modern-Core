@@ -1,0 +1,8 @@
+{
+  "values": [
+    "wfcore:lv_lead_acid_battery",
+    "wfcore:mv_lead_acid_battery",
+    "wfcore:lv_single_use_battery",
+    "wfcore:mv_single_use_battery"
+  ]
+}

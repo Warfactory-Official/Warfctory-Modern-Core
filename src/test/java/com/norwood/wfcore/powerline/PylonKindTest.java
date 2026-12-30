@@ -49,24 +49,18 @@ class PylonKindTest {
                 }
             }
         }
-        assertEquals(8, PylonKind.SUBSTATION.ports(0, Direction.UP).size());
+        assertEquals(4, PylonKind.PYLON_WOOD.ports(0, Direction.UP).size());
         assertEquals(0, PylonKind.LARGE.ports(0, Direction.UP).size());
     }
 
     @Test
     void portsFeedOwnNodes() {
-        int all = 0;
-        for (PylonKind.PortAt p : PylonKind.SUBSTATION.ports(0, Direction.UP)) {
-            assertEquals(1, Integer.bitCount(p.nodes()), "substation port " + p);
-            all |= p.nodes();
-        }
-        assertEquals(0b1111, all);
         assertEquals(0b111, PylonKind.MEDIUM_WOOD_TRANSFORMER.ports(0, Direction.UP).get(0).nodes());
     }
 
     @Test
     void armRunsAcrossThePlacersLook() {
-        for (PylonKind kind : new PylonKind[] { PylonKind.MEDIUM_WOOD, PylonKind.LARGE, PylonKind.SUBSTATION }) {
+        for (PylonKind kind : new PylonKind[] { PylonKind.MEDIUM_WOOD, PylonKind.LARGE }) {
             for (float look : new float[] { 0, 90, 180, 270 }) {
                 Vec3[] m = kind.mounts(BlockPos.ZERO, kind.yawFor(look), Direction.UP);
                 Vec3 arm = m[m.length - 1].subtract(m[0]);

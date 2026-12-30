@@ -1,0 +1,7 @@
+{
+  "parent": "wfcore:item/pwr_rod",
+  "textures": {
+    "particle": "wfcore:item/reactor/pwr_rod_thorium",
+    "rod": "wfcore:item/reactor/pwr_rod/pwr_rod_thorium"
+  }
+}

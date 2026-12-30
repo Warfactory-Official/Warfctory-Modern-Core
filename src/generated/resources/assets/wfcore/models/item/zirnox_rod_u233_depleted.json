@@ -1,0 +1,7 @@
+{
+  "parent": "wfcore:item/zirnox_rod",
+  "textures": {
+    "particle": "wfcore:item/reactor/zirnox_rod_u233_depleted",
+    "rod": "wfcore:item/reactor/zirnox_rod/zirnox_rod_u233_depleted"
+  }
+}

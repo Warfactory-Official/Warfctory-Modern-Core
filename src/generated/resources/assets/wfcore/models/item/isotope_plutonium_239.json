@@ -1,0 +1,7 @@
+{
+  "parent": "wfcore:item/isotope_capsule",
+  "textures": {
+    "particle": "wfcore:item/reactor/isotope_plutonium_239",
+    "rod": "wfcore:item/reactor/isotope_capsule/isotope_plutonium_239"
+  }
+}

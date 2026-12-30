@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "wfcore:block/machine/gas_turbine_boiler",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "wfcore:block/machine/gas_turbine_boiler"
+    },
+    "facing=south": {
+      "model": "wfcore:block/machine/gas_turbine_boiler",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "wfcore:block/machine/gas_turbine_boiler",
+      "y": 270
+    }
+  }
+}

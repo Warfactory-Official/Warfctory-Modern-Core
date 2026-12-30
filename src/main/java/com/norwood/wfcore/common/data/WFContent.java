@@ -4,6 +4,8 @@ import com.norwood.wfcore.pipeline.Pipelines;
 import com.norwood.wfcore.powerline.PowerLines;
 import com.norwood.wfcore.rack.RackProbe;
 import com.norwood.wfcore.rack.RackShelfEntity;
+import com.norwood.wfcore.power.PowerContent;
+import com.norwood.wfcore.reactor.ReactorContent;
 
 import static com.norwood.wfcore.WFCore.WF_MACHINES;
 
@@ -23,5 +25,7 @@ public final class WFContent {
         RackProbe.registerCommon();
         RackShelfEntity.register();
         Pipelines.init();
+        ReactorContent.init();
+        PowerContent.init();
     }
 }

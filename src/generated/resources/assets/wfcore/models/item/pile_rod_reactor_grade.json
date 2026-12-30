@@ -1,0 +1,7 @@
+{
+  "parent": "wfcore:item/pile_rod",
+  "textures": {
+    "particle": "wfcore:item/reactor/pile_rod_reactor_grade",
+    "rod": "wfcore:item/reactor/pile_rod/pile_rod_reactor_grade"
+  }
+}

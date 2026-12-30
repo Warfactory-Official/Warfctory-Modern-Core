@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "wfcore:block/gas_turbine_boiler_casing"
+    }
+  }
+}

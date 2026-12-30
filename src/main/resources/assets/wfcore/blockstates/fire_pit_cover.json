@@ -1,0 +1,116 @@
+{
+ "variants": {
+  "air=0,facing=north": {
+   "model": "wfcore:block/fire_pit_cover_0",
+   "y": 0
+  },
+  "air=1,facing=north": {
+   "model": "wfcore:block/fire_pit_cover_1",
+   "y": 0
+  },
+  "air=2,facing=north": {
+   "model": "wfcore:block/fire_pit_cover_2",
+   "y": 0
+  },
+  "air=3,facing=north": {
+   "model": "wfcore:block/fire_pit_cover_3",
+   "y": 0
+  },
+  "air=4,facing=north": {
+   "model": "wfcore:block/fire_pit_cover_4",
+   "y": 0
+  },
+  "air=5,facing=north": {
+   "model": "wfcore:block/fire_pit_cover_5",
+   "y": 0
+  },
+  "air=6,facing=north": {
+   "model": "wfcore:block/fire_pit_cover_6",
+   "y": 0
+  },
+  "air=0,facing=east": {
+   "model": "wfcore:block/fire_pit_cover_0",
+   "y": 90
+  },
+  "air=1,facing=east": {
+   "model": "wfcore:block/fire_pit_cover_1",
+   "y": 90
+  },
+  "air=2,facing=east": {
+   "model": "wfcore:block/fire_pit_cover_2",
+   "y": 90
+  },
+  "air=3,facing=east": {
+   "model": "wfcore:block/fire_pit_cover_3",
+   "y": 90
+  },
+  "air=4,facing=east": {
+   "model": "wfcore:block/fire_pit_cover_4",
+   "y": 90
+  },
+  "air=5,facing=east": {
+   "model": "wfcore:block/fire_pit_cover_5",
+   "y": 90
+  },
+  "air=6,facing=east": {
+   "model": "wfcore:block/fire_pit_cover_6",
+   "y": 90
+  },
+  "air=0,facing=south": {
+   "model": "wfcore:block/fire_pit_cover_0",
+   "y": 180
+  },
+  "air=1,facing=south": {
+   "model": "wfcore:block/fire_pit_cover_1",
+   "y": 180
+  },
+  "air=2,facing=south": {
+   "model": "wfcore:block/fire_pit_cover_2",
+   "y": 180
+  },
+  "air=3,facing=south": {
+   "model": "wfcore:block/fire_pit_cover_3",
+   "y": 180
+  },
+  "air=4,facing=south": {
+   "model": "wfcore:block/fire_pit_cover_4",
+   "y": 180
+  },
+  "air=5,facing=south": {
+   "model": "wfcore:block/fire_pit_cover_5",
+   "y": 180
+  },
+  "air=6,facing=south": {
+   "model": "wfcore:block/fire_pit_cover_6",
+   "y": 180
+  },
+  "air=0,facing=west": {
+   "model": "wfcore:block/fire_pit_cover_0",
+   "y": 270
+  },
+  "air=1,facing=west": {
+   "model": "wfcore:block/fire_pit_cover_1",
+   "y": 270
+  },
+  "air=2,facing=west": {
+   "model": "wfcore:block/fire_pit_cover_2",
+   "y": 270
+  },
+  "air=3,facing=west": {
+   "model": "wfcore:block/fire_pit_cover_3",
+   "y": 270
+  },
+  "air=4,facing=west": {
+   "model": "wfcore:block/fire_pit_cover_4",
+   "y": 270
+  },
+  "air=5,facing=west": {
+   "model": "wfcore:block/fire_pit_cover_5",
+   "y": 270
+  },
+  "air=6,facing=west": {
+   "model": "wfcore:block/fire_pit_cover_6",
+   "y": 270
+  }
+ }
+}

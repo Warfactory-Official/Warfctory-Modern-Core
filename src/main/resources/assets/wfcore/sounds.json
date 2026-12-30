@@ -234,5 +234,332 @@
     "sounds": [
       "wfcore:server_rack/overheat"
     ]
+  },
+  "sensor_winch": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.sensor_winch",
+    "sounds": [
+      {
+        "name": "wfcore:sensor/winch",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "zirnox_klaxon": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.zirnox_klaxon",
+    "sounds": [
+      "wfcore:power/zirnox_klaxon"
+    ]
+  },
+  "zirnox_valve": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.zirnox_valve",
+    "sounds": [
+      "wfcore:power/zirnox_valve"
+    ]
+  },
+  "zirnox_run": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.zirnox_run",
+    "sounds": [
+      "wfcore:power/zirnox_run"
+    ]
+  },
+  "zirnox_hiss": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.zirnox_hiss",
+    "sounds": [
+      "wfcore:power/zirnox_hiss"
+    ]
+  },
+  "zirnox_groan": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.zirnox_groan",
+    "sounds": [
+      "wfcore:power/zirnox_groan_1",
+      "wfcore:power/zirnox_groan_2",
+      "wfcore:power/zirnox_groan_3"
+    ]
+  },
+  "engine_small_run": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.engine_small_run",
+    "sounds": [
+      "wfcore:power/engine_small_run"
+    ]
+  },
+  "engine_large_run": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.engine_large_run",
+    "sounds": [
+      "wfcore:power/engine_large_run"
+    ]
+  },
+  "steam_turbine_run": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.steam_turbine_run",
+    "sounds": [
+      "wfcore:power/steam_turbine_run"
+    ]
+  },
+  "boiler_groan": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.boiler_groan",
+    "sounds": [
+      "wfcore:power/boiler_groan"
+    ]
+  },
+  "boiler_valve": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.boiler_valve",
+    "sounds": [
+      "wfcore:power/boiler_valve"
+    ]
+  },
+  "boiler_burst": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.boiler_burst",
+    "sounds": [
+      "wfcore:power/boiler_burst"
+    ]
+  },
+  "boiler_warm_up": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.boiler_warm_up",
+    "sounds": [
+      "wfcore:power/boiler_warm_up"
+    ]
+  },
+  "metal_cool_down": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.metal_cool_down",
+    "sounds": [
+      "wfcore:power/metal_cool_down"
+    ]
+  },
+  "fire_pit_run": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.fire_pit_run",
+    "sounds": [
+      "wfcore:power/fire_pit_run"
+    ]
+  },
+  "firebox_run": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.firebox_run",
+    "sounds": [
+      "wfcore:power/firebox_run"
+    ]
+  },
+  "oil_burner_run": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.oil_burner_run",
+    "sounds": [
+      "wfcore:power/oil_burner_run"
+    ]
+  },
+  "oil_burner_light": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.oil_burner_light",
+    "sounds": [
+      "wfcore:power/oil_burner_light"
+    ]
+  },
+  "heating_coil_run": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.heating_coil_run",
+    "sounds": [
+      "wfcore:power/heating_coil_run"
+    ]
+  },
+  "pit_cover_slide": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.pit_cover_slide",
+    "sounds": [
+      "wfcore:power/pit_cover_slide"
+    ]
+  },
+  "desk_wheel": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.desk_wheel",
+    "sounds": [
+      "wfcore:power/desk_wheel"
+    ]
+  },
+  "desk_lever": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.desk_lever",
+    "sounds": [
+      "wfcore:power/desk_lever"
+    ]
+  },
+  "desk_button": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.desk_button",
+    "sounds": [
+      "wfcore:power/desk_button"
+    ]
+  },
+  "desk_knob": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.desk_knob",
+    "sounds": [
+      "wfcore:power/desk_knob"
+    ]
+  },
+  "superheat_run": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.superheat_run",
+    "sounds": [
+      "wfcore:power/superheat_run"
+    ]
+  },
+  "boiler_run": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.boiler_run",
+    "sounds": [
+      "wfcore:power/boiler_run"
+    ]
+  },
+  "stirling_run": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.stirling_run",
+    "sounds": [
+      "wfcore:power/stirling_run"
+    ]
+  },
+  "rbmk_run": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.rbmk_run",
+    "sounds": [
+      "wfcore:power/rbmk_run"
+    ]
+  },
+  "engine_start": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.engine_start",
+    "sounds": [
+      "wfcore:power/engine_start"
+    ]
+  },
+  "engine_stop": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.engine_stop",
+    "sounds": [
+      "wfcore:power/engine_stop"
+    ]
+  },
+  "engine_crank": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.engine_crank",
+    "sounds": [
+      "wfcore:power/engine_crank"
+    ]
+  },
+  "engine_knock": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.engine_knock",
+    "sounds": [
+      "wfcore:power/engine_knock"
+    ]
+  },
+  "engine_blowout": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.engine_blowout",
+    "sounds": [
+      "wfcore:power/engine_blowout"
+    ]
+  },
+  "engine_seize": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.engine_seize",
+    "sounds": [
+      "wfcore:power/engine_seize"
+    ]
+  },
+  "gas_turbine_start": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.gas_turbine_start",
+    "sounds": [
+      "wfcore:power/gas_turbine_start"
+    ]
+  },
+  "gas_turbine_stop": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.gas_turbine_stop",
+    "sounds": [
+      "wfcore:power/gas_turbine_stop"
+    ]
+  },
+  "overspeed": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.overspeed",
+    "sounds": [
+      "wfcore:power/overspeed"
+    ]
+  },
+  "steam_release": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.steam_release",
+    "sounds": [
+      "wfcore:power/steam_release"
+    ]
+  },
+  "plant_alarm": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.plant_alarm",
+    "sounds": [
+      "wfcore:power/plant_alarm"
+    ]
+  },
+  "scram": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.scram",
+    "sounds": [
+      "wfcore:power/scram"
+    ]
+  },
+  "rod_insert": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.rod_insert",
+    "sounds": [
+      "wfcore:power/rod_insert"
+    ]
+  },
+  "rod_remove": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.rod_remove",
+    "sounds": [
+      "wfcore:power/rod_remove"
+    ]
+  },
+  "crane_grab": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.crane_grab",
+    "sounds": [
+      "wfcore:power/crane_grab"
+    ]
+  },
+  "gas_turbine_run": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.gas_turbine_run",
+    "sounds": [
+      "wfcore:power/gas_turbine_run"
+    ]
+  },
+  "turbine_burst": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.turbine_burst",
+    "sounds": [
+      "wfcore:power/turbine_burst"
+    ]
+  },
+  "cover_slide": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.cover_slide",
+    "sounds": [
+      "wfcore:power/cover_slide"
+    ]
   }
 }

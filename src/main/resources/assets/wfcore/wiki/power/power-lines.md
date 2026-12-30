@@ -2,8 +2,8 @@
 title: Power lines
 summary: Pylons and connectors strung with wire. Carry GT power or AC across any distance.
 icon: wfcore:pylon_steel
-items: [wfcore:connector, wfcore:connector_super, wfcore:pylon_wood, wfcore:pylon_steel, wfcore:pylon_medium_wood, wfcore:pylon_medium_wood_transformer, wfcore:pylon_medium_steel, wfcore:pylon_medium_steel_transformer, wfcore:pylon_large, wfcore:substation, wfcore:shield_wire, wfcore:surge_arrester]
-keywords: [pylon, cable, wire, span, overhead, connector, substation, stringing, sag, transmission]
+items: [wfcore:connector, wfcore:connector_super, wfcore:pylon_wood, wfcore:pylon_steel, wfcore:pylon_medium_wood, wfcore:pylon_medium_wood_transformer, wfcore:pylon_medium_steel, wfcore:pylon_medium_steel_transformer, wfcore:pylon_large, wfcore:line_bushing, wfcore:shield_wire, wfcore:surge_arrester]
+keywords: [pylon, cable, wire, span, overhead, connector, line bushing, stringing, sag, transmission]
 priority: 20
 ---
 # Power lines
@@ -20,11 +20,15 @@ Overhead wire between pylons. A span replaces one block of cable per metre, but 
 | ![](item:wfcore:pylon_medium_wood) Medium Pylon | 3 | 7 m | none (relay) |
 | ![](item:wfcore:pylon_medium_wood_transformer) Medium Pylon with Transformer | 3 | 7 m | rear face of the base |
 | ![](item:wfcore:pylon_large) Large Pylon | 4 | 12 m | none (relay) |
-| ![](item:wfcore:substation) Substation | 4 | 5 m | each corner feeds one node |
+| ![](item:wfcore:line_bushing) Line Bushing | 1 | 1 block | the face it stands on |
 
 - A **node** is one mount point, and each node is its own circuit. Two nodes on one pylon only join where they share a ground connection.
 - Medium and large pylons face across your view when placed: the arm runs left to right.
 - Relay pylons need no power at their base. Only the pylons where power enters and leaves need to be in loaded chunks.
+
+## Into a transformer
+
+Put a **Line Bushing** on an energy, dynamo or AC converter hatch on top of the machine, the hatch facing up, and string the line to it. No pylon at the machine is needed. See [Transformers](transformers.md).
 
 ## Stringing a span
 

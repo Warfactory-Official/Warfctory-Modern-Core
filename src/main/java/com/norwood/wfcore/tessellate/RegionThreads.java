@@ -17,8 +17,8 @@ import java.util.function.Function;
 import java.util.function.ObjLongConsumer;
 
 /**
- * Tessellate region access by reflection, no compile dependency. Loaded only from mixins that the plugin applies
- * with Tessellate present; signature mismatch => {@link IllegalStateException} at first use.
+ * Tessellate region access by reflection, no compile dependency. Load only with Tessellate present;
+ * signature mismatch => {@link IllegalStateException} at first use.
  */
 public final class RegionThreads {
 

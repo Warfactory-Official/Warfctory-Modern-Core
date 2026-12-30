@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "wfcore:block/reactor/rbmk_moderator_top",
+    "side": "wfcore:block/reactor/rbmk_moderator_side"
+  }
+}

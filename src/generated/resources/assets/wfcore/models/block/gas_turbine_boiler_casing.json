@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "wfcore:block/reactor/gas_turbine_boiler_casing"
+  }
+}

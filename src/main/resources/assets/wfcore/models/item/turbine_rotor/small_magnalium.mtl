@@ -1,0 +1,5 @@
+newmtl plain
+map_Kd #sheet
+newmtl tint
+map_Kd #sheet
+neoforge_TintIndex 0

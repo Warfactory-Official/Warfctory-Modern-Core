@@ -1,0 +1,7 @@
+{
+  "parent": "wfcore:item/engine_cylinder_set",
+  "textures": {
+    "rod": "wfcore:item/reactor/engine_cylinder/titanium",
+    "particle": "wfcore:item/reactor/engine_cylinder/titanium"
+  }
+}

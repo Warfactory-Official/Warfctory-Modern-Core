@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    " R ",
+    " I ",
+    "PIP"
+  ],
+  "key": {
+    "R": {
+      "tag": "c:rods/copper"
+    },
+    "I": {
+      "item": "wfcore:insulator_porcelain"
+    },
+    "P": {
+      "tag": "c:plates/steel"
+    }
+  },
+  "result": {
+    "id": "wfcore:line_bushing",
+    "count": 1
+  }
+}

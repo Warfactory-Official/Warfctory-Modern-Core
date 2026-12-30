@@ -1,5 +1,6 @@
 {
   "values": [
+    "wfcore:gas_vent",
     "wfcore:mining_charge",
     "wfcore:deep_mining_charge",
     "wfcore:foundry_basin",
@@ -13,8 +14,7 @@
     "wfcore:pylon_medium_steel",
     "wfcore:pylon_medium_steel_transformer",
     "wfcore:pylon_large",
-    "wfcore:substation",
-    "wfcore:pipe_anchor",
-    "wfcore:gas_vent"
+    "wfcore:line_bushing",
+    "wfcore:pipe_anchor"
   ]
 }

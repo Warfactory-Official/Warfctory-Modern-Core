@@ -30,6 +30,8 @@ import com.gregtechceu.gtceu.common.machine.multiblock.part.OpticalDataHatchMach
 import com.gregtechceu.gtceu.common.machine.electric.BatteryBufferMachine;
 import com.gregtechceu.gtceu.common.machine.multiblock.steam.SteamParallelMultiblockMachine;
 import com.gregtechceu.gtceu.utils.FormattingUtil;
+import com.norwood.wfcore.power.heat.LargeBlastFurnaceMachine;
+import com.norwood.wfcore.power.heat.PrimitiveAlloyerMachine;
 import com.norwood.wfcore.integration.combinedassault.drone.DroneBases;
 import com.norwood.wfcore.integration.combinedassault.rail.RailStations;
 import com.norwood.wfcore.WFCore;
@@ -78,7 +80,6 @@ public class WFMachines {
     public static MachineEntry<MultiblockMachineDefinition> SONAR_STATION;
     public static MachineEntry<MultiblockMachineDefinition> RADAR_STATION;
     public static MachineEntry<MultiblockMachineDefinition> LARGE_BLAST_FURNACE;
-    public static MachineEntry<MultiblockMachineDefinition> SOLARIS_FURNACE;
     public static MachineEntry<MultiblockMachineDefinition> PRIMITIVE_ALLOYER;
     public static MachineEntry<MultiblockMachineDefinition> STRANDCASTER;
     public static MachineEntry<MultiblockMachineDefinition> GAS_EXTRACTOR;
@@ -98,7 +99,6 @@ public class WFMachines {
     public static MachineEntry<MultiblockMachineDefinition> STEAM_WIREMILL;
     public static MachineEntry<MultiblockMachineDefinition> MISSILE_FACTORY;
     public static MachineEntry<MultiblockMachineDefinition> MISSILE_LAUNCHER;
-    public static MachineEntry<MultiblockMachineDefinition> GREENHOUSE;
     public static MachineEntry<MultiblockMachineDefinition> MOB_FARMER;
     public static MachineEntry<MultiblockMachineDefinition> CRAFTING_STATION;
 
@@ -281,7 +281,6 @@ public class WFMachines {
                                 // Maintenance Hatch (required once maintenance is enabled in the GT config).
                                 .or(autoAbilities(true, false, false)))
                         .build())
-                // Reuse GregTech's network_switch front overlay art over WFCore's aluminium casing.
                 // The aluminium casing is a single all-faces texture (not a sided bottom/top/side dir),
                 // so use the non-sided workable model.
                 .workableCasingModel(WFCore.id("block/casings/aluminium_sheet_casing"),
@@ -418,7 +417,10 @@ public class WFMachines {
         LARGE_BLAST_FURNACE = WF_MACHINES
                 .multiblock("large_blast_furnace", LargeBlastFurnaceMachine::new)
                 .langValue("Large Blast Furnace")
+                .hasBER(false)
                 .rotationState(RotationState.NON_Y_AXIS)
+                .allowExtendedFacing(false)
+                .allowFlip(false)
                 .recipeType(WFRecipeTypes.LARGE_BLAST_FURNACE)
                 .recipeModifier(LargeBlastFurnaceMachine::modifyRecipe)
                 .tooltips(Component.translatable("wfcore.machine.large_blast_furnace.tooltip1"),
@@ -426,109 +428,40 @@ public class WFMachines {
                         Component.translatable("wfcore.machine.large_blast_furnace.tooltip3"),
                         Component.translatable("wfcore.machine.large_blast_furnace.tooltip4"))
                 .appearanceBlock(GTBlocks.CASING_PRIMITIVE_BRICKS)
-
-                .pattern(definition -> MultiblockPatternBuilder.start(
-                                RelativeDirection.RIGHT, RelativeDirection.UP, RelativeDirection.FRONT)
-                        .slice("  D  ", "  D  ", "  D  ", "  D  ", "  D  ", " DDD ", "     ", "     ", "     ")
-                        .slice(" CCC ", " D#D ", " D#D ", " D#D ", " D#D ", " D#D ", "     ", "     ", "     ")
-                        .slice("  B  ", " BBB ", " BBB ", " BBB ", "  B  ", " DDD ", "     ", "     ", "     ")
-                        .slice(" BBB ", "B###B", "B###B", "B###B", " BBB ", "  B  ", "  B  ", "  B  ", " BBB ")
-                        .slice(" BBB ", "B###B", "B###S", "B###B", " B#B ", " B#B ", " B#B ", " B#B ", " B#B ")
-                        .slice(" BBB ", "B###B", "B###B", "B###B", " BBB ", "  B  ", "  B  ", "  B  ", " BBB ")
-                        .slice("  B  ", " BBB ", " BBB ", " BBB ", "  B  ", " DDD ", "     ", "     ", "     ")
-                        .slice(" CCC ", " D#D ", " D#D ", " D#D ", " D#D ", " D#D ", "     ", "     ", "     ")
-                        .slice("     ", "  D  ", "  D  ", "  D  ", "  D  ", " DDD ", "     ", "     ", "     ")
-                        .where('S', controller(blocks(definition.getBlock())))
-                        .where('B', blocks(GTBlocks.CASING_PRIMITIVE_BRICKS.get())
-                                .or(abilities(PartAbility.IMPORT_ITEMS))
-                                .or(abilities(PartAbility.EXPORT_ITEMS))
-                                .or(abilities(PartAbility.EXPORT_FLUIDS)))
-                        .where('D', blocks(GTBlocks.CASING_PRIMITIVE_BRICKS.get()).or(air()))
-                        .where('#', air())
-                        .where('C', blocks(GTBlocks.FIREBOX_BRONZE.get()).or(air()))
-                        .where(' ', any())
-                        .build())
-                // JEI previews the three stages: core only, core + one side chimney, core + both.
-                .model(createWorkableCasingMachineModel(
-                        GTCEu.id("block/casings/solid/machine_primitive_bricks"),
-                        GTCEu.id("block/multiblock/primitive_blast_furnace"))
-                        .andThen(b -> b.addDynamicRenderer(DynamicRenderHelper::createPBFLavaRender)))
-                .hasBER(true)
-                .register();
-
-        SOLARIS_FURNACE = WF_MACHINES.multiblock("solaris_furnace", SolarisFurnaceMachine::new)
-                .langValue("Solaris Furnace")
-                .rotationState(RotationState.NON_Y_AXIS)
-                .recipeType(GTRecipeTypes.BLAST_RECIPES)
-                .recipeModifier(SolarisFurnaceMachine::modifyRecipe)
-                .tooltips(Component.translatable("wfcore.machine.solaris_furnace.tooltip1"),
-                        Component.translatable("wfcore.machine.solaris_furnace.tooltip2"),
-                        Component.translatable("wfcore.machine.solaris_furnace.tooltip3"),
-                        Component.translatable("wfcore.machine.solaris_furnace.tooltip4"),
-                        Component.translatable("wfcore.machine.solaris_furnace.tooltip5"))
-                .appearanceBlock(GTBlocks.CASING_INVAR_HEATPROOF)
-                .pattern(definition -> MultiblockPatternBuilder.start(
-                                RelativeDirection.UP, RelativeDirection.BACK, RelativeDirection.RIGHT)
-                        .slice("XXSXX", "XXXXX", "XXXXX", "XXXXX", "XXXXX")
-                        .slice("     ", " CCC ", " C#C ", " CCC ", "     ")
-                        .slice("     ", " CCC ", " C#C ", " CCC ", "     ")
-                        .slice("     ", " CCC ", " C#C ", " CCC ", "     ")
-                        .slice("     ", " CCC ", " C#C ", " CCC ", "     ")
-                        .slice("PPPPP", "PPPPP", "PPPPP", "PPPPP", "PPPPP")
-                        .where('S', controller(blocks(definition.getBlock())))
-                        .where('X', blocks(GTBlocks.CASING_INVAR_HEATPROOF.get())
-                                .setMinGlobalLimited(12)
-                                .or(autoAbilities(definition.getRecipeTypes()))
-                                .or(autoAbilities(true, false, false))
-                                .or(abilities(PartAbility.MUFFLER).setMaxGlobalLimited(1))
-                        )
-                        .where('P', blocks(WFBlocks.SOLAR_PANEL_CASING.get()))
-                        .where('C', heatingCoils())
-                        .where('#', air())
-                        .where(' ', any())
-                        .build())
-                .workableCasingModel(GTCEu.id("block/casings/solid/machine_casing_heatproof"),
-                        GTCEu.id("block/multiblock/electric_blast_furnace"))
+                .pattern(definition -> LargeBlastFurnaceMachine.pattern(definition, LargeBlastFurnaceMachine.FULL_SIZE))
+                .workableCasingModel(GTCEu.id("block/casings/solid/machine_primitive_bricks"), WFCore.id("block/multiblock/large_blast_furnace"))
                 .register();
 
         PRIMITIVE_ALLOYER = WF_MACHINES.multiblock("primitive_alloyer", PrimitiveAlloyerMachine::new)
                 .langValue("Primitive Alloyer")
+                .hasBER(false)
                 .rotationState(RotationState.NON_Y_AXIS)
+                .allowExtendedFacing(false)
+                .allowFlip(false)
                 .recipeType(WFRecipeTypes.PRIMITIVE_ALLOYER)
                 .tooltips(Component.translatable("wfcore.machine.primitive_alloyer.tooltip1"),
                         Component.translatable("wfcore.machine.primitive_alloyer.tooltip2"),
                         Component.translatable("wfcore.machine.primitive_alloyer.tooltip3"))
-                .appearanceBlock(GTBlocks.CASING_BRONZE_BRICKS)
+                .appearanceBlock(GTBlocks.CASING_PRIMITIVE_BRICKS)
                 .pattern(definition -> {
-                    final String[][] AISLES = {
-                            { " AAA ", " CBC ", " CBC ", " CBC ", " CCC " },
-                            { "ABBBA", "C###C", "C###C", "C###C", "C###C" },
-                            { "ABBBA", "B###S", "B###B", "B###B", "C###C" },
-                            { "ABBBA", "C###C", "C###C", "C###C", "C###C" },
-                            { " AAA ", " CBC ", " CBC ", " CBC ", " CCC " },
-                    };
-                    var pattern = MultiblockPatternBuilder.start(
-                                RelativeDirection.RIGHT, RelativeDirection.UP, RelativeDirection.FRONT);
-                    for (String[] aisle : AISLES) {
-                        pattern.slice(aisle);
+                    var pattern = MultiblockPatternBuilder.start(RelativeDirection.BACK, RelativeDirection.UP, RelativeDirection.RIGHT);
+                    for (String[] slice : PrimitiveAlloyerMachine.SLICES) {
+                        pattern.slice(slice);
                     }
                     return pattern
                             .where('S', controller(blocks(definition.getBlock())))
-                            .where('A', blocks(GTBlocks.FIREBOX_BRONZE.get())) // gtceu:bronze_firebox_casing x12
-                            .where('#', air()) // gtceu:bronze_firebox_casing x12
-                            .where('B', blocks(GTBlocks.CASING_PRIMITIVE_BRICKS.get())) // gtceu:firebricks x20
-                            .where('C', blocks(GTBlocks.CASING_BRONZE_BRICKS.get()) // gtceu:steam_machine_casing x36
-                                    .or(abilities(PartAbility.IMPORT_ITEMS).setMinGlobalLimited(1))
-                                    .or(abilities(PartAbility.IMPORT_FLUIDS).setMinGlobalLimited(1))
-                                    .or(abilities(PartAbility.EXPORT_FLUIDS).setMinGlobalLimited(1)))
+                            .where('A', air())
+                            .where('D', blocks(GTBlocks.CASING_PRIMITIVE_BRICKS.get()))
+                            .where('K', blocks(GTBlocks.CASING_PRIMITIVE_BRICKS.get()))
+                            .where('C', blocks(GTBlocks.CASING_PRIMITIVE_BRICKS.get())
+                                    .or(abilities(PartAbility.IMPORT_ITEMS).setMaxGlobalLimited(2, 1))
+                                    .or(abilities(PartAbility.EXPORT_ITEMS).setMaxGlobalLimited(1))
+                                    .or(abilities(PartAbility.STEAM_IMPORT_ITEMS).setMaxGlobalLimited(2))
+                                    .or(abilities(PartAbility.EXPORT_FLUIDS).setMaxGlobalLimited(2, 1)))
                             .where(' ', any())
                             .build();
                 })
-                .model(createWorkableCasingMachineModel(
-                        GTCEu.id("block/casings/solid/machine_casing_bronze_plated_bricks"),
-                        GTCEu.id("block/multiblock/primitive_blast_furnace"))
-                        .andThen(b -> b.addDynamicRenderer(DynamicRenderHelper::makeRecipeFluidAreaRender)))
-                .hasBER(true)
+                .workableCasingModel(GTCEu.id("block/casings/solid/machine_primitive_bricks"), WFCore.id("block/multiblock/primitive_alloyer"))
                 .register();
 
         STRANDCASTER = WF_MACHINES.multiblock("strandcaster", StrandcasterMachine::new)
@@ -1278,43 +1211,6 @@ public class WFMachines {
                 })
                 // Reinforced Stainless casing hull with the assembler front, matching the silo's E-casing.
                 .workableCasingModel(WFCore.id("block/casings/reinforced_stainless_casing"),
-                        GTCEu.id("block/machines/assembler"))
-                .register();
-
-        GREENHOUSE = WF_MACHINES.multiblock("greenhouse", WorkableElectricMultiblockMachine::new)
-                .langValue("Greenhouse")
-                .rotationState(RotationState.NON_Y_AXIS)
-                .recipeType(WFRecipeTypes.GREENHOUSE)
-                .recipeModifier(GTRecipeModifiers.OC_NON_PERFECT)
-                .appearanceBlock(GTBlocks.CASING_STEEL_SOLID)
-                .pattern(definition -> {
-                    final String[][] AISLES = {
-                            { " AAA ", " CBC ", " CBC ", " CBC ", " CCC " },
-                            { "ABBBA", "C###C", "C###C", "C###C", "C###C" },
-                            { "ABBBA", "B###S", "B###B", "B###B", "C###C" },
-                            { "ABBBA", "C###C", "C###C", "C###C", "C###C" },
-                            { " AAA ", " CBC ", " CBC ", " CBC ", " CCC " },
-                    };
-                    var pattern = MultiblockPatternBuilder.start(
-                                RelativeDirection.RIGHT, RelativeDirection.UP, RelativeDirection.FRONT);
-                    for (String[] aisle : AISLES) {
-                        pattern.slice(aisle);
-                    }
-                    return pattern
-                            .where('S', controller(blocks(definition.getBlock())))
-                            .where('A', blocks(GTBlocks.CASING_TEMPERED_GLASS.get())) // roof/floor glass
-                            .where('B', blocks(GTBlocks.CASING_TEMPERED_GLASS.get())) // glass walls
-                            .where('#', air())
-                            .where('C', blocks(GTBlocks.CASING_STEEL_SOLID.get()) // steel frame + hatches
-                                    .or(abilities(PartAbility.INPUT_ENERGY).setMinGlobalLimited(1)
-                                            .setMaxGlobalLimited(2))
-                                    .or(abilities(PartAbility.IMPORT_ITEMS).setMinGlobalLimited(1))
-                                    .or(abilities(PartAbility.IMPORT_FLUIDS).setMinGlobalLimited(1))
-                                    .or(abilities(PartAbility.EXPORT_ITEMS).setMinGlobalLimited(1)))
-                            .where(' ', any())
-                            .build();
-                })
-                .workableCasingModel(GTCEu.id("block/casings/solid/machine_casing_solid_steel"),
                         GTCEu.id("block/machines/assembler"))
                 .register();
 

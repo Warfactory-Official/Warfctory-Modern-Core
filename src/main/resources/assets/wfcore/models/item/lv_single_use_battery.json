@@ -1,0 +1,56 @@
+{
+  "parent": "minecraft:item/generated",
+  "overrides": [
+    {
+      "model": "wfcore:item/lv_single_use_battery/0",
+      "predicate": {
+        "gtceu:battery": 0.0
+      }
+    },
+    {
+      "model": "wfcore:item/lv_single_use_battery/1",
+      "predicate": {
+        "gtceu:battery": 0.01
+      }
+    },
+    {
+      "model": "wfcore:item/lv_single_use_battery/2",
+      "predicate": {
+        "gtceu:battery": 0.02
+      }
+    },
+    {
+      "model": "wfcore:item/lv_single_use_battery/3",
+      "predicate": {
+        "gtceu:battery": 0.03
+      }
+    },
+    {
+      "model": "wfcore:item/lv_single_use_battery/4",
+      "predicate": {
+        "gtceu:battery": 0.04
+      }
+    },
+    {
+      "model": "wfcore:item/lv_single_use_battery/5",
+      "predicate": {
+        "gtceu:battery": 0.05
+      }
+    },
+    {
+      "model": "wfcore:item/lv_single_use_battery/6",
+      "predicate": {
+        "gtceu:battery": 0.06
+      }
+    },
+    {
+      "model": "wfcore:item/lv_single_use_battery/7",
+      "predicate": {
+        "gtceu:battery": 0.07
+      }
+    }
+  ],
+  "textures": {
+    "layer0": "wfcore:item/power/lv_single_use_battery/1"
+  }
+}

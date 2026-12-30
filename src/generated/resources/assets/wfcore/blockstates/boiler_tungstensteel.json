@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "wfcore:block/machine/boiler_tungstensteel",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "wfcore:block/machine/boiler_tungstensteel"
+    },
+    "facing=south": {
+      "model": "wfcore:block/machine/boiler_tungstensteel",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "wfcore:block/machine/boiler_tungstensteel",
+      "y": 270
+    }
+  }
+}

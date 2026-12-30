@@ -1,0 +1,7 @@
+{
+  "parent": "wfcore:item/isotope_capsule",
+  "textures": {
+    "particle": "wfcore:item/reactor/isotope_target_cobalt",
+    "rod": "wfcore:item/reactor/isotope_capsule/isotope_target_cobalt"
+  }
+}

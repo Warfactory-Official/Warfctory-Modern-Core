@@ -1,0 +1,7 @@
+{
+  "parent": "wfcore:item/plate_fuel",
+  "textures": {
+    "particle": "wfcore:item/reactor/plate_fuel_pu239",
+    "rod": "wfcore:item/reactor/plate_fuel/plate_fuel_pu239"
+  }
+}

@@ -12,7 +12,6 @@ import net.minecraft.world.item.ItemStack;
 
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.utils.FormattingUtil;
-import com.norwood.wfcore.common.compute.WFComputeConfig;
 import com.norwood.wfcore.common.data.WFItems;
 
 import brachy.modularui.drawable.Rectangle;
@@ -131,7 +130,7 @@ final class ServerRackGui {
 
     static double settles(ServerRackMachine rack) {
         ServerRackMachine.Totals totals = rack.getTotals();
-        return WFComputeConfig.ambient(rack.getLevel(), rack.getBlockPos()) +
+        return rack.ambient() +
                 (totals.compute() == 0 ? 0 : totals.rise((double) totals.output() / totals.compute()));
     }
 

@@ -2,8 +2,10 @@ package com.norwood.wfcore.common.machine;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.IntToLongFunction;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -24,7 +26,6 @@ import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.api.sync_system.SyncDataHolder;
-import com.gregtechceu.gtceu.common.data.GTBlocks;
 import com.gregtechceu.gtceu.common.data.GTItems;
 import com.gregtechceu.gtceu.common.data.GTMachines;
 import com.norwood.wfcore.WFCore;
@@ -140,27 +141,39 @@ public class MachineSyncGameTest {
         helper.succeed();
     }
 
-    @GameTest(template = ARENA, timeoutTicks = 200)
-    public static void theTransformerSendsItsReadout(GameTestHelper helper) {
+    private static final Direction FRONT = Direction.SOUTH;
+    private static final List<String> READOUTS = List.of("isActive", "convertedEUt", "status", "temperatureDeciK",
+            "etaPermille", "heatInCenti", "heatOutCenti");
+
+    private record Transformer(LargeTransformerMachine machine, BlockPos input, BlockPos output) {}
+
+    private static Transformer transformer(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        Direction front = Direction.SOUTH;
         BlockPos controller = helper.absolutePos(AT);
-        Direction right = front.getClockWise();
+        Direction right = FRONT.getClockWise();
         BlockPos input = controller.relative(right, -1), output = controller.relative(right);
         for (int side = -1; side <= 1; side++) {
             for (int up = -1; up <= 1; up++) {
                 for (int back = 0; back < 3; back++) {
-                    level.setBlockAndUpdate(controller.relative(right, side).above(up).relative(front, -back),
+                    level.setBlockAndUpdate(controller.relative(right, side).above(up).relative(FRONT, -back),
                             WFBlocks.ALUMINIUM_SHEET_CASING.get().defaultBlockState());
                 }
             }
         }
-        level.setBlockAndUpdate(input, facing(GTMachines.ENERGY_INPUT_HATCH[GTValues.LV].getBlock(), front));
-        level.setBlockAndUpdate(output, facing(GTMachines.ENERGY_OUTPUT_HATCH[GTValues.LV].getBlock(), front));
-        LargeTransformerMachine transformer = place(helper, WFMachines.LARGE_TRANSFORMER.getBlock());
+        level.setBlockAndUpdate(input, facing(GTMachines.ENERGY_INPUT_HATCH[GTValues.LV].getBlock(), FRONT));
+        level.setBlockAndUpdate(output, facing(GTMachines.ENERGY_OUTPUT_HATCH[GTValues.LV].getBlock(), FRONT));
+        return new Transformer(place(helper, WFMachines.LARGE_TRANSFORMER.getBlock()), input, output);
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void theTransformerSendsItsReadout(GameTestHelper helper) {
+        Transformer built = transformer(helper);
+        LargeTransformerMachine transformer = built.machine;
         helper.succeedWhen(() -> {
             helper.assertTrue(transformer.isFormed(), "not formed");
-            var energy = GTCapabilityHelper.getEnergyContainer(level, input, front);
+            var energy = GTCapabilityHelper.getEnergyContainer(helper.getLevel(), built.input, FRONT);
+            // Idle long enough for the next change to be due
+            sends(built, helper.getLevel(), 20, i -> 0);
             assertSent(helper, transformer, () -> {
                 energy.changeEnergy(energy.getEnergyCapacity());
                 transformer.tickTransformer();
@@ -169,44 +182,37 @@ public class MachineSyncGameTest {
         });
     }
 
-    @GameTest(template = ARENA, timeoutTicks = 200)
-    public static void theBlastFurnaceSendsItsSideChimneys(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        Direction front = Direction.SOUTH;
-        BlockPos controller = helper.absolutePos(AT);
-        Direction right = front.getClockWise();
-        String[][] aisles = {
-                { "  D  ", "  D  ", "  D  ", "  D  ", "  D  ", " DDD " },
-                { " CCC ", " D D ", " D D ", " D D ", " D D ", " D D " },
-                { "  B  ", " BBB ", " BBB ", " BBB ", "  B  ", " DDD " },
-                { " BBB ", "B   B", "B   B", "B   B", " BBB ", "  B  ", "  B  ", "  B  ", " BBB " },
-                { " BBB ", "B   B", "B    ", "B   B", " B B ", " B B ", " B B ", " B B ", " B B " },
-                { " BBB ", "B   B", "B   B", "B   B", " BBB ", "  B  ", "  B  ", "  B  ", " BBB " },
-                { "  B  ", " BBB ", " BBB ", " BBB ", "  B  ", " DDD " },
-                { " CCC ", " D D ", " D D ", " D D ", " D D ", " D D " },
-                { "     ", "  D  ", "  D  ", "  D  ", "  D  ", " DDD " },
-        };
-        var fireboxes = new ArrayList<BlockPos>();
-        for (int a = 0; a < aisles.length; a++) {
-            for (int y = 0; y < aisles[a].length; y++) {
-                for (int c = 0; c < 5; c++) {
-                    BlockPos at = controller.relative(right, a - 4).above(y - 2).relative(front, c - 4);
-                    switch (aisles[a][y].charAt(c)) {
-                        case 'B', 'D' -> level.setBlockAndUpdate(at,
-                                GTBlocks.CASING_PRIMITIVE_BRICKS.getDefaultState());
-                        case 'C' -> fireboxes.add(at);
-                    }
-                }
-            }
+    /** Ticks of {@code ticks} that send a readout, the input holding {@code fed} EU. */
+    private static int sends(Transformer built, ServerLevel level, int ticks, IntToLongFunction fed) {
+        var input = GTCapabilityHelper.getEnergyContainer(level, built.input, FRONT);
+        var output = GTCapabilityHelper.getEnergyContainer(level, built.output, FRONT);
+        Set<?> dirty = dirtyFields(built.machine);
+        int sends = 0;
+        for (int i = 0; i < ticks; i++) {
+            input.changeEnergy(fed.applyAsLong(i) - input.getEnergyStored());
+            output.changeEnergy(-output.getEnergyStored());
+            dirty.clear();
+            built.machine.tickTransformer();
+            if (READOUTS.stream().anyMatch(dirty::contains)) sends++;
         }
-        LargeBlastFurnaceMachine furnace = place(helper, WFMachines.LARGE_BLAST_FURNACE.getBlock());
+        return sends;
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void theTransformerSendsItsReadoutTwiceASecondAtMost(GameTestHelper helper) {
+        Transformer built = transformer(helper);
         helper.succeedWhen(() -> {
-            helper.assertTrue(furnace.isFormed(), "not formed");
-            assertSent(helper, furnace, () -> {
-                fireboxes.forEach(at -> level.setBlockAndUpdate(at, GTBlocks.FIREBOX_BRONZE.getDefaultState()));
-                furnace.formStructure(LargeBlastFurnaceMachine.DEFAULT_STRUCTURE);
-            }, "leftChimney", "rightChimney");
-            helper.assertTrue(furnace.getSideChambers() == 2, furnace.getSideChambers() + " side chambers");
+            helper.assertTrue(built.machine.isFormed(), "not formed");
+            ServerLevel level = helper.getLevel();
+            sends(built, level, 20, i -> 0);
+            int idle = sends(built, level, 100, i -> 0);
+            helper.assertTrue(idle == 0, "idle sent " + idle);
+            // A different load every tick
+            int loaded = sends(built, level, 100, i -> 100 + i % 7);
+            helper.assertTrue(loaded >= 9 && loaded <= 10, "loaded sent " + loaded);
+            sends(built, level, 20, i -> 0);
+            idle = sends(built, level, 100, i -> 0);
+            helper.assertTrue(idle == 0, "idle again sent " + idle);
         });
     }
 }

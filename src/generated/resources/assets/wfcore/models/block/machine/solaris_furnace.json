@@ -11,8 +11,7 @@
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
           "all": "gtceu:block/casings/solid/machine_casing_heatproof",
-          "overlay_front": "gtceu:block/multiblock/electric_blast_furnace/overlay_front",
-          "overlay_front_emissive": "gtceu:block/multiblock/electric_blast_furnace/overlay_front_emissive"
+          "overlay_front": "wfcore:block/multiblock/solaris_furnace/overlay_front"
         }
       }
     },
@@ -21,8 +20,8 @@
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
           "all": "gtceu:block/casings/solid/machine_casing_heatproof",
-          "overlay_front": "gtceu:block/multiblock/electric_blast_furnace/overlay_front_paused",
-          "overlay_front_emissive": "gtceu:block/multiblock/electric_blast_furnace/overlay_front_paused_emissive"
+          "overlay_front": "wfcore:block/multiblock/solaris_furnace/overlay_front_paused",
+          "overlay_front_emissive": "wfcore:block/multiblock/solaris_furnace/overlay_front_paused_emissive"
         }
       }
     },
@@ -31,8 +30,8 @@
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
           "all": "gtceu:block/casings/solid/machine_casing_heatproof",
-          "overlay_front": "gtceu:block/multiblock/electric_blast_furnace/overlay_front_active",
-          "overlay_front_emissive": "gtceu:block/multiblock/electric_blast_furnace/overlay_front_active_emissive"
+          "overlay_front": "wfcore:block/multiblock/solaris_furnace/overlay_front_active",
+          "overlay_front_emissive": "wfcore:block/multiblock/solaris_furnace/overlay_front_active_emissive"
         }
       }
     },
@@ -41,8 +40,8 @@
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
           "all": "gtceu:block/casings/solid/machine_casing_heatproof",
-          "overlay_front": "gtceu:block/multiblock/electric_blast_furnace/overlay_front_active",
-          "overlay_front_emissive": "gtceu:block/multiblock/electric_blast_furnace/overlay_front_active_emissive"
+          "overlay_front": "wfcore:block/multiblock/solaris_furnace/overlay_front_active",
+          "overlay_front_emissive": "wfcore:block/multiblock/solaris_furnace/overlay_front_active_emissive"
         }
       }
     }

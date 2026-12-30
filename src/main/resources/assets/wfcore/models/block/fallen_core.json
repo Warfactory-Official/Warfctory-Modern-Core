@@ -1,0 +1,11 @@
+{
+  "loader": "neoforge:obj",
+  "model": "wfcore:models/block/fallen_core.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "textures": {
+    "ordnance": "wfcore:block/bomb_core",
+    "particle": "wfcore:block/bomb_core"
+  },
+  "ambientocclusion": false
+}

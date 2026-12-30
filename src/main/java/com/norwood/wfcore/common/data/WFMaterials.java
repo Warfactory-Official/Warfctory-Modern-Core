@@ -10,6 +10,7 @@ import com.gregtechceu.gtceu.common.data.GTMaterials;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 import com.norwood.wfcore.WFCore;
+import com.norwood.wfcore.reactor.ReactorMaterials;
 
 import static com.gregtechceu.gtceu.api.data.chemical.material.info.MaterialFlags.GENERATE_FRAME;
 import static com.gregtechceu.gtceu.api.data.chemical.material.info.MaterialFlags.GENERATE_PLATE;
@@ -46,6 +47,7 @@ public class WFMaterials {
                 .fluidPipeProperties(340, 3, false)
                 .color(0xA79B86).secondaryColor(0x6E655A)
                 .iconSet(MaterialIconSet.ROUGH));
+        ReactorMaterials.init();
     }
 
     /**

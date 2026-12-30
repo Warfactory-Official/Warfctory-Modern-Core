@@ -27,6 +27,9 @@ import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 import com.norwood.wfcore.common.mui.WFMuiWidgets;
+import com.norwood.wfcore.power.climate.Climate;
+import com.norwood.wfcore.power.climate.ClimateMath;
+import com.norwood.wfcore.power.climate.ClimateSettings;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -60,7 +63,9 @@ public class LargeTransformerMachine extends MultiblockControllerMachine
     private byte status = STATUS_OK;
     @SaveField
     @SyncToClient
-    private int temperatureDeciK = (int) (TransformerHeat.T_AMB * 10);
+    private int temperatureDeciK;
+    @SyncToClient
+    private int site;
     @SyncToClient
     private int etaPermille = (int) (TransformerHeat.ETA_MAX * 1000);
     @SyncToClient
@@ -69,6 +74,12 @@ public class LargeTransformerMachine extends MultiblockControllerMachine
     private int heatOutCenti;
     @Nullable
     private TickableSubscription tickSub;
+    private static final int READOUT_TICKS = 10;
+    private int sinceReadout = READOUT_TICKS;
+    @Nullable
+    private Readout sent;
+
+    private record Readout(boolean active, long converted, byte status, int temperature, int eta, int heatIn, int heatOut) {}
 
     public LargeTransformerMachine(BlockEntityCreationInfo info) {
         super(info);
@@ -116,8 +127,13 @@ public class LargeTransformerMachine extends MultiblockControllerMachine
         rig.powerInput = new EnergyContainerList(inputs);
         rig.powerOutput = new EnergyContainerList(outputs);
         rig.coolantInput = new FluidHandlerList(coolant);
-        rig.heat.set(temperatureDeciK / 10.0);
         if (!isRemote()) {
+            double ambient = Climate.ambient(getLevel(), getBlockPos());
+            rig.heat.ambient(ClimateMath.transformerAir(ambient, ClimateSettings.TRANSFORMER_REFERENCE.get(),
+                    TransformerHeat.T_AMB, ClimateSettings.TRANSFORMER_PER_DEGREE.get()));
+            rig.heat.set(temperatureDeciK / 10.0);
+            site = (int) Math.round(ambient);
+            syncDataHolder.markClientSyncFieldDirty("site");
             tickSub = subscribeServerTick(tickSub, this::tickTransformer);
         }
     }
@@ -130,7 +146,7 @@ public class LargeTransformerMachine extends MultiblockControllerMachine
         rig.coolantInput = null;
         rig.acIn = null;
         rig.acOut = null;
-        setActive(false);
+        deactivate();
         if (tickSub != null) {
             tickSub.unsubscribe();
             tickSub = null;
@@ -141,39 +157,34 @@ public class LargeTransformerMachine extends MultiblockControllerMachine
 
     protected void tickTransformer() {
         if (isRemote() || !isFormed()) {
-            setActive(false);
+            deactivate();
             return;
         }
         rig.tick(isWorkingEnabled);
-        int temperature = (int) Math.round(rig.heat.temperature() * 10);
-        if (temperatureDeciK != temperature) {
-            temperatureDeciK = temperature;
-            syncDataHolder.markClientSyncFieldDirty("temperatureDeciK");
-        }
-        int eta = (int) Math.round(rig.heat.eta() * 1000);
-        if (etaPermille != eta) {
-            etaPermille = eta;
-            syncDataHolder.markClientSyncFieldDirty("etaPermille");
-        }
-        int heatIn = (int) Math.round(rig.heatIn * 100);
-        if (heatInCenti != heatIn) {
-            heatInCenti = heatIn;
-            syncDataHolder.markClientSyncFieldDirty("heatInCenti");
-        }
-        int heatOut = (int) Math.round((rig.heat.airLoss() + rig.heatCooled) * 100);
-        if (heatOutCenti != heatOut) {
-            heatOutCenti = heatOut;
-            syncDataHolder.markClientSyncFieldDirty("heatOutCenti");
-        }
-        setActive(rig.converted > 0);
-        if (convertedEUt != rig.converted) {
-            convertedEUt = rig.converted;
-            syncDataHolder.markClientSyncFieldDirty("convertedEUt");
-        }
-        if (status != rig.status) {
-            status = rig.status;
-            syncDataHolder.markClientSyncFieldDirty("status");
-        }
+        isActive = rig.converted > 0;
+        convertedEUt = rig.converted;
+        status = rig.status;
+        temperatureDeciK = (int) Math.round(rig.heat.temperature() * 10);
+        etaPermille = (int) Math.round(rig.heat.eta() * 1000);
+        heatInCenti = (int) Math.round(rig.heatIn * 100);
+        heatOutCenti = (int) Math.round((rig.heat.airLoss() + rig.heatCooled) * 100);
+        sendReadout();
+    }
+
+    private void sendReadout() {
+        if (++sinceReadout < READOUT_TICKS) return;
+        Readout now = new Readout(isActive, convertedEUt, status, temperatureDeciK, etaPermille, heatInCenti,
+                heatOutCenti);
+        if (now.equals(sent)) return;
+        if (sent == null || sent.active != now.active) syncDataHolder.markClientSyncFieldDirty("isActive");
+        if (sent == null || sent.converted != now.converted) syncDataHolder.markClientSyncFieldDirty("convertedEUt");
+        if (sent == null || sent.status != now.status) syncDataHolder.markClientSyncFieldDirty("status");
+        if (sent == null || sent.temperature != now.temperature) syncDataHolder.markClientSyncFieldDirty("temperatureDeciK");
+        if (sent == null || sent.eta != now.eta) syncDataHolder.markClientSyncFieldDirty("etaPermille");
+        if (sent == null || sent.heatIn != now.heatIn) syncDataHolder.markClientSyncFieldDirty("heatInCenti");
+        if (sent == null || sent.heatOut != now.heatOut) syncDataHolder.markClientSyncFieldDirty("heatOutCenti");
+        sent = now;
+        sinceReadout = 0;
     }
 
     /** Hatch breaker reset refused while over {@code T_max}. */
@@ -181,9 +192,10 @@ public class LargeTransformerMachine extends MultiblockControllerMachine
         return !rig.heat.overheated();
     }
 
-    private void setActive(boolean active) {
-        if (this.isActive != active) {
-            this.isActive = active;
+    private void deactivate() {
+        sent = null;
+        if (isActive) {
+            isActive = false;
             syncDataHolder.markClientSyncFieldDirty("isActive");
         }
     }
@@ -227,6 +239,8 @@ public class LargeTransformerMachine extends MultiblockControllerMachine
                 inputVoltage::getLongValue));
         widgets.add(WFMuiWidgets.conditionalLine(() -> isFormedSync.getBoolValue() && isActive,
                 () -> Component.translatable("wfcore.gui.transformer.converting", convertedEUt)));
+        widgets.add(WFMuiWidgets.conditionalLine(isFormedSync::getBoolValue,
+                () -> Component.translatable("wfcore.power.climate.site", site)));
         widgets.add(WFMuiWidgets.conditionalLine(isFormedSync::getBoolValue,
                 () -> Component.translatable("wfcore.gui.transformer.heat", temperatureDeciK / 10.0,
                         etaPermille / 10.0)));

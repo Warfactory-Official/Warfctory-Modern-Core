@@ -16,14 +16,14 @@ public enum PylonKind {
 
     CONNECTOR("connector", "red_connector", Shape.CONNECTOR, column(0), Port.BACK, mounts(0, 0.5, 0)),
     CONNECTOR_SUPER("connector_super", "red_connector", Shape.CONNECTOR, column(0), Port.BACK, mounts(0, 0.875, 0)),
+    LINE_BUSHING("line_bushing", "line_bushing", Shape.CONNECTOR, column(0), Port.BACK, mounts(0, 0.9375, 0)),
     PYLON_WOOD("pylon_wood", "red_pylon", Shape.POST, column(4), Port.SIDES, mounts(0, 5.5, 0)),
     PYLON_STEEL("pylon_steel", "red_pylon", Shape.POST, column(4), Port.SIDES, mounts(0, 5.5, 0)),
     MEDIUM_WOOD("pylon_medium_wood", "red_pylon", Shape.POST, column(6), Port.NONE, medium()),
     MEDIUM_WOOD_TRANSFORMER("pylon_medium_wood_transformer", "red_pylon", Shape.POST, column(6), Port.REAR, medium()),
     MEDIUM_STEEL("pylon_medium_steel", "red_pylon", Shape.POST, column(6), Port.NONE, medium()),
     MEDIUM_STEEL_TRANSFORMER("pylon_medium_steel_transformer", "red_pylon", Shape.POST, column(6), Port.REAR, medium()),
-    LARGE("pylon_large", "red_pylon_large", Shape.FULL, box(1, 13, 1), Port.NONE, large()),
-    SUBSTATION("substation", "substation", Shape.FULL, box(1, 4, 2), Port.CORNERS, substation());
+    LARGE("pylon_large", "red_pylon_large", Shape.FULL, box(1, 13, 1), Port.NONE, large());
 
     public static final PylonKind[] VALUES = values();
     public static final double SHIELD_RISE = 1.5;
@@ -103,16 +103,6 @@ public enum PylonKind {
                 for (Direction d : Direction.Plane.HORIZONTAL) out.add(new PortAt(BlockPos.ZERO, d, allNodes()));
             }
             case REAR -> out.add(new PortAt(BlockPos.ZERO, rotate(Direction.NORTH, yaw), allNodes()));
-            case CORNERS -> {
-                for (int x = -1; x <= 1; x += 2) {
-                    for (int z = -2; z <= 2; z += 4) {
-                        BlockPos cell = rotateCell(x, 0, z, yaw);
-                        int node = 1 << ((z > 0 ? 0 : 2) + (x > 0 ? 0 : 1));
-                        out.add(new PortAt(cell, rotate(x > 0 ? Direction.EAST : Direction.WEST, yaw), node));
-                        out.add(new PortAt(cell, rotate(z > 0 ? Direction.SOUTH : Direction.NORTH, yaw), node));
-                    }
-                }
-            }
         }
         return out;
     }
@@ -123,7 +113,7 @@ public enum PylonKind {
         return switch (shape) {
             case CONNECTOR -> 0;
             case POST -> mounts.length == 1 ? 0 : y & ~1;
-            case FULL -> this == SUBSTATION ? y & 2 : y & 3;
+            case FULL -> y & 3;
         };
     }
 
@@ -174,15 +164,10 @@ public enum PylonKind {
                 new Vec3(0, 11.5 + top, -side), new Vec3(0, 11.5 - top, -side) };
     }
 
-    private static Vec3[] substation() {
-        return new Vec3[] { new Vec3(0, 5.25, 0.5), new Vec3(0, 5.25, 1.5), new Vec3(0, 5.25, -0.5),
-                new Vec3(0, 5.25, -1.5) };
-    }
-
     /** {@code nodes}: bitmask of fed nodes. */
     public record PortAt(BlockPos offset, Direction face, int nodes) {}
 
     public enum Shape { CONNECTOR, POST, FULL }
 
-    enum Port { NONE, BACK, SIDES, REAR, CORNERS }
+    enum Port { NONE, BACK, SIDES, REAR }
 }

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "wfcore:item/power/mv_lead_acid_battery/2"
+  }
+}

@@ -1,5 +1,11 @@
 package com.norwood.wfcore.client;
 
+import com.norwood.wfcore.power.engine.EngineContent;
+import com.norwood.wfcore.power.engine.EngineControls;
+import com.norwood.wfcore.power.engine.EngineCylinderItem;
+import com.norwood.wfcore.power.heat.StirlingControls;
+import com.norwood.wfcore.power.turbine.RotorControls;
+import com.norwood.wfcore.power.turbine.client.RotorItems;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.norwood.wfcore.integration.combinedassault.drone.DroneBases;
 import com.norwood.wfcore.integration.combinedassault.drone.DroneBasesClient;
@@ -7,6 +13,7 @@ import com.norwood.wfcore.integration.combinedassault.drone.DroneScreenRenderer;
 import com.norwood.wfcore.integration.combinedassault.rail.RailStations;
 import com.norwood.wfcore.integration.combinedassault.rail.RailStationsClient;
 import com.norwood.wfcore.common.rank.PlayerRankUtil;
+import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.api.distmarker.Dist;
@@ -48,6 +55,11 @@ import com.norwood.wfcore.sensor.RadarStationMachine;
 import com.norwood.wfcore.sensor.ThermalStationMachine;
 import com.norwood.wfcore.sensor.client.SeismicStationRenderer;
 import com.norwood.wfcore.sensor.client.RadarStationRenderer;
+import com.norwood.wfcore.reactor.RodControls;
+import com.norwood.wfcore.reactor.ScramControls;
+import com.norwood.wfcore.reactor.pile.PileControls;
+import com.norwood.wfcore.reactor.research.ResearchReactorControls;
+import com.norwood.wfcore.reactor.zirnox.ZirnoxControls;
 import com.norwood.wfcore.sensor.client.SensorProbe;
 import com.norwood.wfcore.sensor.client.SonarStationRenderer;
 import com.norwood.wfcore.sensor.client.ThermalStationRenderer;
@@ -87,7 +99,18 @@ public class WFClientEvents {
                     GemRenderMachineVisual.of(RESEARCH_MODEL, new BlockPos(0, 6, 4)));
             visualize(WFMachines.SERVER_RACK.getBlockEntityType(),
                     GemRenderMachineVisual.of(ServerRackRenderer.CABINET, new BlockPos(0, 0, -1), new BlockPos(0, 1, 0)));
+            ItemProperties.register(EngineContent.CYLINDER.get(), WFCore.id("cylinder"),
+                    (stack, level, entity, seed) -> EngineCylinderItem.texture(stack));
             RackProbe.registerClient();
+            ZirnoxControls.registerClient();
+            RodControls.registerClient();
+            ScramControls.registerClient();
+            PileControls.registerClient();
+            ResearchReactorControls.registerClient();
+            EngineControls.registerClient();
+            RotorControls.registerClient();
+            StirlingControls.registerClient();
+            RotorItems.registerModels();
             SensorProbe.register();
             if (RailStations.isLoaded()) {
                 RailStationsClient.init();

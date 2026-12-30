@@ -7,8 +7,11 @@ import com.gregtechceu.gtceu.api.addon.IGTAddon;
 import com.gregtechceu.gtceu.api.registry.registrate.GTRegistrate;
 
 import com.norwood.wfcore.common.data.VehicleFactoryRecipes;
+import com.norwood.wfcore.common.data.WFAcRecipes;
 import com.norwood.wfcore.common.data.WFGunAlloys;
 import com.norwood.wfcore.common.data.WFRecipeTypes;
+import com.norwood.wfcore.power.PowerContent;
+import com.norwood.wfcore.reactor.ReactorContent;
 
 /** {@link GTAddon} value must equal the {@code @Mod} id: {@code AddonFinder} matches it to the mod file. */
 @SuppressWarnings("unused")
@@ -25,5 +28,8 @@ public class WfCoreAddon implements IGTAddon {
         VehicleFactoryRecipes.addDefaultRecipes(provider);
         WFRecipeTypes.addDefaultRecipes(provider);
         WFGunAlloys.addRecipes(provider);
+        ReactorContent.addRecipes(provider);
+        PowerContent.addRecipes(provider);
+        WFAcRecipes.addRecipes(provider);
     }
 }
