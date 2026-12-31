@@ -46,12 +46,14 @@ public class CalibratorMachine extends MultiblockControllerMachine implements IM
     private void register() {
         if (placedAt > 0 && getLevel() instanceof ServerLevel serverLevel) {
             CalibratorData.get(serverLevel).add(getBlockPos(), placedAt);
+            ControllerFront.show(this, true, false);
         }
     }
 
     private void deregister() {
         if (getLevel() instanceof ServerLevel serverLevel) {
             CalibratorData.get(serverLevel).remove(getBlockPos());
+            ControllerFront.show(this, false, false);
         }
     }
 

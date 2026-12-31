@@ -8,7 +8,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 
 import com.mojang.blaze3d.platform.GlStateManager;
@@ -38,24 +37,30 @@ import org.jcodec.common.model.Packet;
 import org.jcodec.common.model.Picture;
 import org.jcodec.common.model.Rect;
 import org.jcodec.containers.mp4.demuxer.MP4Demuxer;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.opengl.GL11C;
 import org.lwjgl.opengl.GL12C;
 import org.lwjgl.opengl.GL30C;
 import org.lwjgl.system.MemoryUtil;
 
 /**
- * Clips behind the menu: {@code assets/wfcore/title_video/*.mp4}, one after the other, silent. Encoding:
- * {@code tools/title_video.sh}; a frame in one slice decodes on one thread, 2.5x slower.
+ * Clips behind the menu: {@code assets/wfcore/title_video/*.mp4}, shuffled, crossfading, silent. One size and frame rate for
+ * all, each at least two {@link #FADE} long. Encoding: {@code tools/title_video.sh}; a frame in one slice decodes on one
+ * thread, 2.5x slower.
  */
 @EventBusSubscriber(modid = WFCore.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
 final class TitleVideo {
     private static final String FOLDER = "title_video";
-    private static final int BUFFERS = 4;
-    /** Decode time over frame time, averaged over {@link #JUDGED} frames: past this the picture stands still. */
+    /** Frames. */
+    private static final int FADE = 30;
+    /** Two clips decode during a fade, slower than they play: the queue covers the difference. */
+    private static final int BUFFERS = 16;
+    /** Decode time over frame time, averaged over {@link #JUDGED} frames: past this the picture stands still for {@link #REST_MS}. */
     private static final double TOO_SLOW = 4;
     /** The first lot never counts: 3x slower until the JIT is through. */
     private static final int JUDGED = 150;
     private static final int WAIT_MS = 50;
+    private static final int REST_MS = 10_000;
 
     private static ShaderInstance shader;
     private static TitleVideo playing;
@@ -114,7 +119,6 @@ final class TitleVideo {
                 unusable = true;
                 return false;
             }
-            Collections.rotate(clips, ThreadLocalRandom.current().nextInt(clips.size()));
             playing = new TitleVideo(clips);
         }
         if (playing.failed) {
@@ -238,58 +242,109 @@ final class TitleVideo {
         RenderSystem.defaultBlendFunc();
     }
 
-    /** One for the game: its slice threads never end. */
-    private static final class Decoder {
-        static final H264Decoder INSTANCE = new H264Decoder();
+    /** Two for the game, taken in turns: their slice threads never end. */
+    private static final class Decoders {
+        static final H264Decoder[] INSTANCES = {new H264Decoder(), new H264Decoder()};
+    }
+
+    private static final class Clip {
+        final H264Decoder decoder;
+        final DemuxerTrack track;
+        final byte[][] planes;
+        int left;
+
+        Clip(Resource resource, H264Decoder decoder) throws IOException {
+            this.decoder = decoder;
+            byte[] file;
+            try (InputStream in = resource.open()) {
+                file = in.readAllBytes();
+            }
+            track = MP4Demuxer.createMP4Demuxer(ByteBufferSeekableByteChannel.readFromByteBuffer(ByteBuffer.wrap(file)))
+                    .getVideoTrack();
+            left = track.getMeta().getTotalFrames();
+            ByteBuffer config = track.getMeta().getCodecPrivate();
+            decoder.addSps(H264Utils.getRawSPS(config.duplicate()));
+            decoder.addPps(H264Utils.getRawPPS(config.duplicate()));
+            var size = track.getMeta().getVideoCodecMeta().getSize();
+            int area = (size.getWidth() + 15 & ~15) * (size.getHeight() + 15 & ~15);
+            planes = new byte[][]{new byte[area], new byte[area / 4], new byte[area / 4]};
+        }
+
+        Packet read() throws IOException {
+            left--;
+            return track.nextFrame();
+        }
+
+        Picture picture(Packet packet) {
+            return decoder.decodeFrame(packet.getData(), planes);
+        }
+    }
+
+    /** Every clip once per round, never the same one twice in a row. */
+    private static final class Playlist {
+        final List<Resource> clips;
+        int at, opened;
+
+        Playlist(List<Resource> clips) {
+            this.clips = clips;
+            Collections.shuffle(clips);
+        }
+
+        Clip next() throws IOException {
+            if (at == clips.size()) {
+                Resource last = clips.getLast();
+                do {
+                    Collections.shuffle(clips);
+                } while (clips.size() > 1 && clips.getFirst() == last);
+                at = 0;
+            }
+            return new Clip(clips.get(at++), Decoders.INSTANCES[opened++ % 2]);
+        }
     }
 
     private void decode(List<Resource> clips) {
-        double start = 0;
         long spent = 0;
         int frames = 0;
-        double length = 0;
+        double length = 0, time = 0;
         try {
-            for (int clip = 0; !closed; clip = (clip + 1) % clips.size()) {
-                byte[] file;
-                try (InputStream in = clips.get(clip).open()) {
-                    file = in.readAllBytes();
+            Playlist playlist = new Playlist(clips);
+            Clip clip = playlist.next(), incoming = null;
+            while (!closed) {
+                Frame frame = free.poll(WAIT_MS, TimeUnit.MILLISECONDS);
+                if (frame == null) {
+                    continue;
                 }
-                DemuxerTrack track = MP4Demuxer.createMP4Demuxer(ByteBufferSeekableByteChannel.readFromByteBuffer(ByteBuffer.wrap(file)))
-                        .getVideoTrack();
-                ByteBuffer config = track.getMeta().getCodecPrivate();
-                byte[][] planes = null;
-                double end = 0;
-                for (Packet packet; !closed && (packet = track.nextFrame()) != null; ) {
-                    Frame frame;
-                    while ((frame = free.poll(WAIT_MS, TimeUnit.MILLISECONDS)) == null) {
-                        if (closed) {
-                            return;
-                        }
-                    }
-                    long began = System.nanoTime();
-                    if (planes == null) {
-                        Decoder.INSTANCE.addSps(H264Utils.getRawSPS(config.duplicate()));
-                        Decoder.INSTANCE.addPps(H264Utils.getRawPPS(config.duplicate()));
-                        var size = track.getMeta().getVideoCodecMeta().getSize();
-                        int area = (size.getWidth() + 15 & ~15) * (size.getHeight() + 15 & ~15);
-                        planes = new byte[][]{new byte[area], new byte[area / 4], new byte[area / 4]};
-                    }
-                    copy(Decoder.INSTANCE.decodeFrame(packet.getData(), planes), frame);
-                    frame.seconds = start + packet.getPtsD();
-                    end = packet.getPtsD() + packet.getDurationD();
-                    ready.add(frame);
-                    spent += System.nanoTime() - began;
-                    length += packet.getDurationD();
-                    if (++frames % JUDGED == 0) {
-                        if (frames > JUDGED && spent * 1e-9 > length * TOO_SLOW) {
-                            WFCore.LOGGER.info("Title video: {} ms per frame, stopped", spent / JUDGED / 1_000_000);
-                            return;
-                        }
-                        spent = 0;
-                        length = 0;
+                long began = System.nanoTime();
+                if (incoming == null && clip.left <= FADE) {
+                    incoming = playlist.next();
+                }
+                float mix = (float) (FADE - clip.left + 1) / (FADE + 1);
+                Packet packet = clip.read();
+                Picture picture = clip.picture(packet);
+                if (incoming == null) {
+                    copy(picture, null, 0, frame);
+                } else {
+                    copy(picture, incoming.picture(incoming.read()), Math.round(mix * mix * (3 - 2 * mix) * 256), frame);
+                    if (clip.left == 0) {
+                        clip = incoming;
+                        incoming = null;
                     }
                 }
-                start += end;
+                frame.seconds = time;
+                time += packet.getDurationD();
+                ready.add(frame);
+                spent += System.nanoTime() - began;
+                length += packet.getDurationD();
+                if (++frames % JUDGED == 0) {
+                    if (frames > JUDGED && spent * 1e-9 > length * TOO_SLOW) {
+                        WFCore.LOGGER.info("Title video: {} ms per frame, resting", spent / JUDGED / 1_000_000);
+                        for (int rested = 0; rested < REST_MS && !closed; rested += WAIT_MS) {
+                            Thread.sleep(WAIT_MS);
+                        }
+                    }
+                    spent = 0;
+                    length = 0;
+                }
             }
         } catch (IOException | RuntimeException | InterruptedException e) {
             WFCore.LOGGER.error("Title video: slideshow instead", e);
@@ -297,7 +352,8 @@ final class TitleVideo {
         }
     }
 
-    private static void copy(Picture picture, Frame frame) {
+    /** @param mix share of {@code incoming}, of 256 */
+    private static void copy(Picture picture, @Nullable Picture incoming, int mix, Frame frame) {
         Rect crop = picture.getCrop();
         frame.width = crop == null ? picture.getWidth() : crop.getWidth();
         frame.height = crop == null ? picture.getHeight() : crop.getHeight();
@@ -307,14 +363,24 @@ final class TitleVideo {
         }
         frame.data.clear();
         for (int plane = 0; plane < 3; plane++) {
-            byte[] from = picture.getPlaneData(plane);
+            byte[] from = picture.getPlaneData(plane), to = incoming == null ? from : incoming.getPlaneData(plane);
             int stride = picture.getPlaneWidth(plane), w = plane == 0 ? frame.width : frame.width / 2,
                     h = plane == 0 ? frame.height : frame.height / 2;
+            if (incoming != null && incoming.getPlaneWidth(plane) != stride) {
+                throw new IllegalStateException("clips differ in size");
+            }
             byte[] row = new byte[w];
             for (int y = 0; y < h; y++) {
-                for (int x = 0, at = y * stride; x < w; x++) {
-                    // Decoder samples are signed, 0 = mid grey.
-                    row[x] = (byte) (from[at + x] ^ 0x80);
+                int at = y * stride;
+                // Decoder samples are signed, 0 = mid grey.
+                if (incoming == null) {
+                    for (int x = 0; x < w; x++) {
+                        row[x] = (byte) (from[at + x] ^ 0x80);
+                    }
+                } else {
+                    for (int x = 0; x < w; x++) {
+                        row[x] = (byte) ((from[at + x] * (256 - mix) + to[at + x] * mix + 128 >> 8) ^ 0x80);
+                    }
                 }
                 frame.data.put(row);
             }

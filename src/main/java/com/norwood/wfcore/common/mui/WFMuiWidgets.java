@@ -50,6 +50,9 @@ public final class WFMuiWidgets {
     /** Matches {@code WorkableElectricMultiblockMachine.MULTI_UI_TEXT_PANEL_HEIGHT}. */
     public static final int TEXT_PANEL_HEIGHT = 136;
 
+    /** Lines without a colour of their own; the theme default is unreadable on the black box. */
+    public static final int READOUT = 0xFFFFFFFF;
+
     private WFMuiWidgets() {}
 
     /**
@@ -124,12 +127,12 @@ public final class WFMuiWidgets {
 
     /** A line that is only drawn while the structure is formed. */
     public static TextWidget<?> formedLine(BooleanSupplier formed, Supplier<Component> text) {
-        return Text.dynamic(text::get).asWidget().setEnabledIf($ -> formed.getAsBoolean());
+        return Text.dynamic(text::get).asWidget().color(READOUT).setEnabledIf($ -> formed.getAsBoolean());
     }
 
     /** A line that is only drawn while {@code condition} holds. */
     public static TextWidget<?> conditionalLine(BooleanSupplier condition, Supplier<Component> text) {
-        return Text.dynamic(text::get).asWidget().setEnabledIf($ -> condition.getAsBoolean());
+        return Text.dynamic(text::get).asWidget().color(READOUT).setEnabledIf($ -> condition.getAsBoolean());
     }
 
     /**

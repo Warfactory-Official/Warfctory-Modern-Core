@@ -6,7 +6,10 @@ import sys
 import numpy as np
 
 from assembly_line_models import DARK, SLATE, STEEL, flat, plate, vent
+from basic_mill_model import cyl
+from mesh_tidy import settle
 from research_lab_model import Mesh, dull, shine, write
+from radar_station_model import bar
 from seismic_station_model import ORANGE, ROPE, YELLOW, collar, disc, mouth, ribs, strand, wheel, wound
 from thermal_station_model import tube
 
@@ -69,6 +72,8 @@ def body(m):
 def moving(m):
     """Weight up from its foot; drum about its axle."""
     m.prism("weight", [(.75, 0), (.95, .14)], STEEL, flat, 16, flat)
+    for y, r, colours in ((0, .75, STEEL), (.14, 1.12, DARK), (.72, 1.1, SLATE), (1.94, 1.12, DARK)):
+        disc(m, "weight", y, r, False, colours, plate)
     m.prism("weight", [(1.12, .14), (1.12, .4)], DARK, collar, 16, plate)
     m.prism("weight", [(1.02, .4), (1.02, .72)], YELLOW, hazard, 16)
     m.prism("weight", [(1.1, .72), (1.1, 1.62)], SLATE, slab, 16, plate)
@@ -78,11 +83,17 @@ def moving(m):
         m.box("weight", (s * .26 - .07, 2.3, -.16), (s * .26 + .07, 2.72, .16), STEEL, flat)
         for z in (-1, 1):
             for y in (.78, 1.42):
-                m.box("weight", (min(s * .72, s * 1.24), y, z * 1.0 - .13), (max(s * .72, s * 1.24), y + .16, z * 1.0 + .13), ORANGE, plate)
-                m.box("weight", (s * 1.16 - .06, y - .06, z * 1.12 - .13), (s * 1.16 + .06, y + .22, z * 1.12 + .13), DARK, flat)
+                a, b = np.array((s * .68, y + .08, z * .68)), np.array((s * 1.18, y + .08, z * 1.32))
+                bar(m, "weight", a, b, np.array((0, 1., 0)), .24, .16, ORANGE, plate, ends=True)
+                # shoe round the inner half of the rail, clear of its brackets
+                for lo, hi, w in ((1.13, 1.252, (-.17, .17)), (1.252, 1.33, (-.17, -.088)), (1.252, 1.33, (.088, .17))):
+                    x, q = sorted((s * lo, s * hi)), sorted((z * (1.34 + w[0]), z * (1.34 + w[1])))
+                    m.box("weight", (x[0], y - .06, q[0]), (x[1], y + .22, q[1]), DARK, flat)
     m.box("weight", (-.34, 2.56, -.06), (.34, 2.68, .06), DARK, flat)
+    m.box("weight", (-.11, 2.5, -.11), (.11, 2.86, .11), DARK, plate)
     m.box("rope", (-.06, 0, -.06), (.06, 1, .06), STEEL, strand)
     m.prism("drum", [(.64, -.86), (.64, .86)], STEEL, wound, 16)
+    cyl(m, "drum", (0, -1.36, 0), (0, 1.12, 0), .14, STEEL, plate, 8, flat)
     for s, node in ((-1, "flange_left"), (1, "flange_right")):
         y0, y1 = sorted((s * .86, s * .98))
         m.prism(node, [(1.0, y0), (1.0, y1)], ORANGE, flat, 16)
@@ -94,6 +105,7 @@ if __name__ == "__main__":
     rig = Mesh()
     body(rig)
     moving(rig)
+    settle(rig)
     page = write(rig, "deep_scanner", {}, {}, (0, 0, 0), {})
     if len(sys.argv) > 1:
         page.save(sys.argv[1])

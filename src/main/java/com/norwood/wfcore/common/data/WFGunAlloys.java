@@ -123,7 +123,7 @@ public final class WFGunAlloys {
         TungstenHeavyAlloy = alloy("tungsten_heavy_alloy", 22, VA[EV], new Object[] { Tungsten, 8, Nickel, 1, Iron, 1 },
                 b -> b.ingot(4).fluid()
                         .color(0x4A4F5C).secondaryColor(0x1C1E24).iconSet(MaterialIconSet.METALLIC)
-                        .flags(GENERATE_PLATE, GENERATE_ROD, GENERATE_LONG_ROD)
+                        .flags(GENERATE_PLATE, GENERATE_ROD, GENERATE_LONG_ROD, GENERATE_ROUND)
                         .blast(p -> p.temp(3000, GasTier.MID).blastStats(VA[EV], 1200)));
 
         Staballoy = alloy("staballoy", 23, VA[EV], new Object[] { Uranium238, 16, Titanium, 1 }, b -> b
@@ -134,7 +134,7 @@ public final class WFGunAlloys {
                 .blast(p -> p.temp(3500, GasTier.HIGH).blastStats(VA[IV], 1200)));
     }
 
-    private static MaterialRegistryEntry alloy(String id, int circuit, int mixerEut, Object[] components,
+    static MaterialRegistryEntry alloy(String id, int circuit, int mixerEut, Object[] components,
                                                UnaryOperator<MaterialBuilder> props) {
         MaterialRegistryEntry m = WFCore.WF_MACHINES.material(id, b -> props.apply(b).components(components));
         MIXES.add(new Mix(m, circuit, mixerEut, components));

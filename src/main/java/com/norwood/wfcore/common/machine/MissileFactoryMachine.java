@@ -25,19 +25,30 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
+import com.gregtechceu.gtceu.api.machine.trait.recipe.RecipeLogic;
+import com.gregtechceu.gtceu.api.recipe.GTRecipe;
+import com.gregtechceu.gtceu.api.recipe.RecipeHelper;
+import com.norwood.wfcore.bombcore.BombConfig;
+import com.norwood.wfcore.bombcore.BombLedger;
 import com.norwood.wfcore.common.data.WFDataComponents;
+import com.norwood.wfcore.common.data.WFMissiles;
 import com.norwood.wfcore.common.mui.WFMuiWidgets;
+import com.wf.wflib.compat.api.WarforgeCompat;
 import com.wf.wflib.missile.api.MissileItem;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Predicate;
+
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Missile factory controller. Finished missiles are far too large for a player to carry, so recipes
@@ -112,10 +123,66 @@ public class MissileFactoryMachine extends WorkableElectricMultiblockMachine imp
             ItemStack stack = missileStore.getStackInSlot(slot);
             if (!stack.isEmpty() && filter.test(stack) &&
                     BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(missileId)) {
-                return missileStore.storage.extractItem(slot, 1, false);
+                ItemStack taken = missileStore.storage.extractItem(slot, 1, false);
+                reportSmallNukes(0);
+                return taken;
             }
         }
         return ItemStack.EMPTY;
+    }
+
+    //////////////////// small nuke limit ////////////////////
+
+    @Override
+    public boolean beforeWorking(@Nullable GTRecipe recipe) {
+        if (!super.beforeWorking(recipe)) {
+            return false;
+        }
+        int making = recipe == null ? 0 : RecipeHelper.getOutputItems(recipe).stream()
+                .filter(WFMissiles.MININUKE::isIn).mapToInt(ItemStack::getCount).sum();
+        if (making > 0 && smallNukesHeld() + making > BombConfig.SMALL_NUKES.get()) {
+            RecipeLogic.putFailureReason(this, recipe,
+                    Component.translatable("wfcore.machine.missile_factory.nuke_limit", BombConfig.SMALL_NUKES.get()));
+            return false;
+        }
+        reportSmallNukes(making);
+        return true;
+    }
+
+    @Override
+    public void onMachineDestroyed() {
+        super.onMachineDestroyed();
+        if (getLevel() instanceof ServerLevel level) {
+            BombLedger.get(level).stock(GlobalPos.of(level.dimension(), getBlockPos()), nukeHolder(), 0);
+        }
+    }
+
+    private int storedSmallNukes() {
+        return stored(WFMissiles.MININUKE::isIn).values().stream().mapToInt(Integer::intValue).sum();
+    }
+
+    private int smallNukesHeld() {
+        ServerLevel level = (ServerLevel) getLevel();
+        return storedSmallNukes() + BombLedger.get(level).smallNukes(nukeHolder(),
+                GlobalPos.of(level.dimension(), getBlockPos()));
+    }
+
+    /** {@code making}: in production, counted as held. */
+    private void reportSmallNukes(int making) {
+        if (getLevel() instanceof ServerLevel level) {
+            BombLedger.get(level).stock(GlobalPos.of(level.dimension(), getBlockPos()), nukeHolder(),
+                    storedSmallNukes() + making);
+        }
+    }
+
+    /** Claiming faction, else the owner's faction, else the owner. */
+    private UUID nukeHolder() {
+        UUID faction = WarforgeCompat.factionClaiming(getLevel(), getBlockPos());
+        UUID owner = getOwnerUUID() == null ? new UUID(0, 0) : getOwnerUUID();
+        if (faction == null) {
+            faction = WarforgeCompat.factionOfPlayer(owner);
+        }
+        return faction == null ? owner : faction;
     }
 
     //////////////////// multiblock display (stored-missile readout) ////////////////////

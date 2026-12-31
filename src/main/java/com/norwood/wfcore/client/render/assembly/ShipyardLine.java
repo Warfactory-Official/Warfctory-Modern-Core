@@ -16,6 +16,7 @@ import com.norwood.wfcore.common.machine.LightGroundVehicleFactoryMachine;
 import com.norwood.wfcore.common.machine.NavalVehicleDeployerMachine;
 import com.norwood.wfcore.integration.combinedassault.Shipyard;
 import com.wf.combinedassault.render.fx.WorkshopFx;
+import com.wf.combinedassault.render.gem.VehicleAssembly.Work;
 import com.wf.combinedassault.render.gem.ShipAssembly;
 import com.wf.combinedassault.render.gem.ship.ShipMotion;
 import com.wf.gemrender.light.LightSink;
@@ -33,11 +34,13 @@ final class ShipyardLine {
     private static final int HANDOVER = 200;
     private static final int LOADING = 60;
     private static final int OVERLAP = 2;
-    /** Build shown late (join): share of it caught up a tick. */
+    /** Build shown late: share of it caught up a tick. */
     private static final float CATCH_UP = 0.01F;
+    /** Ticks after coming into view in which a build under way is taken up where it is. */
+    private static final int JOINING = 40;
     /** Ticks a block the dock takes under. */
     private static final float SINKING = 3;
-    private static final float WHEEL = Mth.TWO_PI / 3 / 8;
+    private static final float WHEEL = 2 * AssemblyRig.TOOLS / 8;
     private static final int SPARKS = 4;
     private static final double SPARK_RANGE = 96;
 
@@ -48,6 +51,7 @@ final class ShipyardLine {
     private @Nullable ShipAssembly build;
     private @Nullable Shipyard.Berth berth;
     private int duration = 1;
+    private int age;
     private int synced;
     /** {@link #synced} run on at the machine's rate. */
     private int reached;
@@ -63,6 +67,7 @@ final class ShipyardLine {
     private float[] wheelBefore = {};
     private int light;
     private final List<Vec3> welds = new ArrayList<>();
+    private final WorkshopSounds sounds = new WorkshopSounds();
     private final List<Vector3f> seams = new ArrayList<>();
 
     private static ResourceLocation sheet(String name) {
@@ -74,6 +79,7 @@ final class ShipyardLine {
             build.release();
             build = null;
         }
+        sounds.quiet();
         berth = null;
         handover = afloat = 0;
         reached = 0;
@@ -83,7 +89,9 @@ final class ShipyardLine {
 
     void tick(ClientLevel level, NavalVehicleDeployerMachine machine, Vec3 eye) {
         welds.clear();
+        sounds.tick();
         shownBefore = shown;
+        age++;
         sunkBefore = sunk;
         wheelBefore = wheel.clone();
         if (sunk > 0) {
@@ -128,7 +136,7 @@ final class ShipyardLine {
             duration = recipe.duration;
             berth = wanted;
             build = ShipAssembly.open(making, level, berth.origin(), berth.yaw(), duration, AssemblyRig.REACH, LOOK);
-            shown = shownBefore = progress > duration * CATCH_UP * 4 ? 0 : progress;
+            shown = shownBefore = age > JOINING && progress > duration * CATCH_UP * 4 ? 0 : progress;
         }
         reached = progress;
         light = LevelRenderer.getLightColor(level, BlockPos.containing(berth.origin().x, berth.hull().maxY + 2, berth.origin().z));
@@ -161,13 +169,14 @@ final class ShipyardLine {
         Matrix4f axes = build.axes(at, 0);
         Vector3f tool = new Vector3f(), normal = new Vector3f();
         for (int arm = 0; arm < wheel.length; arm++) {
-            float turn = switch (motion.arm(arm / 2, arm % 2 * 2 - 1, ahead, tool, normal)) {
-                case MOVE -> wheel[arm];
-                case WELD -> Mth.TWO_PI / 3;
-                case SPRAY -> Mth.TWO_PI * 2 / 3;
-            };
+            float turn = AssemblyRig.turn(tool(motion.arm(arm / 2, arm % 2 * 2 - 1, ahead, tool, normal)), wheel[arm]);
             wheel[arm] += Mth.clamp(turn - wheel[arm], -WHEEL, WHEEL);
-            if (running && motion.arm(arm / 2, arm % 2 * 2 - 1, at, tool, normal) == ShipMotion.Work.WELD) {
+            if (!running) {
+                continue;
+            }
+            ShipMotion.Work work = motion.arm(arm / 2, arm % 2 * 2 - 1, at, tool, normal);
+            sounds.tool(arm, tool(work), berth.origin().add(new Vec3(axes.transformPosition(new Vector3f(tool)))), false);
+            if (work == ShipMotion.Work.WELD) {
                 spark(level, eye, axes, tool, normal);
             }
         }
@@ -178,6 +187,14 @@ final class ShipyardLine {
         for (int k = 0; k < SPARKS && !seams.isEmpty(); k++) {
             spark(level, eye, axes, seams.get(level.random.nextInt(seams.size())), normal.set(0, 1, 0));
         }
+    }
+
+    private static Work tool(ShipMotion.Work work) {
+        return switch (work) {
+            case MOVE -> Work.MOVE;
+            case WELD -> Work.WELD;
+            case SPRAY -> Work.SPRAY;
+        };
     }
 
     private void spark(ClientLevel level, Vec3 eye, Matrix4f axes, Vector3f at, Vector3f normal) {
@@ -216,7 +233,7 @@ final class ShipyardLine {
             int side = arm % 2 * 2 - 1;
             motion.arm(arm / 2, side, at, tool, normal);
             motion.shoulder(side, tool.z, foot);
-            AssemblyRig.arm(arms, foot.div(motion.armScale), tool.div(motion.armScale), normal,
+            AssemblyRig.arm(AssemblyRig.STEEL.arm(), arms, foot.div(motion.armScale), tool.div(motion.armScale), normal,
                     Mth.lerp(partial, wheelBefore[arm], wheel[arm]), light);
         }
     }

@@ -37,6 +37,7 @@ import brachy.modularui.value.sync.PanelSyncManager;
 import brachy.modularui.screen.UISettings;
 import brachy.modularui.api.widget.IWidget;
 import brachy.modularui.value.sync.BooleanSyncValue;
+import com.norwood.wfcore.common.machine.ControllerFront;
 import com.norwood.wfcore.common.machine.IWideRenderBoundsMachine;
 import com.norwood.wfcore.common.mui.WFMuiWidgets;
 import com.wf.combinedassault.rail.station.Loading;
@@ -45,6 +46,8 @@ import com.wf.combinedassault.rail.station.StationMachine;
 /** Multiblock over the track with a model standing in for its machinery. */
 public abstract class RailStationMachine extends MultiblockControllerMachine
                                implements IMuiMachine, IWideRenderBoundsMachine, StationMachine {
+
+    private static final int FRONT = 20;
 
     /** Set by the client. */
     static Consumer<RailStationMachine> clientTick = machine -> {};
@@ -190,6 +193,7 @@ public abstract class RailStationMachine extends MultiblockControllerMachine
         items = null;
         stop();
         send();
+        ControllerFront.show(this, false, false);
         if (ticking != null) {
             ticking.unsubscribe();
             ticking = null;
@@ -205,6 +209,9 @@ public abstract class RailStationMachine extends MultiblockControllerMachine
         }
         if (moved != before) {
             syncDataHolder.markClientSyncFieldDirty("moved");
+        }
+        if (getOffsetTimer() % FRONT == 0) {
+            ControllerFront.show(this, carHere(), !powered);
         }
         send();
     }

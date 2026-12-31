@@ -34,7 +34,11 @@ import com.gregtechceu.gtceu.api.blockentity.PipeBlockEntity;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.api.misc.LockableFluidTank;
 import com.gregtechceu.gtceu.api.machine.trait.notifiable.NotifiableEnergyContainer;
+import com.gregtechceu.gtceu.api.cover.filter.CompositeFilter;
+import com.gregtechceu.gtceu.api.cover.filter.Filter;
+import com.gregtechceu.gtceu.api.cover.filter.Filters;
 import com.gregtechceu.gtceu.api.cover.filter.SimpleItemFilter;
+import com.gregtechceu.gtceu.api.cover.filter.TagFilter;
 import com.gregtechceu.gtceu.common.cover.ConveyorCover;
 import com.gregtechceu.gtceu.common.data.GTItems;
 import com.gregtechceu.gtceu.common.data.GTMachines;
@@ -544,6 +548,73 @@ public class AutomationGameTest {
         helper.succeed();
     }
 
+    private static List<ItemStack> nine(ItemStack... first) {
+        List<ItemStack> slots = new ArrayList<>(java.util.Collections.nCopies(9, ItemStack.EMPTY));
+        for (int i = 0; i < first.length; i++) {
+            slots.set(i, first[i]);
+        }
+        return slots;
+    }
+
+    private static ItemStack composite(ItemStack... parts) {
+        ItemStack filter = new ItemStack(GTItems.COMPOSITE_ITEM_FILTER.get());
+        filter.set(GTDataComponents.COMPOSITE_ITEM_FILTER, new CompositeFilter<>(nine(parts), ItemStack.class));
+        return filter;
+    }
+
+    /** Iron by list, or gold by tag one composite further in. */
+    @GameTest(template = "powerline_arena")
+    public static void busFiltersAreCopiedAndPaidFor(GameTestHelper helper) throws BlueprintException {
+        ServerLevel level = helper.getLevel();
+        BlockPos from = helper.absolutePos(new BlockPos(2, 2, 2)), to = from.offset(8, 0, 0);
+        floor(level, from);
+        floor(level, to);
+        ItemStack iron = new ItemStack(GTItems.ITEM_FILTER.get());
+        iron.set(GTDataComponents.SIMPLE_ITEM_FILTER, new SimpleItemFilter(false, false, nine(new ItemStack(Items.IRON_INGOT))));
+        ItemStack gold = new ItemStack(GTItems.TAG_FILTER.get());
+        ((TagFilter<?, ?>) Filters.loadItemFilter(gold)).setFilterString("c:ingots/gold");
+        ItemStack filter = composite(iron, ItemStack.EMPTY, composite(gold));
+        ItemBusPartMachine bus = put(level, from, facing(gt("mv_input_bus"), Direction.NORTH));
+        bus.getFilterHandler().setFilterItem(filter);
+
+        Blueprint one = scan(level, from, new BlockPos(1, 1, 1));
+        AutomationFitting fitting = AutomationFitting.of(one, Rotation.NONE, to);
+        place(level, one, to);
+        ItemBusPartMachine copy = (ItemBusPartMachine) level.getBlockEntity(to);
+        helper.assertTrue(!fitting.step(level, null, cost -> false) && copy.getFilterHandler().getFilterItem().isEmpty(), "fitted unpaid");
+        List<Item> paid = new ArrayList<>();
+        String stuck = fit(level, fitting, paid);
+        helper.assertTrue(stuck == null, stuck);
+        helper.assertTrue(paid.size() == 4 && java.util.Collections.frequency(paid, GTItems.COMPOSITE_ITEM_FILTER.get()) == 2 &&
+                paid.contains(GTItems.ITEM_FILTER.get()) && paid.contains(GTItems.TAG_FILTER.get()), "cost " + paid);
+        Filter<ItemStack> got = copy.getFilterHandler().getFilter();
+        helper.assertTrue(got.test(new ItemStack(Items.IRON_INGOT)) && got.test(new ItemStack(Items.GOLD_INGOT)) &&
+                !got.test(new ItemStack(Items.DIRT)), "filters something else");
+        helper.assertTrue(FilterSettings.read(copy.getFilterHandler().getFilterItem()).equals(FilterSettings.read(filter)),
+                "copied " + FilterSettings.read(copy.getFilterHandler().getFilterItem()));
+        helper.assertTrue(fit(level, AutomationFitting.of(one, Rotation.NONE, to), paid) == null && paid.size() == 4, "paid twice: " + paid);
+        helper.succeed();
+    }
+
+    private static String nested(int composites) {
+        return "{item:\"gtceu:composite_item_filter\",parts:[".repeat(composites) + "{item:\"gtceu:item_filter\",match:[\"minecraft:stone 1\"]}" +
+                "]}".repeat(composites);
+    }
+
+    @GameTest(template = "powerline_arena")
+    public static void compositesNestOnlySoFar(GameTestHelper helper) throws BlueprintException {
+        String most = nested(FilterSettings.NESTING);
+        MachineSettings.parse("{filter:" + most + "}");
+        MachineSettings.parse("{covers:{up:{item:\"gtceu:lv_conveyor_module\",filter:" + most + "}}}");
+        try {
+            MachineSettings.parse("{filter:" + nested(FilterSettings.NESTING + 1) + "}");
+            helper.fail("took a composite too deep");
+        } catch (BlueprintException expected) {
+            // refused
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "powerline_arena")
     public static void pastedSettingsAreNotTrusted(GameTestHelper helper) {
         for (String text : List.of("", "{", "7", "{open:64}", "{open:-1}", "{circuit:33}", "{open:\"a\"}", "{voiding:99}", "{itemSide:6}",
@@ -553,6 +624,10 @@ public class AutomationGameTest {
                 "{covers:{up:{item:\"gtceu:item_filter\",filter:{item:\"gtceu:smart_item_filter\"}}}}",
                 "{covers:{up:{item:\"gtceu:lv_robot_arm\",filter:{item:\"gtceu:item_filter\",match:[\"minecraft:stone x\"]}}}}",
                 "{covers:{up:{item:\"gtceu:smart_item_filter\",filter:{item:\"gtceu:smart_item_filter\",smart:99}}}}",
+                "{filter:{item:\"minecraft:diamond\"}}", "{filter:{item:\"gtceu:fluid_filter\"}}",
+                "{filter:{item:\"gtceu:item_filter\",parts:[{item:\"gtceu:item_filter\"}]}}",
+                "{filter:{item:\"gtceu:composite_item_filter\",parts:[{item:\"gtceu:fluid_filter\"}]}}",
+                "{filter:{item:\"gtceu:composite_item_filter\",parts:[{item:\"minecraft:diamond\"}]}}",
                 "[".repeat(2000), "{a:".repeat(600), "{open:99999999999999999999}")) {
             try {
                 MachineSettings.parse(text);

@@ -12,8 +12,9 @@ import org.joml.Vector3f;
  * the hall.
  *
  * @param floor under the parts carts
+ * @param size  of the arms, 1 = as in {@link AssemblyRig}
  */
-record AircraftHall(AircraftAssembly.Shop shop, float floor, MachineModel rails, MachineModel bridge, MachineModel cart) {
+record AircraftHall(AircraftAssembly.Shop shop, float floor, MachineModel rails, MachineModel bridge, MachineModel cart, AssemblyRig.Kit kit, float size) {
 
     /** As in {@link AssemblyRig}. */
     private static final float UPPER = 3.0F;
@@ -21,13 +22,11 @@ record AircraftHall(AircraftAssembly.Shop shop, float floor, MachineModel rails,
     private static final float TROLLEY = 0.98F;
     private static final float MAGNET = 0.48F;
     private static final float PLATE = 0.62F;
-    private static final float HANG = PLATE + AssemblyRig.SHOULDER;
 
-    static final AircraftHall HEAVY = hall(13.6F, 7, 13.5F, 9, 2, 13, 2, 0.3F, "heavy", "assembly_feeder");
-    static final AircraftHall HELICOPTER = hall(5.2F, 6.9F, 4, 4, 1, 2.4F, 0, 1.3F, "heli", "aircraft_cart");
+    static final AircraftHall HEAVY = hall(13.6F, 7, 13.5F, 9, 2, 13, 2, 0.3F, "heavy", AssemblyRig.TITANIUM.feeder(), AssemblyRig.TITANIUM, 1);
+    static final AircraftHall HELICOPTER = hall(5.2F, 6.9F, 4, 4, 1, 2.4F, 0, 1.3F, "heli", AssemblyRig.TITANIUM.cart(), AssemblyRig.TITANIUM, 1);
+    static final AircraftHall LIGHT = hall(3, 5, 5.7F, 4.8F, 1, 2.2F, 0, 1.3F, "light", AssemblyRig.STEEL.cart(), AssemblyRig.STEEL, 0.55F);
 
-    private static final MachineModel ARM = AssemblyRig.model("assembly_arm");
-    private static final MachineModel JACK = AssemblyRig.model("aircraft_jack");
     private static final float FOOT = 0.5F;
     /** Share of the drop the inner tube takes. */
     private static final float RAM = 0.5F;
@@ -36,10 +35,10 @@ record AircraftHall(AircraftAssembly.Shop shop, float floor, MachineModel rails,
     static void init() {}
 
     private static AircraftHall hall(float side, float rails, float half, float carts, int bridges, float mouth, float floor, float tray,
-                                     String name, String cart) {
+                                     String name, MachineModel cart, AssemblyRig.Kit kit, float size) {
         return new AircraftHall(new AircraftAssembly.Shop(new Vector3f(-side, floor + tray, -half), new Vector3f(side, rails, half), -carts, carts,
-                bridges, mouth, AssemblyRig.REACH, AssemblyRig.TOOL, HANG, AssemblyRig.HOOK_TOP), floor, AssemblyRig.model("aircraft_rails_" + name),
-                AssemblyRig.model("aircraft_bridge_" + name), AssemblyRig.model(cart));
+                bridges, mouth, AssemblyRig.REACH * size, AssemblyRig.TOOL * size, PLATE + AssemblyRig.SHOULDER * size, AssemblyRig.HOOK_TOP, false), floor, AssemblyRig.model("aircraft_rails_" + name),
+                AssemblyRig.model("aircraft_bridge_" + name), cart, kit, size);
     }
 
     void rails(Matrix4f pose, int light) {
@@ -60,7 +59,7 @@ record AircraftHall(AircraftAssembly.Shop shop, float floor, MachineModel rails,
         });
         for (int side = 0; side < 2; side++) {
             AircraftAssembly.Arm arm = of.arms()[side];
-            float x = arm.shoulder().x, plate = arm.shoulder().y + AssemblyRig.SHOULDER, drop = Math.max(0, top - PLATE - plate);
+            float x = arm.shoulder().x, plate = arm.shoulder().y + AssemblyRig.SHOULDER * size, drop = Math.max(0, top - PLATE - plate);
             AssemblyRig.draw(bridge, pose, light, (name, m) -> {
                 switch (name) {
                     case "carriage" -> m.translation(x, top, of.z());
@@ -76,9 +75,9 @@ record AircraftHall(AircraftAssembly.Shop shop, float floor, MachineModel rails,
     }
 
     /** {@link AssemblyRig#arm} upside down, elbow up. */
-    private static void arm(Matrix4f pose, AircraftAssembly.Arm arm, float turn, int light) {
-        Matrix4f over = new Matrix4f().translation(arm.shoulder()).rotateZ(Mth.PI);
-        Vector3f to = over.invert(new Matrix4f()).transformPosition(new Vector3f(arm.at()).fma(AssemblyRig.TOOL, arm.normal()));
+    private void arm(Matrix4f pose, AircraftAssembly.Arm arm, float turn, int light) {
+        Matrix4f over = new Matrix4f().translation(arm.shoulder()).rotateZ(Mth.PI).scale(size);
+        Vector3f to = over.invert(new Matrix4f()).transformPosition(new Vector3f(arm.at()).fma(shop.tool(), arm.normal()));
         float yaw = (float) Math.atan2(to.x, to.z), d = Mth.clamp(to.length(), 0.6F, AssemblyRig.REACH);
         float aim = (float) Math.atan2(Math.hypot(to.x, to.z), to.y);
         float upper = aim + bend(UPPER, d, FORE), fore = aim - bend(FORE, d, UPPER);
@@ -91,8 +90,8 @@ record AircraftHall(AircraftAssembly.Shop shop, float floor, MachineModel rails,
         Vector3f out = new Vector3f(right).cross(down);
         Vector3f joint = second.transformPosition(new Vector3f(0, FORE, 0));
         Matrix4f head = new Matrix4f(right.x, right.y, right.z, 0, down.x, down.y, down.z, 0, out.x, out.y, out.z, 0,
-                joint.x, joint.y, joint.z, 1).rotateX(-turn);
-        AssemblyRig.draw(ARM, pose, light, (name, m) -> {
+                joint.x, joint.y, joint.z, 1).scale(size).rotateX(-turn);
+        AssemblyRig.draw(kit.arm(), pose, light, (name, m) -> {
             switch (name) {
                 case "base" -> m.set(over).translate(0, -AssemblyRig.SHOULDER, 0);
                 case "column" -> m.set(column);
@@ -108,9 +107,9 @@ record AircraftHall(AircraftAssembly.Shop shop, float floor, MachineModel rails,
         return (float) Math.acos(Mth.clamp((own * own + d * d - other * other) / (2 * own * d), -1, 1));
     }
 
-    static void jack(Matrix4f pose, Vector3f top, float up, int light) {
+    static void jack(MachineModel model, Matrix4f pose, Vector3f top, float up, int light) {
         float head = Math.max(0.02F, top.y * up);
-        AssemblyRig.draw(JACK, pose, light, (name, m) -> {
+        AssemblyRig.draw(model, pose, light, (name, m) -> {
             switch (name) {
                 case "foot" -> m.translation(top.x, Math.min(0, head - FOOT), top.z);
                 case "post" -> m.translation(top.x, 0, top.z).scale(1, head, 1);

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "wfcore:block/enamel_louvre_casing"
+    }
+  }
+}

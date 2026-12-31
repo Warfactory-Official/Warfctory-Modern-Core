@@ -1,9 +1,13 @@
 package com.norwood.wfcore.sensor;
 
 import net.minecraft.server.level.ServerLevel;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 import com.gregtechceu.gtceu.api.blockentity.BlockEntityCreationInfo;
 import com.gregtechceu.gtceu.api.sync_system.annotations.SyncToClient;
+import com.norwood.wfcore.common.sound.WFSounds;
+import com.norwood.wfcore.sensor.client.MotorLoop;
 import com.wf.wflib.recon.api.Band;
 import com.wf.wflib.recon.api.ReconNet;
 import com.wf.wflib.recon.api.SeismicFix;
@@ -36,6 +40,7 @@ public class SeismicStationMachine extends SensorStationMachine {
     @SyncToClient
     private int heardDistance;
     private long stamp = -1;
+    private float winding;
 
     public SeismicStationMachine(BlockEntityCreationInfo info) {
         super(info);
@@ -75,6 +80,15 @@ public class SeismicStationMachine extends SensorStationMachine {
     /** 0 = arms folded, 1 = against the pipe. */
     public float getGrip(float partialTick) {
         return Math.clamp((getProgress(partialTick) - LOWERING) / GRIPPING, 0, 1);
+    }
+
+    @Override
+    @OnlyIn(Dist.CLIENT)
+    public void clientTick() {
+        super.clientTick();
+        float at = getProgress(0);
+        winding = at > 0 && at < LOWERING ? 1 : 0;
+        MotorLoop.keep(this, WFSounds.SENSOR_WINCH.get(), 0, 0, 1, () -> winding);
     }
 
     public long getHeardAt() {

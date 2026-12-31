@@ -33,6 +33,7 @@ import net.minecraft.world.item.ItemStack;
 
 import com.norwood.wfcore.WFCore;
 import com.norwood.wfcore.reactor.ReactorTuning;
+import com.tterrag.registrate.util.nullness.NonNullBiConsumer;
 import com.tterrag.registrate.util.entry.ItemEntry;
 
 import java.util.LinkedHashMap;
@@ -319,6 +320,7 @@ public final class EngineContent {
 
     private static MachineEntry<MachineDefinition> portable(String id, String lang, int tier) {
         return WF_MACHINES.machine(id, info -> new PortableEngineMachine(info, tier))
+                .item().model(NonNullBiConsumer.noop()).build()
                 .langValue(lang)
                 .rotationState(RotationState.NON_Y_AXIS)
                 .tier(tier)

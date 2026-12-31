@@ -25,9 +25,11 @@ import com.gregtechceu.gtceu.common.data.GTBlocks;
 import com.gregtechceu.gtceu.common.data.GTItems;
 import com.gregtechceu.gtceu.common.data.GTMachines;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
+import com.gregtechceu.gtceu.common.data.GTRecipeModifiers;
 import com.gregtechceu.gtceu.data.recipe.CustomTags;
 import com.gregtechceu.gtceu.data.recipe.VanillaRecipeHelper;
 import com.norwood.wfcore.WFCore;
+import com.norwood.wfcore.common.data.VehicleFactoryRecipes;
 import com.norwood.wfcore.common.data.WFItems;
 import com.norwood.wfcore.integration.combinedassault.drone.automation.AutomationFitting;
 import net.neoforged.neoforge.common.NeoForge;
@@ -49,6 +51,8 @@ public final class DroneBases {
     public static MachineEntry<MultiblockMachineDefinition> PORT;
     public static MachineEntry<MultiblockMachineDefinition> DEPOT;
 
+    public static MachineEntry<MultiblockMachineDefinition> SITE;
+
     public static BlockEntry<DroneScreenBlock> SCREEN;
     public static BlockEntityEntry<DroneScreenBlockEntity> SCREEN_BE;
 
@@ -60,6 +64,7 @@ public final class DroneBases {
         NeoForge.EVENT_BUS.addListener(DroneScreenBlock::onUse);
         PORT = base("drone_port", "Drone Port", DronePortMachine::new, DronePortMachine.SLICES);
         DEPOT = base("construction_depot", "Construction Depot", ConstructionDepotMachine::new, ConstructionDepotMachine.SLICES);
+        SITE = site();
         SCREEN = WF_MACHINES.block("drone_screen", DroneScreenBlock::new)
                 .initialProperties(() -> Blocks.IRON_BLOCK)
                 .properties(p -> p.strength(3, 6).sound(SoundType.METAL).noOcclusion().lightLevel(state -> 4)
@@ -108,11 +113,50 @@ public final class DroneBases {
                             .build();
                 })
                 .workableCasingModel(GTCEu.id("block/casings/solid/machine_casing_solid_steel"),
-                        GTCEu.id("block/multiblock/multiblock_workable"))
+                        WFCore.id("block/multiblock/" + name))
+                .register();
+    }
+
+    private static MachineEntry<MultiblockMachineDefinition> site() {
+        return WF_MACHINES.multiblock("assembly_site", AssemblySiteMachine::new)
+                .langValue("Drone Assembly Site")
+                .rotationState(RotationState.NON_Y_AXIS)
+                .allowExtendedFacing(false)
+                .allowFlip(false)
+                .recipeType(VehicleFactoryRecipes.ASSEMBLY_SITE)
+                .recipeModifiers(GTRecipeModifiers.OC_NON_PERFECT, AssemblySiteMachine::pace)
+                .regressWhenWaiting(false)
+                .appearanceBlock(GTBlocks.CASING_STEEL_SOLID)
+                .tooltips(Component.translatable("wfcore.machine.assembly_site.tooltip"))
+                .pattern(definition -> MultiblockPatternBuilder.start(RelativeDirection.RIGHT, RelativeDirection.UP, RelativeDirection.FRONT)
+                        .slice("SSS", "TTT", "TTT", "   ", "   ")
+                        .slice("SSS", "TGD", "VVV", "   ", "   ")
+                        .slice("SSS", "TGC", "VVV", " F ", " F ")
+                        .slice("SSS", "TGD", "VVV", "   ", "   ")
+                        .slice("SSS", "TTT", "TTT", "   ", "   ")
+                        .where('C', controller(blocks(definition.getBlock())))
+                        .where('S', blocks(GTBlocks.CASING_STEEL_SOLID.get())
+                                .or(abilities(PartAbility.INPUT_ENERGY).setMinGlobalLimited(1).setMaxGlobalLimited(2, 1))
+                                .or(abilities(PartAbility.IMPORT_ITEMS).setMinGlobalLimited(1).setPreviewCount(1))
+                                .or(abilities(PartAbility.IMPORT_FLUIDS).setMaxGlobalLimited(2, 1))
+                                .or(abilities(PartAbility.DATA_ACCESS).setMaxGlobalLimited(1, 0)))
+                        .where('T', blocks(GTBlocks.CASING_STEEL_SOLID.get()))
+                        .where('G', blocks(GTBlocks.CASING_STEEL_GEARBOX.get()))
+                        .where('D', blocks(GTBlocks.MACHINE_CASING_MV.get()))
+                        .where('V', blocks(GTBlocks.CASING_GRATE.get()))
+                        .where('F', frames(GTMaterials.Steel))
+                        .where(' ', any())
+                        .build())
+                .workableCasingModel(GTCEu.id("block/casings/solid/machine_casing_solid_steel"),
+                        WFCore.id("block/multiblock/assembly_site"))
                 .register();
     }
 
     public static void addRecipes(RecipeOutput provider) {
+        VanillaRecipeHelper.addShapedRecipe(provider, WFCore.id("assembly_site"), SITE.asStack(), "CSC", "AHA", "PMP",
+                'C', CustomTags.HV_CIRCUITS, 'S', GTItems.EMITTER_HV, 'A', GTItems.ROBOT_ARM_HV,
+                'H', GTMachines.HULL[GTValues.HV].asStack(), 'M', GTItems.SENSOR_HV,
+                'P', new MaterialEntry(TagPrefix.plate, GTMaterials.StainlessSteel));
         VanillaRecipeHelper.addShapedRecipe(provider, WFCore.id("drone_port"), PORT.asStack(), "CSC", "AHA", "PEP",
                 'C', CustomTags.MV_CIRCUITS, 'S', GTItems.SENSOR_MV, 'A', GTItems.ROBOT_ARM_MV,
                 'H', GTMachines.HULL[GTValues.MV].asStack(), 'E', GTItems.EMITTER_MV,

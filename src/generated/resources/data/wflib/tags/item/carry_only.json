@@ -24,6 +24,8 @@
     "wfcore:rbmk_fuel_mox",
     "wfcore:rbmk_fuel_thorium",
     "wfcore:rbmk_fuel_source",
-    "wfcore:rbmk_spent_fuel"
+    "wfcore:rbmk_spent_fuel",
+    "wfcore:bomb_core",
+    "wfcore:nuclear_bomb"
   ]
 }

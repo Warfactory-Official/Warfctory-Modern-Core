@@ -104,6 +104,13 @@ final class TitlePda {
         latch |= down;
     }
 
+    static void wheel(float amount) {
+        UiInput input = UiSurfaces.input(SURFACE);
+        if (input != null) {
+            input.wheel(amount);
+        }
+    }
+
     /** Restores the OS cursor. */
     static void close() {
         pressed = false;

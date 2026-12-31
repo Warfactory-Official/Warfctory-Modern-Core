@@ -42,6 +42,7 @@ public class WFRecipeTypes {
 
     public static GTRecipeTypeEntry LARGE_BLAST_FURNACE;
     public static GTRecipeTypeEntry DRILLING;
+    public static GTRecipeTypeEntry BASIC_MILL, STAMPING_PRESS, PRECISION_MILL, GUN_TABLE, AMMO_PRESS;
     public static GTRecipeTypeEntry MISSILE_FACTORY;
     public static GTRecipeTypeEntry PRIMITIVE_ALLOYER;
     public static GTRecipeTypeEntry STRANDCASTER;
@@ -60,6 +61,31 @@ public class WFRecipeTypes {
                 .UI(builder -> builder.setProgressBar(GTGuiTextures.PROGRESS_ARROW))
                 .setSound(GTSoundEntries.MINER)
                 .addCustomRecipeLogic(new DrillingCustomRecipeLogic())
+                .register();
+
+        BASIC_MILL = WF_MACHINES.recipeType("basic_mill", GTRecipeTypes.MULTIBLOCK)
+                .setMaxIOSize(3, 3, 1, 0)
+                .UI(builder -> builder.setProgressBar(GTGuiTextures.PROGRESS_ARROW))
+                .register();
+
+        STAMPING_PRESS = WF_MACHINES.recipeType("stamping_press", GTRecipeTypes.MULTIBLOCK)
+                .setMaxIOSize(4, 3, 1, 0)
+                .UI(builder -> builder.setProgressBar(GTGuiTextures.PROGRESS_ARROW))
+                .register();
+
+        PRECISION_MILL = WF_MACHINES.recipeType("precision_mill", GTRecipeTypes.MULTIBLOCK)
+                .setMaxIOSize(3, 3, 1, 0)
+                .UI(builder -> builder.setProgressBar(GTGuiTextures.PROGRESS_ARROW))
+                .register();
+
+        GUN_TABLE = WF_MACHINES.recipeType("gun_table", GTRecipeTypes.MULTIBLOCK)
+                .setMaxIOSize(9, 1, 1, 0)
+                .UI(builder -> builder.setProgressBar(GTGuiTextures.PROGRESS_ARROW))
+                .register();
+
+        AMMO_PRESS = WF_MACHINES.recipeType("ammo_press", GTRecipeTypes.MULTIBLOCK)
+                .setMaxIOSize(4, 1, 1, 0)
+                .UI(builder -> builder.setProgressBar(GTGuiTextures.PROGRESS_ARROW))
                 .register();
 
         // Missile factory: assembles WFLib missile items (wflib:missile_<preset>) from

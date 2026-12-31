@@ -60,19 +60,20 @@ def tube(m, node, path, r):
 
 def body(m):
     m.prism("body", [(1.25, 10), (1.25, 10.18)], STEEL, collar, 16, mounting, at=(0, 0, 2))
-    m.prism("body", [(1.0, 10.18), (.86, 10.6)], SLATE, ribs, 16, at=(0, 0, 2))
+    m.prism("body", [(1.0, 10.18), (.86, 10.6)], SLATE, ribs, 16, plate, at=(0, 0, 2))
     for z in (1.56, 2.44):
         m.box("body", (-1.62, 2, z - .05), (-1.52, 10.7, z + .05), STEEL, flat)
         for y in (3.2, 6.2, 9.4):
             m.box("body", (-1.54, y, z - .04), (-1.5, y + .14, z + .04), DARK, flat)
     for k in range(25):
-        m.box("body", (-1.6, 2.25 + k / 3, 1.61), (-1.54, 2.31 + k / 3, 2.39), STEEL, flat, skip=(0, 1))
+        m.box("body", (-1.6, 2.25 + k / 3, 1.61), (-1.54, 2.31 + k / 3, 2.39), STEEL, flat, skip=(4, 5))
     tube(m, "body", [(.7, 10, 3.2), (.7, 10.5, 3.3), (.5, 10.75, 2.9)], .08)
 
 
 def turret(m):
     """About the head's axis."""
     m.prism("turret", [(1.05, -1.1), (1.05, -.88)], DARK, plate, 16, flat)
+    disc(m, "turret", -1.1, 1.05, False, DARK, plate)
     m.box("turret", (-1, -.88, -.75), (1, .75, .85), SLATE, hatch)
     m.box("turret", (-.85, -.35, -.9), (.85, .35, -.75), DARK, slit)
     m.box("turret", (-1.05, .35, -1.02), (1.05, .45, -.7), DARK, plate)

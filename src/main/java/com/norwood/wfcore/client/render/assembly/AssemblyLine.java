@@ -35,9 +35,11 @@ final class AssemblyLine {
     private static final int HANDOVER = 40;
     /** Ticks a tool swap starts ahead of its work; radians a tick. */
     private static final int SWAP = 8;
-    private static final float WHEEL = Mth.TWO_PI / 3 / SWAP;
-    /** Build shown late (join, bed freed): share of it caught up a tick. */
+    private static final float WHEEL = 2 * AssemblyRig.TOOLS / SWAP;
+    /** Build shown late (bed freed): share of it caught up a tick. */
     private static final float CATCH_UP = 0.01F;
+    /** Ticks after coming into view in which a build under way is taken up where it is. */
+    private static final int JOINING = 40;
     /** Ticks the tools take home from a build that ended or was called off. */
     private static final int HOMING = 20;
 
@@ -59,6 +61,7 @@ final class AssemblyLine {
     private @Nullable VehicleAssembly build;
     private @Nullable ResourceLocation vehicle;
     private int duration = 1;
+    private int age;
     private int synced;
     /** {@link #synced} run on at the machine's rate. */
     private int reached;
@@ -76,6 +79,7 @@ final class AssemblyLine {
     private final List<VehicleAssembly.Job> jobs = new ArrayList<>();
     private final List<VehicleAssembly.Job> ahead = new ArrayList<>();
     private final List<Vec3> welds = new ArrayList<>();
+    private final WorkshopSounds sounds = new WorkshopSounds();
 
     AssemblyLine(LightGroundVehicleFactoryMachine machine, AssemblyRig.Layout layout) {
         this.layout = layout;
@@ -134,6 +138,7 @@ final class AssemblyLine {
             build.release();
             build = null;
         }
+        sounds.quiet();
         vehicle = null;
         handover = 0;
         reached = 0;
@@ -148,7 +153,9 @@ final class AssemblyLine {
             armLight[lane] = light(level, base, new Vector3f(base).add(0, 1.5F, 0));
         }
         welds.clear();
+        sounds.tick();
         shownBefore = shown;
+        age++;
         System.arraycopy(wheel, 0, wheelBefore, 0, wheel.length);
         running = logic.isWorking();
         homing = Math.max(0, homing - 1);
@@ -185,7 +192,7 @@ final class AssemblyLine {
             vehicle = making;
             around(Vec3.atBottomCenterOf(machine.getSpawnPos(making)));
             build = VehicleAssembly.open(making, level, origin, yaw, duration, rig, layout.scheme());
-            shown = shownBefore = progress > duration * CATCH_UP * 4 ? 0 : progress;
+            shown = shownBefore = age > JOINING && progress > duration * CATCH_UP * 4 ? 0 : progress;
         }
         reached = progress;
         if (build == null || !build.ready(Util.backgroundExecutor())) {
@@ -201,22 +208,22 @@ final class AssemblyLine {
         build.jobs(Math.min(1, at + (float) SWAP / duration), ahead);
         for (int lane = 0; lane < VehicleAssembly.ARMS; lane++) {
             VehicleAssembly.Job job = jobs.get(lane);
-            float tool = switch (ahead.get(lane).work()) {
-                case MOVE -> wheel[lane];
-                case CARRY -> 0;
-                case WELD -> Mth.TWO_PI / 3;
-                case SPRAY -> Mth.TWO_PI * 2 / 3;
-            };
+            float tool = AssemblyRig.turn(ahead.get(lane).work(), wheel[lane]);
             wheel[lane] += Mth.clamp(tool - wheel[lane], -WHEEL, WHEEL);
             if (!running) {
                 continue;
             }
             Vec3 point = origin.add(job.at().x, job.at().y, job.at().z);
             Vec3 normal = new Vec3(job.normal());
+            sounds.tool(lane, job.work(), point, false);
             if (job.work() == VehicleAssembly.Work.WELD) {
                 WorkshopFx.weld(level, point.add(normal.scale(0.03)), normal);
                 welds.add(point.add(normal.scale(0.15)));
             }
+        }
+        if (running) {
+            VehicleAssembly.Job crane = jobs.get(VehicleAssembly.CRANE);
+            sounds.tool(VehicleAssembly.CRANE, crane.work(), origin.add(crane.at().x, crane.at().y, crane.at().z), true);
         }
     }
 
@@ -284,8 +291,8 @@ final class AssemblyLine {
         for (int lane = 0; lane < VehicleAssembly.ARMS; lane++) {
             Vector3f tool = tools[lane], normal = normals[lane];
             bases[lane] = base(lane, tool, normal);
-            AssemblyRig.arm(pose, bases[lane], tool, normal, Mth.lerp(partial, wheelBefore[lane], wheel[lane]), armLight[lane]);
-            AssemblyRig.feeder(pose, feeders[lane], armLight[lane]);
+            AssemblyRig.arm(layout.kit().arm(), pose, bases[lane], tool, normal, Mth.lerp(partial, wheelBefore[lane], wheel[lane]), armLight[lane]);
+            AssemblyRig.feeder(layout.kit().feeder(), pose, feeders[lane], armLight[lane]);
         }
         layout.draw(pose, tunnel, built ? build : null, at, bases, light);
         Vector3f hook = tunnel.invert(new Matrix4f())

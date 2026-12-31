@@ -33,10 +33,12 @@ public final class TitleIntro {
     private static final float SECOND_FLASH = 0.13f;
     private static final int FLASH = 0xDCE8FF;
 
-    /** Frames under the ground until uploads settle; the clock starts after them. */
-    private static final int WARM_MIN = 3;
-    private static final int WARM_MAX = 30;
+    /** Frames in a row under the ground until uploads settle; the clock starts after them. */
+    private static final int WARM = 10;
+    private static final long WARM_MAX = 3_000_000_000L;
     private static final long SETTLED = 40_000_000L;
+    /** Longest step of the clock, ns: it waits out freezes, reloads and other screens. */
+    private static final long STEP = 100_000_000L;
 
     /** Menu music at full before the thunder. */
     private static final float MUSIC_FADE = 2.4f;
@@ -47,6 +49,7 @@ public final class TitleIntro {
     private static boolean done;
     private static boolean thundered;
     private static int warm;
+    private static long warmSince;
     private static long lastFrame;
     private static long start;
 
@@ -78,14 +81,11 @@ public final class TitleIntro {
                 : Math.max(TitleLogo.built(), (System.nanoTime() - start) * 1e-9f);
     }
 
-    /** @return the intro was running */
-    static boolean skip() {
-        boolean running = !done && lastFrame != 0;
-        if (running && sound != null) {
+    static void stop() {
+        if (sound != null) {
             Minecraft.getInstance().getSoundManager().stop(sound);
         }
         finish();
-        return running;
     }
 
     private static void finish() {
@@ -104,10 +104,15 @@ public final class TitleIntro {
         long now = System.nanoTime();
         float large = TitleLogo.fit(width, height, LARGE_HEIGHT, LARGE_WIDTH);
         float largeTop = TitleLogo.topOf(LARGE_MIDDLE * height, large);
+        long frame = now - lastFrame;
+        lastFrame = now;
+        boolean covered = Minecraft.getInstance().getOverlay() != null;
         if (start == 0) {
-            long frame = now - lastFrame;
-            lastFrame = now;
-            if (++warm <= WARM_MIN || frame > SETTLED && warm < WARM_MAX) {
+            if (covered || warmSince == 0) {
+                warmSince = now;
+            }
+            warm = covered || frame > SETTLED ? 0 : warm + 1;
+            if (warm < WARM && now - warmSince < WARM_MAX) {
                 POWER.arm(true);
                 TitleBackground.render(graphics, width, height);
                 TitlePda.render(graphics, width, height, -1, -1, time, 1);
@@ -120,6 +125,8 @@ public final class TitleIntro {
             }
             start = now;
             sound = play(WFSounds.TITLE_INTRO.get());
+        } else {
+            start += covered ? frame : Math.max(0, frame - STEP);
         }
         float seconds = (now - start) * 1e-9f;
         float t = seconds - TitleLogo.built() - HOLD;

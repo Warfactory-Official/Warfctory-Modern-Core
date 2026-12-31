@@ -10,7 +10,16 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.UUID;
 
+import net.minecraft.world.level.ChunkPos;
+import com.flansmod.warforge.common.WarForgeMod;
+import com.flansmod.warforge.common.faction.ClaimType;
+import com.flansmod.warforge.common.util.DimBlockPos;
+import com.flansmod.warforge.server.ClaimRegistry;
+import com.flansmod.warforge.server.Faction;
+import com.flansmod.warforge.server.FactionRegistry;
+import com.norwood.wfcore.integration.warforge.WarforgeChunkUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -32,6 +41,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.api.capability.IOpticalComputationProvider;
+import com.gregtechceu.gtceu.common.blockentity.OpticalPipeBlockEntity;
 import com.gregtechceu.gtceu.common.data.GTMachines;
 import com.gregtechceu.gtceu.common.data.machines.GTResearchMachines;
 import com.norwood.wfcore.WFCore;
@@ -127,6 +137,40 @@ public class ServerRackGameTest {
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /** What an MV player builds: MV hatches, copper cable. */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void anMvRackServesOverCopperCable(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Direction front = Direction.SOUTH, back = front.getOpposite();
+        Rack rack = build(helper, new BlockPos(6, 3, 12), front, false);
+        level.setBlockAndUpdate(rack.data, facing(WFMachines.MV_COMPUTATION_TRANSMISSION_HATCH.getBlock(), back));
+        BlockPos far = rack.data.relative(back, 4);
+        level.setBlockAndUpdate(far, facing(WFMachines.MV_COMPUTATION_RECEPTION_HATCH.getBlock(), front));
+        for (int i = 1; i < 4; i++) {
+            level.setBlockAndUpdate(rack.data.relative(back, i), WFBlocks.COPPER_NETWORK_CABLE.getDefaultState());
+        }
+        helper.startSequence()
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    for (int i = 1; i < 4; i++) {
+                        ((OpticalPipeBlockEntity) level.getBlockEntity(rack.data.relative(back, i))).setConnection(back, true, false);
+                    }
+                    ((OpticalPipeBlockEntity) level.getBlockEntity(rack.data.relative(back))).setConnection(front, true, false);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(rack.machine.isFormed(), "not formed"))
+                .thenExecute(() -> {
+                    rack.charge();
+                    rack.fill(GTValues.MV, C, C, R, C, C, F);
+                })
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    var received = GTCapabilityHelper.getOpticalComputationProvider(level, far, front);
+                    helper.assertValueEqual(received.getMaxCWUt(new HashSet<>()), 64, "CWU/t offered");
+                    helper.assertValueEqual(received.requestCWUt(20, false, new HashSet<>()), 20, "CWU/t served");
+                })
+                .thenSucceed();
     }
 
     @GameTest(template = ARENA, timeoutTicks = 200)
@@ -360,6 +404,79 @@ public class ServerRackGameTest {
                     helper.assertTrue(got == 128, "neighbour supplies " + got);
                 })
                 .thenSucceed();
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void anOverheatedRackLeavesAnotherFactionsClaim(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        // Controller against a chunk border, the rack astride it
+        int x = 10 + Math.floorMod(15 - helper.absolutePos(new BlockPos(10, 3, 8)).getX(), 16);
+        Rack rack = build(helper, new BlockPos(x, 3, 8), Direction.SOUTH);
+        BlockPos middle = rack.machine.getBlockPos().below();
+        List<BlockPos> claimed = new ArrayList<>(), open = new ArrayList<>();
+        for (int y = -1; y <= 1; y++) {
+            claimed.add(middle.offset(1, y, 1));
+            open.add(middle.offset(-1, y, 1));
+        }
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(rack.machine.isFormed(), "not formed"))
+                .thenExecute(() -> {
+                    ChunkPos own = new ChunkPos(rack.machine.getBlockPos());
+                    helper.assertTrue(claimed.stream().allMatch(pos -> new ChunkPos(pos).x == own.x + 1) &&
+                            open.stream().allMatch(pos -> new ChunkPos(pos).x == own.x), "not astride a border");
+                    claimed.forEach(pos -> level.setBlockAndUpdate(pos, Blocks.GLASS.defaultBlockState()));
+                    open.forEach(pos -> level.setBlockAndUpdate(pos, Blocks.GLASS.defaultBlockState()));
+                    Runnable unclaim = claim(level, own.x + 1, own.z - 1, own.z + 1);
+                    try {
+                        helper.assertTrue(!WarforgeChunkUtil.canDestroyIn(null, level, claimed.getFirst()) &&
+                                WarforgeChunkUtil.canDestroyIn(null, level, open.getFirst()), "claim not set up");
+                        call(ServerRackMachine.class, rack.machine, "explode");
+                    } finally {
+                        unclaim.run();
+                    }
+                    helper.assertTrue(rack.machine.isRemoved(), "still stands");
+                    long lost = claimed.stream().filter(pos -> !level.getBlockState(pos).is(Blocks.GLASS)).count();
+                    helper.assertTrue(lost == 0, lost + " claimed blocks lost");
+                    helper.assertTrue(level.getBlockState(middle.east()).is(WFBlocks.SERVER_RACK_CASING.get()), "claimed casing lost");
+                    helper.assertTrue(open.stream().anyMatch(pos -> !level.getBlockState(pos).is(Blocks.GLASS)), "nothing open was broken");
+                    Vec3 at = Vec3.atCenterOf(middle);
+                    new ExplosionAEF(level, at.x, at.y, at.z, 5).makeStandard().explode();
+                    helper.assertTrue(claimed.stream().anyMatch(pos -> !level.getBlockState(pos).is(Blocks.GLASS)), "claimed blocks were out of reach");
+                })
+                .thenSucceed();
+    }
+
+    /** A faction of nobody's claims column {@code x}. Returns the undoing. */
+    private static Runnable claim(ServerLevel level, int x, int fromZ, int toZ) {
+        try {
+            var make = Faction.class.getDeclaredConstructor(UUID.class, String.class, int.class, DimBlockPos.class);
+            make.setAccessible(true);
+            Faction faction = make.newInstance(UUID.randomUUID(), "Strangers", 0, new DimBlockPos(level.dimension(), x * 16 + 1600, 64, 0));
+            var factions = WarForgeMod.FACTIONS;
+            call(FactionRegistry.class, factions.registry, "register", faction);
+            List<DimBlockPos> claims = new ArrayList<>();
+            for (int z = fromZ; z <= toZ; z++) {
+                claims.add(new DimBlockPos(level.dimension(), x * 16, 64, z * 16));
+                call(ClaimRegistry.class, factions.claims, "claim", faction, claims.getLast(), ClaimType.BASIC);
+            }
+            return () -> {
+                claims.forEach(pos -> call(ClaimRegistry.class, factions.claims, "unclaim", faction, pos));
+                call(FactionRegistry.class, factions.registry, "unregister", faction);
+            };
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void call(Class<?> of, Object on, String name, Object... args) {
+        try {
+            var method = Arrays.stream(of.getDeclaredMethods())
+                    .filter(m -> m.getName().equals(name) && m.getParameterCount() == args.length).findFirst().orElseThrow();
+            method.setAccessible(true);
+            method.invoke(on, args);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** Set off behind the rack. */

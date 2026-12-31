@@ -13,7 +13,7 @@ public final class TitleConfig {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
         THEME = b.comment("PDA theme id of the title screen (wflib pda_themes/<id>.json). Unknown id => wf2.")
                 .define("theme", "wf2");
-        INTRO = b.comment("Logo intro on the first title screen of a game start. Any key or click skips it.")
+        INTRO = b.comment("Logo intro on the first title screen of a game start.")
                 .define("intro", true);
         WELCOME_SCREEN = b.comment("Minecraft's first-start narrator, accessibility and language screen, before the intro.")
                 .define("welcome_screen", false);

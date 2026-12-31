@@ -1,5 +1,5 @@
 {
-    "ldlib": {
-        "connection": "wfcore:block/casings/galvanized_steel_casing_ctm"
-    }
+  "gtceu": {
+    "connection_texture": "wfcore:block/casings/galvanized_steel_casing_ctm"
+  }
 }

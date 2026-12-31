@@ -19,16 +19,17 @@ DRUM = (-1.6, 1.15, .5)
 MOTOR_X = -3.05
 
 
-def disc(m, node, y, r, up, colours, paint, sides=16):
+def disc(m, node, y, r, up, colours, paint, sides=16, at=(0, 0, 0)):
     """Flat end of a prism, drawn as one square picture."""
     half = np.pi / sides
     size = 2 * r / np.cos(half)
-    f = Face(int(round(size * PX)), int(round(size * PX)), colours, zlib.crc32(f"{node}/{m.serial}".encode()))
+    f = Face(max(1, int(round(size * PX))), max(1, int(round(size * PX))), colours, zlib.crc32(f"{node}/{m.serial}".encode()))
     m.serial += 1
     f.glow, f.alpha = np.zeros((f.h, f.w)), np.full((f.h, f.w), 255.0)
     paint(f, None)
-    rim = [np.array((-np.sin(2 * half * (k + .5)) * r / np.cos(half), y, -np.cos(2 * half * (k + .5)) * r / np.cos(half))) for k in range(sides)]
-    m.faces.append((node, f, rim, np.array((0, 1. if up else -1., 0)), False, np.array((0, y, 0)), size))
+    at = np.array(at, float)
+    rim = [np.array((-np.sin(2 * half * (k + .5)) * r / np.cos(half), y, -np.cos(2 * half * (k + .5)) * r / np.cos(half))) + at for k in range(sides)]
+    m.faces.append((node, f, rim, np.array((0, 1. if up else -1., 0)), False, at + (0, y, 0), size))
 
 
 def wheel(spokes, hub, rim, hole):
@@ -107,22 +108,8 @@ def body(m):
         m.box("body", (cx - .12, .02, DRUM[2] - .65), (cx + .12, .16, DRUM[2] + .65), DARK, plate)
     m.box("body", (MOTOR_X - .38, .19, -.3), (MOTOR_X + .38, .95, .3), SLATE, tag)
     m.box("body", (MOTOR_X - .26, .19, .36), (MOTOR_X + .26, .34, 1.1), DARK, plate)
-    m.box("body", (MOTOR_X - .16, .92, .5), (MOTOR_X + .16, 1.1, .82), DARK, plate)
+    m.box("body", (MOTOR_X - .16, .86, .5), (MOTOR_X + .16, 1.1, .82), DARK, plate)
     m.box("body", (-3.2, .19, 1.12), (-2.9, .5, 1.5), DARK, plate)
-
-
-def belt(m):
-    """Between the pulleys, both runs."""
-    a, b = np.array((MOTOR_X, .57)), np.array(DRUM[:2])
-    d = b - a
-    long = np.hypot(*d)
-    angle = np.arctan2(d[1], d[0])
-    turn = np.array([[np.cos(angle), -np.sin(angle), 0], [np.sin(angle), np.cos(angle), 0], [0, 0, 1]])
-    for s in (-1, 1):
-        lean = s * np.arcsin((.4 - .19) / long)
-        tilt = np.array([[np.cos(lean), -np.sin(lean), 0], [np.sin(lean), np.cos(lean), 0], [0, 0, 1]])
-        mid = np.array((*(a + b) / 2, -.455)) + turn @ np.array((0, s * .3, 0))
-        m.box("body", (-long / 2, -.03, -.05), (long / 2, .03, .05), STEEL, strand, turn @ tilt, mid)
 
 
 def moving(m):
@@ -142,6 +129,7 @@ def moving(m):
         disc(m, node, .06, r, True, DARK, wheel(3, .4, .7, ROPE), sides)
     m.prism("motor", [(.33, 0), (.33, .74), (.24, .84)], STEEL, ribs, 12, plate)
     m.prism("crown", [(.4, -.1), (.4, .1)], STEEL, wound, 16)
+    m.prism("crown", [(.08, -.33), (.08, .33)], STEEL, plate, 8)
     for y0, y1 in ((-.15, -.1), (.1, .15)):
         m.prism("crown", [(.47, y0), (.47, y1)], YELLOW, flat, 16)
         for up, y in ((True, y1), (False, y0)):
@@ -154,7 +142,7 @@ def probe(m):
     """Hangs from its origin."""
     grey = paper((168, 176, 184))
     m.prism("probe", [(.08, -.26), (.18, -.1), (.06, 0)], DARK, flat, 8, flat)
-    m.prism("probe", [(.26, -.42), (.18, -.26)], STEEL, flat, 8)
+    m.prism("probe", [(.26, -.42), (.18, -.26)], STEEL, flat, 8, flat)
     m.prism("probe", [(.26, -.98), (.26, -.42)], STEEL, grey, 8)
     m.prism("probe", [(.285, -.8), (.285, -.62)], ORANGE, flat, 8, flat)
     m.prism("probe", [(.3, -1.1), (.3, -.98)], DARK, plate, 8, flat)
@@ -164,6 +152,8 @@ def probe(m):
     m.prism("probe", [(.26, -2.7), (.26, -2.22)], STEEL, grey, 8)
     m.prism("probe", [(.285, -2.55), (.285, -2.37)], ORANGE, flat, 8, flat)
     m.prism("probe", [(.04, -3.1), (.26, -2.7)], YELLOW, flat, 8)
+    for y, r, colours in ((-.8, .285, ORANGE), (-1.1, .3, DARK), (-1.42, .3, DARK), (-2.22, .3, DARK), (-2.55, .285, ORANGE), (-3.1, .04, YELLOW)):
+        disc(m, "probe", y, r, False, colours, flat, 8)
     m.prism("lit", [(.25, -1.3), (.25, -1.1)], STEEL, shine(BAND), 8)
     m.prism("dark", [(.25, -1.3), (.25, -1.1)], STEEL, dull(BAND), 8)
     for k in range(3):
@@ -179,7 +169,6 @@ def probe(m):
 if __name__ == "__main__":
     rig = Mesh()
     body(rig)
-    belt(rig)
     moving(rig)
     probe(rig)
     page = write(rig, "seismic_station", {}, {}, (0, 0, 0), {})

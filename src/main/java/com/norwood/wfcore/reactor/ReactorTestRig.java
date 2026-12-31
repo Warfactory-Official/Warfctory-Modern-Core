@@ -1,10 +1,12 @@
 package com.norwood.wfcore.reactor;
 
 import com.gregtechceu.gtceu.api.machine.multiblock.MultiblockControllerMachine;
+import com.gregtechceu.gtceu.api.multiblock.error.PatternError;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -15,6 +17,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import com.norwood.wfcore.WFCore;
@@ -54,6 +57,13 @@ public final class ReactorTestRig {
         T machine = type.cast(helper.getLevel().getBlockEntity(controller));
         machine.checkAndFormStructure();
         return machine;
+    }
+
+    /** What keeps {@code machine} from forming. */
+    public static String faults(MultiblockControllerMachine machine) {
+        return machine.checkDefaultStructurePattern().getErrors().stream()
+                .map(error -> PatternError.CODEC.encodeStart(NbtOps.INSTANCE, error).getOrThrow().toString())
+                .collect(Collectors.joining("; "));
     }
 
     private static BlockState north(BlockState state) {

@@ -1,0 +1,160 @@
+{
+  "variants": {
+    "facing=north,part=nose,stage=empty": {
+      "model": "wfcore:block/bomb_casing_end"
+    },
+    "facing=east,part=nose,stage=empty": {
+      "model": "wfcore:block/bomb_casing_end"
+    },
+    "facing=south,part=nose,stage=empty": {
+      "model": "wfcore:block/bomb_casing_end"
+    },
+    "facing=west,part=nose,stage=empty": {
+      "model": "wfcore:block/bomb_casing_end"
+    },
+    "facing=north,part=nose,stage=tuning": {
+      "model": "wfcore:block/bomb_casing_end"
+    },
+    "facing=east,part=nose,stage=tuning": {
+      "model": "wfcore:block/bomb_casing_end"
+    },
+    "facing=south,part=nose,stage=tuning": {
+      "model": "wfcore:block/bomb_casing_end"
+    },
+    "facing=west,part=nose,stage=tuning": {
+      "model": "wfcore:block/bomb_casing_end"
+    },
+    "facing=north,part=nose,stage=ready": {
+      "model": "wfcore:block/bomb_casing_end"
+    },
+    "facing=east,part=nose,stage=ready": {
+      "model": "wfcore:block/bomb_casing_end"
+    },
+    "facing=south,part=nose,stage=ready": {
+      "model": "wfcore:block/bomb_casing_end"
+    },
+    "facing=west,part=nose,stage=ready": {
+      "model": "wfcore:block/bomb_casing_end"
+    },
+    "facing=north,part=nose,stage=armed": {
+      "model": "wfcore:block/bomb_casing_end"
+    },
+    "facing=east,part=nose,stage=armed": {
+      "model": "wfcore:block/bomb_casing_end"
+    },
+    "facing=south,part=nose,stage=armed": {
+      "model": "wfcore:block/bomb_casing_end"
+    },
+    "facing=west,part=nose,stage=armed": {
+      "model": "wfcore:block/bomb_casing_end"
+    },
+    "facing=north,part=middle,stage=empty": {
+      "model": "wfcore:block/bomb_casing_empty"
+    },
+    "facing=east,part=middle,stage=empty": {
+      "model": "wfcore:block/bomb_casing_empty",
+      "y": 90
+    },
+    "facing=south,part=middle,stage=empty": {
+      "model": "wfcore:block/bomb_casing_empty",
+      "y": 180
+    },
+    "facing=west,part=middle,stage=empty": {
+      "model": "wfcore:block/bomb_casing_empty",
+      "y": 270
+    },
+    "facing=north,part=middle,stage=tuning": {
+      "model": "wfcore:block/bomb_casing_tuning"
+    },
+    "facing=east,part=middle,stage=tuning": {
+      "model": "wfcore:block/bomb_casing_tuning",
+      "y": 90
+    },
+    "facing=south,part=middle,stage=tuning": {
+      "model": "wfcore:block/bomb_casing_tuning",
+      "y": 180
+    },
+    "facing=west,part=middle,stage=tuning": {
+      "model": "wfcore:block/bomb_casing_tuning",
+      "y": 270
+    },
+    "facing=north,part=middle,stage=ready": {
+      "model": "wfcore:block/bomb_casing_ready"
+    },
+    "facing=east,part=middle,stage=ready": {
+      "model": "wfcore:block/bomb_casing_ready",
+      "y": 90
+    },
+    "facing=south,part=middle,stage=ready": {
+      "model": "wfcore:block/bomb_casing_ready",
+      "y": 180
+    },
+    "facing=west,part=middle,stage=ready": {
+      "model": "wfcore:block/bomb_casing_ready",
+      "y": 270
+    },
+    "facing=north,part=middle,stage=armed": {
+      "model": "wfcore:block/bomb_casing_armed"
+    },
+    "facing=east,part=middle,stage=armed": {
+      "model": "wfcore:block/bomb_casing_armed",
+      "y": 90
+    },
+    "facing=south,part=middle,stage=armed": {
+      "model": "wfcore:block/bomb_casing_armed",
+      "y": 180
+    },
+    "facing=west,part=middle,stage=armed": {
+      "model": "wfcore:block/bomb_casing_armed",
+      "y": 270
+    },
+    "facing=north,part=tail,stage=empty": {
+      "model": "wfcore:block/bomb_casing_end"
+    },
+    "facing=east,part=tail,stage=empty": {
+      "model": "wfcore:block/bomb_casing_end"
+    },
+    "facing=south,part=tail,stage=empty": {
+      "model": "wfcore:block/bomb_casing_end"
+    },
+    "facing=west,part=tail,stage=empty": {
+      "model": "wfcore:block/bomb_casing_end"
+    },
+    "facing=north,part=tail,stage=tuning": {
+      "model": "wfcore:block/bomb_casing_end"
+    },
+    "facing=east,part=tail,stage=tuning": {
+      "model": "wfcore:block/bomb_casing_end"
+    },
+    "facing=south,part=tail,stage=tuning": {
+      "model": "wfcore:block/bomb_casing_end"
+    },
+    "facing=west,part=tail,stage=tuning": {
+      "model": "wfcore:block/bomb_casing_end"
+    },
+    "facing=north,part=tail,stage=ready": {
+      "model": "wfcore:block/bomb_casing_end"
+    },
+    "facing=east,part=tail,stage=ready": {
+      "model": "wfcore:block/bomb_casing_end"
+    },
+    "facing=south,part=tail,stage=ready": {
+      "model": "wfcore:block/bomb_casing_end"
+    },
+    "facing=west,part=tail,stage=ready": {
+      "model": "wfcore:block/bomb_casing_end"
+    },
+    "facing=north,part=tail,stage=armed": {
+      "model": "wfcore:block/bomb_casing_end"
+    },
+    "facing=east,part=tail,stage=armed": {
+      "model": "wfcore:block/bomb_casing_end"
+    },
+    "facing=south,part=tail,stage=armed": {
+      "model": "wfcore:block/bomb_casing_end"
+    },
+    "facing=west,part=tail,stage=armed": {
+      "model": "wfcore:block/bomb_casing_end"
+    }
+  }
+}

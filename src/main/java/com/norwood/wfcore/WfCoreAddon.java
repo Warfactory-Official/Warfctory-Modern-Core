@@ -10,7 +10,9 @@ import com.norwood.wfcore.common.data.VehicleFactoryRecipes;
 import com.norwood.wfcore.common.data.WFAcRecipes;
 import com.norwood.wfcore.common.data.WFGunAlloys;
 import com.norwood.wfcore.common.data.WFRecipeTypes;
+import com.norwood.wfcore.common.data.WFVehicleAlloys;
 import com.norwood.wfcore.power.PowerContent;
+import com.norwood.wfcore.glyphid.GlyphidContent;
 import com.norwood.wfcore.reactor.ReactorContent;
 
 /** {@link GTAddon} value must equal the {@code @Mod} id: {@code AddonFinder} matches it to the mod file. */
@@ -28,8 +30,10 @@ public class WfCoreAddon implements IGTAddon {
         VehicleFactoryRecipes.addDefaultRecipes(provider);
         WFRecipeTypes.addDefaultRecipes(provider);
         WFGunAlloys.addRecipes(provider);
+        WFVehicleAlloys.addRecipes(provider);
         ReactorContent.addRecipes(provider);
         PowerContent.addRecipes(provider);
+        GlyphidContent.addRecipes(provider);
         WFAcRecipes.addRecipes(provider);
     }
 }

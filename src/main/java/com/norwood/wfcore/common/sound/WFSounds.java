@@ -49,6 +49,9 @@ public final class WFSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> RACK_OVERHEAT = register("rack_overheat");
 
     public static final DeferredHolder<SoundEvent, SoundEvent> SENSOR_WINCH = register("sensor_winch");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SENSOR_HEAD_MOTOR = register("sensor_head_motor");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SENSOR_RADAR_MOTOR = register("sensor_radar_motor");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SENSOR_PING = register("sensor_ping");
 
     public static final DeferredHolder<SoundEvent, SoundEvent> ZIRNOX_KLAXON = register("zirnox_klaxon");
     public static final DeferredHolder<SoundEvent, SoundEvent> ZIRNOX_VALVE = register("zirnox_valve");
@@ -97,7 +100,26 @@ public final class WFSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> TURBINE_BURST = register("turbine_burst");
     public static final DeferredHolder<SoundEvent, SoundEvent> COVER_SLIDE = register("cover_slide");
 
+    public static final DeferredHolder<SoundEvent, SoundEvent> ASSEMBLY_WELD = register("assembly_weld");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ASSEMBLY_SPRAY = register("assembly_spray");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ASSEMBLY_BOLT = register("assembly_bolt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ASSEMBLY_SERVO = register("assembly_servo");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ASSEMBLY_SERVO_STOP = register("assembly_servo_stop");
 
+    public static final DeferredHolder<SoundEvent, SoundEvent> MILL_RUN = register("mill_run");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MILL_CUT = register("mill_cut");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MILL_START = register("mill_start");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MILL_STOP = register("mill_stop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MILL_VICE = register("mill_vice");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MILL_CUTTER_BREAKS = register("mill_cutter_breaks");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PRESS_STAMP = register("press_stamp");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PRESS_FLYWHEEL = register("press_flywheel");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MILL_DOOR = register("mill_door");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GUN_TABLE_ARM = register("gun_table_arm");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GUN_TABLE_FIT = register("gun_table_fit");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMMO_PRESS_FORM = register("ammo_press_form");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMMO_PRESS_FILL = register("ammo_press_fill");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PACKER_RUN = register("packer_run");
 
     private WFSounds() {}
 

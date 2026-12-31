@@ -217,6 +217,11 @@ public class ServerRackRenderer implements BlockEntityRenderer<ServerRackMachine
     }
 
     @Override
+    public boolean shouldRenderOffScreen(ServerRackMachine rack) {
+        return true;
+    }
+
+    @Override
     public int getViewDistance() {
         return VIEW_DISTANCE;
     }

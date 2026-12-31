@@ -9,8 +9,6 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import com.norwood.wfcore.WFCore;
 import com.wf.wflib.carry.api.Carry;
-import com.wf.wflib.hazard.HazardConfig;
-import com.wf.wflib.hazard.TickPhase;
 import com.wf.wflib.hazard.api.HazardRules;
 import com.wf.wflib.probe.api.ProbeInventory;
 
@@ -58,7 +56,7 @@ public final class RodHands {
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         Player player = event.getEntity();
-        if (player.level().isClientSide || !Carry.carrying(player) || !TickPhase.every(player, HazardConfig.get().hazardRate())) return;
-        HazardRules.applyHazards(Carry.carried(player), player);
+        if (player.level().isClientSide || !Carry.carrying(player)) return;
+        HazardRules.tickHeld(Carry.carried(player), player);
     }
 }

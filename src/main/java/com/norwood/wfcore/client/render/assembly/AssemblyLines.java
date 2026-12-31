@@ -36,6 +36,7 @@ public final class AssemblyLines {
     public static void install() {
         AssemblyRig.init();
         WalkerGantry.init();
+        DepotTracks.init();
         NeoForge.EVENT_BUS.addListener(AssemblyLines::tick);
         NeoForge.EVENT_BUS.addListener(AssemblyLines::render);
         Lights.register((sink, partial) -> LINES.values().forEach(line -> line.lights(sink, Util.getMillis())));
@@ -90,7 +91,8 @@ public final class AssemblyLines {
     private static @Nullable AssemblyRig.Layout layout(LightGroundVehicleFactoryMachine machine) {
         return machine.getDefinition() == WFMachines.LIGHT_GROUND_VEHICLE_FACTORY.get() ? AssemblyRig.LIGHT :
                 machine.getDefinition() == WFMachines.TANK_ASSEMBLY.get() ? AssemblyRig.TANK :
-                machine.getDefinition() == WFMachines.WALKER_GANTRY.get() ? WalkerGantry.INSTANCE : null;
+                machine.getDefinition() == WFMachines.WALKER_GANTRY.get() ? WalkerGantry.INSTANCE :
+                machine.getDefinition() == WFMachines.HEAVY_VEHICLE_DEPOT.get() ? DepotTracks.INSTANCE : null;
     }
 
     private static void render(RenderLevelStageEvent event) {

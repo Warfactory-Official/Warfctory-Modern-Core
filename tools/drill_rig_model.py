@@ -47,13 +47,13 @@ def thread(f, n):
 
 def stud(m, node, size, turn, at):
     """Button along local -Z."""
-    m.box(node, (-size, -size, -size * .9), (size, size, size * .6), CARBIDE, bright, turn, at, skip=(4,))
+    m.box(node, (-size, -size, -size * .9), (size, size, size * .6), CARBIDE, bright, turn, at)
 
 
 def tooth(m, node, half, length, turn, at):
     """Chisel insert along local -Z, crest along X."""
     neck = length * .45
-    m.box(node, (-half, -half, -neck), (half, half, .03), CARBIDE, bright, turn, at, skip=(4, 5))
+    m.box(node, (-half, -half, -neck), (half, half, .03), CARBIDE, bright, turn, at, skip=(5,))
     crest = np.array((.7, .3)) * half
     up = np.array((0, 0, -1.))
     for n in ((1, 0), (0, 1), (-1, 0), (0, -1)):
@@ -91,8 +91,8 @@ def wedge(m, k, section, ends):
 
 
 def body(m):
-    m.prism("bit", [(.5, 1.88), (.44, 2.06)], BRONZE, thread, 8, cap=flat)
-    m.prism("bit", [(.5, 1.7), (.74, 1.72), (.74, 1.84), (.62, 1.9)], STEEL, plate, 8, cap=hub)
+    m.prism("bit", [(.5, 1.9), (.44, 2.06)], BRONZE, thread, 8, cap=flat)
+    m.prism("bit", [(.002, 1.7), (.5, 1.7), (.74, 1.72), (.74, 1.84), (.62, 1.9)], STEEL, plate, 8, cap=hub)
     for k in range(3):
         t = yaw(k * SECTOR)
         for side, foot in ((-1, .72), (0, .34), (1, .72)):

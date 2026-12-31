@@ -12,6 +12,8 @@ import com.norwood.wfcore.common.item.BoltToolItem;
 import com.norwood.wfcore.common.item.DetonatorItem;
 import com.norwood.wfcore.common.item.PackagedVehicleItem;
 import com.norwood.wfcore.common.item.SiegeDefenseTesterItem;
+import com.norwood.wfcore.gunworks.MillCutterItem;
+import com.norwood.wfcore.gunworks.StampDieItem;
 import com.norwood.wfcore.rack.RackCard;
 import com.norwood.wfcore.rack.RackCardItem;
 import com.tterrag.registrate.util.entry.ItemEntry;
@@ -40,6 +42,10 @@ public class WFItems {
     public static ItemEntry<Item> VEHICLE_ENGINE_TRUCK;
     public static ItemEntry<Item> VEHICLE_ENGINE_TANK;
     public static ItemEntry<Item> AUTOMATION_UPGRADE;
+    public static ItemEntry<MillCutterItem> TOOL_STEEL_CUTTER;
+    public static ItemEntry<MillCutterItem> HIGH_SPEED_STEEL_CUTTER;
+    public static ItemEntry<MillCutterItem> TUNGSTEN_CARBIDE_CUTTER;
+    public static ItemEntry<StampDieItem> STAMPING_DIE;
     public static final Map<RackCard, ItemEntry<RackCardItem>> RACK_CARDS = new LinkedHashMap<>();
 
     public static void init() {
@@ -58,6 +64,15 @@ public class WFItems {
                 .lang("Automation Upgrade")
                 .properties(p -> p.stacksTo(1))
                 .model((ctx, prov) -> prov.generated(ctx, WFCore.id("item/automation_upgrade")))
+                .register();
+
+        TOOL_STEEL_CUTTER = cutter("tool_steel", "Tool Steel", 0.6F, 48);
+        HIGH_SPEED_STEEL_CUTTER = cutter("high_speed_steel", "High-Speed Steel", 0.68F, 128);
+        TUNGSTEN_CARBIDE_CUTTER = cutter("tungsten_carbide", "Tungsten Carbide", 0.75F, 320);
+
+        STAMPING_DIE = WF_MACHINES.item("stamping_die", StampDieItem::new)
+                .properties(p -> p.stacksTo(1))
+                .model(NonNullBiConsumer.noop())
                 .register();
 
         for (RackCard card : RackCard.ALL) {
@@ -101,4 +116,12 @@ public class WFItems {
                 .model(NonNullBiConsumer.noop()).register();
     }
 
+    private static ItemEntry<MillCutterItem> cutter(String metal, String lang, float limit, int parts) {
+        String name = "cutter_" + metal;
+        return WF_MACHINES.item(name, p -> new MillCutterItem(p, limit))
+                .lang(lang + " End Mill")
+                .properties(p -> p.durability(parts))
+                .model((ctx, prov) -> prov.generated(ctx, WFCore.id("item/" + name)))
+                .register();
+    }
 }

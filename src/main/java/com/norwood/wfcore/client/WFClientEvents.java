@@ -28,6 +28,18 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import dev.engine_room.flywheel.lib.visualization.SimpleBlockEntityVisualizer;
 
 import com.norwood.wfcore.WFCore;
+import com.norwood.wfcore.gunworks.AmmoPressMachine;
+import com.norwood.wfcore.gunworks.BasicMillMachine;
+import com.norwood.wfcore.gunworks.GunTableMachine;
+import com.norwood.wfcore.gunworks.PrecisionMillMachine;
+import com.norwood.wfcore.gunworks.StampingPressMachine;
+import com.norwood.wfcore.gunworks.MagazinePackerMachine;
+import com.norwood.wfcore.gunworks.client.AmmoPressRenderer;
+import com.norwood.wfcore.gunworks.client.BasicMillRenderer;
+import com.norwood.wfcore.gunworks.client.GunTableRenderer;
+import com.norwood.wfcore.gunworks.client.PrecisionMillRenderer;
+import com.norwood.wfcore.gunworks.client.StampingPressRenderer;
+import com.norwood.wfcore.gunworks.client.MagazinePackerRenderer;
 import com.norwood.wfcore.client.particle.BlockDebrisParticle;
 import com.norwood.wfcore.client.particle.SmokePlumeParticle;
 import com.norwood.wfcore.client.particle.SteamPlumeParticle;
@@ -99,6 +111,7 @@ public class WFClientEvents {
                     GemRenderMachineVisual.of(RESEARCH_MODEL, new BlockPos(0, 6, 4)));
             visualize(WFMachines.SERVER_RACK.getBlockEntityType(),
                     GemRenderMachineVisual.of(ServerRackRenderer.CABINET, new BlockPos(0, 0, -1), new BlockPos(0, 1, 0)));
+            StampingPressRenderer.registerDieIcons();
             ItemProperties.register(EngineContent.CYLINDER.get(), WFCore.id("cylinder"),
                     (stack, level, entity, seed) -> EngineCylinderItem.texture(stack));
             RackProbe.registerClient();
@@ -155,6 +168,24 @@ public class WFClientEvents {
         event.registerBlockEntityRenderer(
                 (BlockEntityType<RadarStationMachine>) WFMachines.RADAR_STATION.getBlockEntityType(),
                 RadarStationRenderer::new);
+        event.registerBlockEntityRenderer(
+                (BlockEntityType<BasicMillMachine>) WFMachines.BASIC_MILL.getBlockEntityType(),
+                BasicMillRenderer::new);
+        event.registerBlockEntityRenderer(
+                (BlockEntityType<MagazinePackerMachine>) WFMachines.MAGAZINE_PACKER.getBlockEntityType(),
+                MagazinePackerRenderer::new);
+        event.registerBlockEntityRenderer(
+                (BlockEntityType<StampingPressMachine>) WFMachines.STAMPING_PRESS.getBlockEntityType(),
+                StampingPressRenderer::new);
+        event.registerBlockEntityRenderer(
+                (BlockEntityType<PrecisionMillMachine>) WFMachines.PRECISION_MILL.getBlockEntityType(),
+                PrecisionMillRenderer::new);
+        event.registerBlockEntityRenderer(
+                (BlockEntityType<GunTableMachine>) WFMachines.GUN_TABLE.getBlockEntityType(),
+                GunTableRenderer::new);
+        event.registerBlockEntityRenderer(
+                (BlockEntityType<AmmoPressMachine>) WFMachines.AMMO_PRESS.getBlockEntityType(),
+                AmmoPressRenderer::new);
         event.registerBlockEntityRenderer(WFBlocks.DEPOSIT_BE.get(), DepositBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(WFBlocks.FOUNDRY_CASTING_BE.get(), FoundryCastingRenderer::new);
         if (RailStations.isLoaded()) {

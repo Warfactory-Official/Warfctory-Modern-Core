@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "wfcore:block/casings/enamel/top",
+    "side": "wfcore:block/casings/enamel/panel",
+    "top": "wfcore:block/casings/enamel/top"
+  }
+}

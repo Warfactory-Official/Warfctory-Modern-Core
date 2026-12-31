@@ -43,7 +43,8 @@ Status: six reactors, engines, turbines, boilers, heating beds, Stirling, portab
 
 - 2026-12-30: Solaris = tower + free mirrors (NTM); light -> parallels, never speed or tier; over the coils' limit => metal burnt.
 - 2026-12-30: greenhouse = growing tower; trays planted one by one, monoculture wears soil, warmth, exhaust gas.
-- 2026-12-30: mob farmer -> glyphid farm, breach => real colony; air collector by place + height.
+- 2026-12-30: mob farmer -> glyphid farm; air collector by place + height, fan wall + cold box, fan wears, filters clog.
+- 2026-12-30: farm = captive queen, first one only from a raided nest; feed picks the caste; breach => real colony. Eggs hatch in ~1 h unless cold, backpack included. Incubator best half full. End disabled => pearls + stars must be ample. No metals from eggs. Black nickel casing.
 
 ## Reactors (measured, EU/t)
 
@@ -99,7 +100,7 @@ Status: six reactors, engines, turbines, boilers, heating beds, Stirling, portab
 - Battery cap `V * 12000 t`; substation block `V * 16 A * 24000 t / 162` => EV 4.85M (GT 150M).
 - Buffer: one pooled charge; any slot access writes back. wflib EMP drains items => flush first.
 - Substation: one wear value per battery type, kept by controller position. Replaces the GT passive drain: 15 % lost on charging, leak 5 %/h x (maintenance problems + 1).
-- Gaps: battery-consuming recipes launder wear; moving the controller resets substation wear; energy above shrunken capacity lost; pool rebuilt per read while a screen / Jade is open; no JEI entry for refurbishing.
+- Gaps: battery-consuming recipes launder wear (crystals + orbs: `#wfcore:unworn_ingredient` refused once worn or refurbished; pack drops the lapotronic unpacking recipes); moving the controller resets substation wear; energy above shrunken capacity lost; pool rebuilt per read while a screen / Jade is open; no JEI entry for refurbishing.
 
 ### Early + single-use batteries (in; figures not ruled)
 | item | LV | MV | wear rate |
@@ -109,7 +110,7 @@ Status: six reactors, engines, turbines, boilers, heating beds, Stirling, portab
 
 - `chargeable = false` => no pool, wear, refurbishing; buffer charge skips it.
 - Untagged: no `gtceu:batteries/*`.
-- Pack research `batteries`: cadmium, lithium, vanadium, lapotronic orb + cluster. Crystals undecided, open.
+- Pack research `batteries`: cadmium, lithium, vanadium, lapotronic orb + cluster. Crystals: anomaly artefact as seed + lithium (user, 2026-12-30).
 
 ### Tool battery swap (in)
 - Gaps: recipes consuming a tool lose its battery; so does a break outside `ToolHelper.damageItem`.
@@ -160,6 +161,6 @@ Oracle: `GTNewHorizons/GT5-Unofficial@f07520bf4` `TurbineStatCalculator`, `MTELa
 - PWR primary pump cap 100k EU/t (flattens sodium at 16^3), exchanger 97 % + superheated steam: not ruled.
 - PWR controller broken => coolant charge lost.
 - RTG pellets Sr-90 12 EU/t 21 d, Pu-238 32 EU/t 14 d, Po-210 64 EU/t 3 d: not ruled.
-- Glyphid farm + air collector: two looks each drafted, not picked.
+- Glyphid farm in (`WFGlyphids`); yields, pace, strain figures: not ruled. Air collector: not built.
 - Growing tower yields, light + burn figures of Solaris: not ruled.
 - Refurbish loss (30 % proposed).

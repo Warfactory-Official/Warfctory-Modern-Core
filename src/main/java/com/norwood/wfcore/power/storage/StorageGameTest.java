@@ -31,9 +31,11 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -69,7 +71,11 @@ public class StorageGameTest {
     }
 
     private static BatteryBufferMachine buffer(GameTestHelper helper, BlockPos at, Direction front, ItemStack... batteries) {
-        BlockState state = GTMachines.BATTERY_BUFFER_4[GTValues.LV].getBlock().defaultBlockState()
+        return buffer(helper, at, front, GTValues.LV, batteries);
+    }
+
+    private static BatteryBufferMachine buffer(GameTestHelper helper, BlockPos at, Direction front, int tier, ItemStack... batteries) {
+        BlockState state = GTMachines.BATTERY_BUFFER_4[tier].getBlock().defaultBlockState()
                 .setValue(BlockStateProperties.FACING, front);
         helper.setBlock(at, state);
         BatteryBufferMachine buffer = (BatteryBufferMachine) helper.getBlockEntity(at);
@@ -204,6 +210,39 @@ public class StorageGameTest {
         helper.assertTrue(energy(buffer).getEnergyStored() == 0, "pool " + energy(buffer).getEnergyStored());
         helper.assertTrue(items(buffer) == 0, "items " + items(buffer));
         helper.assertTrue(energy(buffer).acceptEnergyFromNetwork(Direction.SOUTH, 32, 1) == 0, "lock ignored");
+        helper.succeed();
+    }
+
+    @GameTest(template = ReactorTestRig.ARENA, batch = BATCH)
+    public static void crystalsAndOrbsWearOut(GameTestHelper helper) {
+        for (var cell : List.of(GTItems.ENERGIUM_CRYSTAL, GTItems.LAPOTRON_CRYSTAL, GTItems.ENERGY_LAPOTRONIC_ORB,
+                GTItems.ENERGY_LAPOTRONIC_ORB_CLUSTER)) {
+            ItemStack full = charged(cell.asStack());
+            helper.setBlock(AT, Blocks.AIR);
+            BatteryBufferMachine buffer = buffer(helper, AT, Direction.NORTH, electric(full).getTier(), full);
+            drain(buffer, energy(buffer).getEnergyCapacity() / 2);
+            ItemStack out = buffer.getBatteryInventory().extractItem(0, 1, false);
+            helper.assertTrue(Cells.wear(out).wear() > 0, cell.getId() + " did not wear");
+            out.set(StorageContent.WEAR.get(), new BatteryWear(1, 0));
+            helper.assertTrue(Cells.dead(out) && electric(out).getMaxCharge() <= 1, cell.getId() + " outlives its wear");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = ReactorTestRig.ARENA, batch = BATCH)
+    public static void noRecipeTakesAWornCrystal(GameTestHelper helper) {
+        ItemStack orb = GTItems.ENERGY_LAPOTRONIC_ORB.asStack(), lithium = GTItems.BATTERY_LV_LITHIUM.asStack();
+        Ingredient wantsOrb = Ingredient.of(orb.getItem()), wantsLithium = Ingredient.of(lithium.getItem());
+        helper.assertTrue(wantsOrb.test(orb), "fresh orb refused");
+        for (BatteryWear worn : List.of(new BatteryWear(0.01, 0), new BatteryWear(0, 1), new BatteryWear(1, 0))) {
+            orb.set(StorageContent.WEAR.get(), worn);
+            helper.assertTrue(!wantsOrb.test(orb), "takes " + worn);
+        }
+        lithium.set(StorageContent.WEAR.get(), new BatteryWear(1, 0));
+        helper.assertTrue(wantsLithium.test(lithium), "dead lithium battery refused");
+        CraftingInput grid = CraftingInput.of(2, 1, List.of(orb, StorageContent.KIT.get().getDefaultInstance()));
+        helper.assertTrue(helper.getLevel().getRecipeManager()
+                .getRecipeFor(RecipeType.CRAFTING, grid, helper.getLevel()).isPresent(), "dead orb not refurbishable");
         helper.succeed();
     }
 

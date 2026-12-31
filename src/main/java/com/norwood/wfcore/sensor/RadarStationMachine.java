@@ -1,9 +1,13 @@
 package com.norwood.wfcore.sensor;
 
 import net.minecraft.util.Mth;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.blockentity.BlockEntityCreationInfo;
+import com.norwood.wfcore.common.sound.WFSounds;
+import com.norwood.wfcore.sensor.client.MotorLoop;
 import com.wf.wflib.recon.api.Band;
 import com.wf.wflib.recon.api.SensorSpec;
 
@@ -99,10 +103,18 @@ public class RadarStationMachine extends ContactStationMachine {
     private static final float TURN = 4.5F, SPIN_UP = 0.008F;
     private static final int LONGEST = 20;
 
+    @Override
+    @OnlyIn(Dist.CLIENT)
+    public void clientTick() {
+        super.clientTick();
+        turn(getLevel().getGameTime());
+        MotorLoop.keep(this, WFSounds.SENSOR_RADAR_MOTOR.get(), 9, 3, 1, () -> rate);
+    }
+
     /** Turns the head on to {@code now}. @return degrees clockwise from the front */
     public float turn(double now) {
         float passed = (float) Math.clamp(now - turnedAt, 0, LONGEST);
-        turnedAt = now;
+        turnedAt = Math.max(turnedAt, now);
         rate = Mth.approach(rate, getStatus().runs() ? 1 : 0, SPIN_UP * passed);
         turned = (turned + rate * TURN * passed) % 360;
         return turned;

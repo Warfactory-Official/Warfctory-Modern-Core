@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.SplashRenderer;
 import net.minecraft.client.gui.screens.TitleScreen;
+import org.lwjgl.glfw.GLFW;
 
 /** Title screen: slideshow, a held PDA whose screen is the menu, vanilla splash text beside it. */
 public final class WFTitleScreen extends TitleScreen {
@@ -47,7 +48,11 @@ public final class WFTitleScreen extends TitleScreen {
 
     @Override
     public boolean keyPressed(int key, int scanCode, int modifiers) {
-        if (TitleIntro.skip()) {
+        if (TitleIntro.pending()) {
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_ESCAPE && TitleCredits.isOpen()) {
+            TitleCredits.close();
             return true;
         }
         return super.keyPressed(key, scanCode, modifiers);
@@ -55,8 +60,7 @@ public final class WFTitleScreen extends TitleScreen {
 
     @Override
     public boolean mouseClicked(double x, double y, int button) {
-        TitleIntro.skip();
-        if (button == 0) {
+        if (button == 0 && !TitleIntro.pending()) {
             TitlePda.press(true);
         }
         return true;
@@ -67,6 +71,12 @@ public final class WFTitleScreen extends TitleScreen {
         if (button == 0) {
             TitlePda.press(false);
         }
+        return true;
+    }
+
+    @Override
+    public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+        TitlePda.wheel((float) scrollY);
         return true;
     }
 

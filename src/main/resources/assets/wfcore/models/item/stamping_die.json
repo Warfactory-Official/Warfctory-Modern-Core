@@ -1,0 +1,53 @@
+{
+  "parent": "wfcore:item/die/blank",
+  "overrides": [
+    {
+      "predicate": {
+        "wfcore:die_shape": 1
+      },
+      "model": "wfcore:item/die/billet"
+    },
+    {
+      "predicate": {
+        "wfcore:die_shape": 2
+      },
+      "model": "wfcore:item/die/plate"
+    },
+    {
+      "predicate": {
+        "wfcore:die_shape": 3
+      },
+      "model": "wfcore:item/die/rod"
+    },
+    {
+      "predicate": {
+        "wfcore:die_shape": 4
+      },
+      "model": "wfcore:item/die/ring"
+    },
+    {
+      "predicate": {
+        "wfcore:die_shape": 5
+      },
+      "model": "wfcore:item/die/round"
+    },
+    {
+      "predicate": {
+        "wfcore:die_shape": 6
+      },
+      "model": "wfcore:item/die/small_gear"
+    },
+    {
+      "predicate": {
+        "wfcore:die_shape": 7
+      },
+      "model": "wfcore:item/die/gear"
+    },
+    {
+      "predicate": {
+        "wfcore:die_shape": 8
+      },
+      "model": "wfcore:item/die/parts"
+    }
+  ]
+}

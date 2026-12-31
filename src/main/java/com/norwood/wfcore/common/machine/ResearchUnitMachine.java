@@ -314,6 +314,7 @@ public class ResearchUnitMachine extends MultiblockControllerMachine
         this.bankResearchIds.clear();
         this.animAdvancing = false;
         this.runStatus = RunStatus.IDLE.ordinal();
+        ControllerFront.show(this, false, false);
         pushResearchSync();
         // The tick subscription is intentionally left alive (see onLoad()); tickResearch() no-ops while unformed.
         // Jobs are NOT cleared: the queue is banked and resumes when the structure re-forms (e.g. after the
@@ -570,6 +571,9 @@ public class ResearchUnitMachine extends MultiblockControllerMachine
         changed |= status.ordinal() != runStatus;
         animAdvancing = (status == RunStatus.WORKING);
         this.runStatus = status.ordinal();
+        if (tickCounter % 10 == 0) {
+            ControllerFront.show(this, animAdvancing, status != RunStatus.WORKING && status != RunStatus.IDLE);
+        }
         if (changed || tickCounter % 10 == 0) pushResearchSync();
     }
 

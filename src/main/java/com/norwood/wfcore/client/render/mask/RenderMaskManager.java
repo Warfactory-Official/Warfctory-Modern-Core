@@ -2,6 +2,8 @@ package com.norwood.wfcore.client.render.mask;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -9,6 +11,9 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 import com.norwood.wfcore.WFCore;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
+import it.unimi.dsi.fastutil.longs.LongSets;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
@@ -69,12 +74,20 @@ public final class RenderMaskManager {
                 addDisableModel(request.controllerPos(), request.hidden().get());
             }
         }
+        rebuildStale(Minecraft.getInstance());
     }
 
     /** Immutable snapshot of all masked positions; replaced wholesale on every change. */
     private static volatile Set<BlockPos> modelDisabled = Set.of();
     /** controller position -> the positions it masks. Main/render thread only. */
     private static final Map<BlockPos, Collection<BlockPos>> multiDisabled = new HashMap<>();
+
+    private static LongSet maskedSections = LongSets.EMPTY_SET;
+
+    /** Sections that hold masked blocks; a new set after every change. Main/render thread only. */
+    public static LongSet getMaskedSections() {
+        return maskedSections;
+    }
 
     public static boolean isControllerMasked(BlockPos controllerPos) {
         return multiDisabled.containsKey(controllerPos);
@@ -113,8 +126,10 @@ public final class RenderMaskManager {
 
     public static void clear() {
         PENDING.clear();
+        STALE.clear();
         multiDisabled.clear();
         modelDisabled = Set.of();
+        maskedSections = LongSets.EMPTY_SET;
     }
 
     private static void rebuildSnapshot() {
@@ -123,26 +138,28 @@ public final class RenderMaskManager {
             next.addAll(poses);
         }
         modelDisabled = next; // publish; never mutated after this point
+        LongOpenHashSet sections = new LongOpenHashSet();
+        for (BlockPos pos : next) sections.add(SectionPos.asLong(pos));
+        maskedSections = sections;
     }
 
+    /** Sections whose mesh may predate the mask. Main/render thread only. */
+    private static final Set<SectionPos> STALE = new HashSet<>();
+
     private static void updateRenderChunk(Collection<BlockPos> poses) {
-        if (poses.isEmpty()) {
-            return;
-        }
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.levelRenderer == null) {
-            return;
-        }
-        int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
-        int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
         for (BlockPos pos : poses) {
-            minX = Math.min(minX, pos.getX());
-            minY = Math.min(minY, pos.getY());
-            minZ = Math.min(minZ, pos.getZ());
-            maxX = Math.max(maxX, pos.getX());
-            maxY = Math.max(maxY, pos.getY());
-            maxZ = Math.max(maxZ, pos.getZ());
+            STALE.add(SectionPos.of(pos));
+            for (Direction side : Direction.values()) STALE.add(SectionPos.of(pos.relative(side)));
         }
-        mc.levelRenderer.setBlocksDirty(minX, minY, minZ, maxX, maxY, maxZ);
+    }
+
+    /** Sodium drops a rebuild asked for during a section's first build, so each waits for that to end. */
+    private static void rebuildStale(Minecraft mc) {
+        STALE.removeIf(section -> {
+            if (!mc.level.hasChunk(section.x(), section.z())) return true;
+            if (!mc.levelRenderer.isSectionCompiled(section.origin())) return false;
+            mc.levelRenderer.setSectionDirty(section.x(), section.y(), section.z());
+            return true;
+        });
     }
 }

@@ -1,10 +1,12 @@
 package com.norwood.wfcore.integration.wflib;
 
+
+
 import com.gregtechceu.gtceu.api.data.chemical.material.properties.HazardProperty;
 import com.wf.wflib.core.api.WFSystems;
+import com.wf.wflib.gas.api.GasImmunity;
 import com.wf.wflib.labs.api.LabShelter;
 import com.wf.wflib.labs.api.LabShelters;
-import com.wf.wflib.mist.api.MistEntity;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -25,14 +27,14 @@ public final class GasProtection {
     private GasProtection() {}
 
     public static void install() {
-        MistEntity.IMMUNITY.register(WFCore.id("gt_ppe"), 0,
+        GasImmunity.IMMUNITY.register(WFCore.id("gt_ppe"), 0,
                 e -> e instanceof Player p && HazardProperty.ProtectionType.FULL.isProtected(p));
         if (WFSystems.enabled("labs")) {
             LabShelters.register(new FullHazmat());
         }
     }
 
-    /** Occupant dressed in the four hazmat pieces, then asked {@link MistEntity#isAffectable}. */
+    /** Occupant dressed in the four hazmat pieces, then asked {@link GasImmunity#isAffectable}. */
     private static final class FullHazmat implements LabShelter {
         @Override
         public String id() {
@@ -54,7 +56,7 @@ public final class GasProtection {
                 occupant.setItemSlot(item.getEquipmentSlot(), new ItemStack(item));
             }
             try {
-                return MistEntity.isAffectable(occupant) ? amount : 0.0;
+                return GasImmunity.isAffectable(occupant) ? amount : 0.0;
             } finally {
                 for (int i = 0; i < slots.size(); i++) {
                     occupant.setItemSlot(slots.get(i), before.get(i));

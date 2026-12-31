@@ -167,7 +167,14 @@ record CoverSettings(Item item, CoverDefinition definition, Map<String, Long> va
     }
 
     List<Item> cost() {
-        return filter == null || filter.item() == item ? List.of(item) : List.of(item, filter.item());
+        if (filter == null) {
+            return List.of(item);
+        }
+        List<Item> out = filter.cost();
+        if (filter.item() != item) {
+            out.addFirst(item);
+        }
+        return out;
     }
 
     /** False: {@code take} refused {@link #cost}. A cover already there is set but gets no filter: nobody paid for one. */

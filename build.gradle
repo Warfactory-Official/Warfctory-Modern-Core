@@ -27,20 +27,16 @@ sourceSets.main.java {
     // deferred/ = off source set (deferred/README.md).
     // Trap: any unresolved import => javac skips ALL method bodies; re-baseline `clean compileJava` after the last one.
     // Trap: mixin descriptors are strings, javac-invisible; required=true => bad descriptor = startup crash.
-    // Gap: EnderItemLinkCoverWeightMixin, MetaMachineCapabilityCacheMixin still carry net/minecraftforge descriptors.
+    // Gap: MetaMachineCapabilityCacheMixin still carries net/minecraftforge descriptors.
     exclude 'com/norwood/wfcore/mixin/BackpackStorageCellBlockMixin.java'
     exclude 'com/norwood/wfcore/mixin/DarknessConfigLockMixin.java'
     exclude 'com/norwood/wfcore/mixin/DataAccessHatchResearchShareMixin.java'
-    exclude 'com/norwood/wfcore/mixin/EnderItemLinkCoverWeightMixin.java'
     exclude 'com/norwood/wfcore/mixin/FireClayFluidPipeMixin.java'
     exclude 'com/norwood/wfcore/mixin/ForgeDebugTextRemover.java'
     exclude 'com/norwood/wfcore/mixin/GTOreLoaderTransplantMixin.java'
     exclude 'com/norwood/wfcore/mixin/IrisConfigShaderLockMixin.java'
-    exclude 'com/norwood/wfcore/mixin/LongDistanceItemPipeWeightMixin.java'
-    exclude 'com/norwood/wfcore/mixin/MEStorageMenuWirelessWithdrawMixin.java'
     exclude 'com/norwood/wfcore/mixin/MetaMachineCapabilityCacheMixin.java'
     exclude 'com/norwood/wfcore/mixin/MultiblockInfoSlotBoundsMixin.java'
-    exclude 'com/norwood/wfcore/mixin/P2PItemTunnelWeightMixin.java'
     exclude 'com/norwood/wfcore/mixin/PatternPreviewWidgetNullSafeMixin.java'
     exclude 'com/norwood/wfcore/mixin/ProspectorOreDepositMixin.java'
     exclude 'com/norwood/wfcore/mixin/RenderablePngsManagerMixin.java'

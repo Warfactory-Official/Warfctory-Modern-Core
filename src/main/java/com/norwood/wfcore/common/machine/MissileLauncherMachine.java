@@ -1140,6 +1140,8 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
     private void setDisplayState(LaunchState state) {
         if (displayState != state.ordinal()) {
             displayState = state.ordinal();
+            boolean runs = state == LaunchState.READY || state == LaunchState.COOLDOWN;
+            ControllerFront.show(this, runs, !runs && state != LaunchState.UNFORMED);
             syncDataHolder.markClientSyncFieldDirty("displayState");
         }
     }

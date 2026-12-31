@@ -11,7 +11,7 @@
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
           "all": "wfcore:block/casings/aluminium_sheet_casing",
-          "overlay_front": "wfcore:block/multiblock/server_rack/overlay_front"
+          "overlay_front": "wfcore:block/multiblock/seismic_radar/overlay_front"
         }
       }
     },
@@ -20,7 +20,8 @@
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
           "all": "wfcore:block/casings/aluminium_sheet_casing",
-          "overlay_front": "wfcore:block/multiblock/server_rack/overlay_front"
+          "overlay_front": "wfcore:block/multiblock/seismic_radar/overlay_front_paused",
+          "overlay_front_emissive": "wfcore:block/multiblock/seismic_radar/overlay_front_paused_emissive"
         }
       }
     },
@@ -29,7 +30,8 @@
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
           "all": "wfcore:block/casings/aluminium_sheet_casing",
-          "overlay_front": "wfcore:block/multiblock/server_rack/overlay_front"
+          "overlay_front": "wfcore:block/multiblock/seismic_radar/overlay_front_active",
+          "overlay_front_emissive": "wfcore:block/multiblock/seismic_radar/overlay_front_active_emissive"
         }
       }
     },
@@ -38,7 +40,8 @@
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
           "all": "wfcore:block/casings/aluminium_sheet_casing",
-          "overlay_front": "wfcore:block/multiblock/server_rack/overlay_front"
+          "overlay_front": "wfcore:block/multiblock/seismic_radar/overlay_front_active",
+          "overlay_front_emissive": "wfcore:block/multiblock/seismic_radar/overlay_front_active_emissive"
         }
       }
     }

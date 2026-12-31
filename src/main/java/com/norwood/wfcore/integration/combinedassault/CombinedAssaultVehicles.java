@@ -34,6 +34,11 @@ final class CombinedAssaultVehicles {
         return vehicleId == null ? null : VehicleCatalogue.footprint(vehicleId, at, yRot, height).orElse(null);
     }
 
+    @Nullable
+    static AABB bounds(@Nullable ResourceLocation vehicleId, Vec3 at, float yRot) {
+        return vehicleId == null ? null : VehicleCatalogue.bounds(vehicleId, at, yRot).orElse(null);
+    }
+
     static boolean summon(Level level, Vec3 at, float yRot, ResourceLocation vehicleId) {
         return VehicleCatalogue.summon(level, at, yRot, vehicleId);
     }

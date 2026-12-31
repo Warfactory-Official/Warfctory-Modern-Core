@@ -1,0 +1,11 @@
+{
+  "values": [
+    "gtceu:energy_crystal",
+    "gtceu:lapotron_crystal",
+    "gtceu:lapotronic_energy_orb",
+    "gtceu:lapotronic_energy_orb_cluster",
+    "gtceu:energy_module",
+    "gtceu:energy_cluster",
+    "gtceu:max_battery"
+  ]
+}

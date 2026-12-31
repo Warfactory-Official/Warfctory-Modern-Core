@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "wfcore:block/machine/precision_mill",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "wfcore:block/machine/precision_mill"
+    },
+    "facing=south": {
+      "model": "wfcore:block/machine/precision_mill",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "wfcore:block/machine/precision_mill",
+      "y": 270
+    }
+  }
+}

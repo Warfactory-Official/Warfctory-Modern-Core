@@ -94,7 +94,7 @@ public final class WarforgeMachines {
                         .where('F', frames(frame.get()))
                         .where(' ', any())
                         .build())
-                .workableCasingModel(casingTex, WFCore.id("block/multiblock/research_unit"))
+                .workableCasingModel(casingTex, WFCore.id("block/multiblock/chunk_reinforcer"))
                 .tooltips(Component.translatable("wfcore.machine.chunk_reinforcer.tooltip1"),
                         Component.translatable("wfcore.machine.chunk_reinforcer.tooltip2", radius, bonus))
                 .register();

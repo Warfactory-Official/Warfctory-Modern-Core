@@ -9,6 +9,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
@@ -19,6 +20,7 @@ import com.gregtechceu.gtceu.api.blockentity.PipeBlockEntity;
 import com.gregtechceu.gtceu.api.capability.IControllable;
 import com.gregtechceu.gtceu.api.capability.ICoverable;
 import com.gregtechceu.gtceu.api.cover.CoverBehavior;
+import com.gregtechceu.gtceu.api.cover.filter.Filters;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.api.machine.feature.IMufflableMachine;
 import com.gregtechceu.gtceu.api.machine.feature.IOverclockMachine;
@@ -29,6 +31,7 @@ import com.gregtechceu.gtceu.api.machine.multiblock.WorkableElectricMultiblockMa
 import com.gregtechceu.gtceu.api.machine.steam.SteamWorkableMachine;
 import com.gregtechceu.gtceu.common.machine.electric.ConverterMachine;
 import com.gregtechceu.gtceu.common.machine.electric.TransformerMachine;
+import com.gregtechceu.gtceu.common.machine.multiblock.part.ItemBusPartMachine;
 import com.gregtechceu.gtceu.common.machine.multiblock.part.ParallelHatchPartMachine;
 import com.gregtechceu.gtceu.common.machine.storage.QuantumChestMachine;
 import com.gregtechceu.gtceu.common.machine.trait.AutoOutputTrait;
@@ -38,14 +41,16 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.wf.wflib.build.api.BlueprintFormat.BlueprintException;
 
 /** What a GregTech machine or pipe is set to. Everything {@link #parse} lets through is safe to {@link #apply}. */
-record MachineSettings(Map<String, Long> values, Map<Direction, CoverSettings> covers, LockSettings lock) {
+record MachineSettings(Map<String, Long> values, Map<Direction, CoverSettings> covers, LockSettings lock,
+                       @Nullable FilterSettings filter) {
 
     static final String OPEN = "open";
     static final String SHUT = "shut";
     static final String UP = "up";
     private static final List<String> SIDES = List.of("itemSide", "fluidSide", "vent");
     private static final List<String> MASKS = List.of(OPEN, SHUT);
-    private static final int DEPTH = 6;
+    /** Root, covers, side, filter, match; each composite adds a list and a part. */
+    private static final int DEPTH = 5 + 2 * FilterSettings.NESTING;
 
     private static final List<Option<?>> OPTIONS = List.of(
             new Option<>("itemSide", AutoOutputTrait.class, t -> side(t.getItemOutputDirection()), -1, 5, (t, v) -> {
@@ -111,6 +116,9 @@ record MachineSettings(Map<String, Long> values, Map<Direction, CoverSettings> c
         CompoundTag tag = new CompoundTag();
         Option.read(OPTIONS, block, tag);
         LockSettings.read(block, tag);
+        if (block instanceof ItemBusPartMachine bus && !bus.getFilterHandler().getFilterItem().isEmpty()) {
+            tag.put("filter", FilterSettings.read(bus.getFilterHandler().getFilterItem()));
+        }
         CompoundTag covers = new CompoundTag();
         for (Direction side : GTUtil.DIRECTIONS) {
             CoverBehavior cover = holder.getCoverAtSide(side);
@@ -143,7 +151,11 @@ record MachineSettings(Map<String, Long> values, Map<Direction, CoverSettings> c
                     out.put(side, CoverSettings.parse(covers.getCompound(side.getName())));
                 }
             }
-            return new MachineSettings(Option.parse(OPTIONS, tag), out, LockSettings.parse(tag));
+            FilterSettings filter = tag.contains("filter") ? FilterSettings.parse(tag.getCompound("filter")) : null;
+            if (filter != null && !Filters.isValidFilter(ItemStack.class, filter.item())) {
+                throw new BlueprintException("blueprint has a bad filter");
+            }
+            return new MachineSettings(Option.parse(OPTIONS, tag), out, LockSettings.parse(tag), filter);
         } catch (CommandSyntaxException e) {
             throw new BlueprintException("blueprint has damaged machine settings");
         }
@@ -170,14 +182,14 @@ record MachineSettings(Map<String, Long> values, Map<Direction, CoverSettings> c
         }
         Map<Direction, CoverSettings> around = new EnumMap<>(Direction.class);
         covers.forEach((side, cover) -> around.put(turn.rotate(side), cover.turned(turn)));
-        return new MachineSettings(out, around, lock);
+        return new MachineSettings(out, around, lock, filter);
     }
 
     int open() {
         return values.getOrDefault(OPEN, 0L).intValue();
     }
 
-    /** All but the connections. False: {@code take} refused what a cover costs; to be tried again. */
+    /** All but the connections. False: {@code take} refused what a cover or filter costs; to be tried again. */
     boolean apply(BlockEntity block, Predicate<List<Item>> take) {
         ICoverable holder = holder(block);
         if (holder == null) {
@@ -187,6 +199,12 @@ record MachineSettings(Map<String, Long> values, Map<Direction, CoverSettings> c
             if (!entry.getValue().fit(holder, entry.getKey(), take)) {
                 return false;
             }
+        }
+        if (filter != null && block instanceof ItemBusPartMachine bus && bus.getFilterHandler().getFilterItem().isEmpty()) {
+            if (!take.test(filter.cost())) {
+                return false;
+            }
+            bus.getFilterHandler().setFilterItem(filter.stack());
         }
         Option.write(OPTIONS, block, values);
         lock.apply(block);

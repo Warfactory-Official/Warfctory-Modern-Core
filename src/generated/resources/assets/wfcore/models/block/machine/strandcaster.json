@@ -20,8 +20,7 @@
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
           "all": "gtceu:block/casings/solid/machine_casing_bronze_plated_bricks",
-          "overlay_front": "gtceu:block/machines/fluid_solidifier/overlay_front",
-          "overlay_front_emissive": "gtceu:block/machines/fluid_solidifier/overlay_front_emissive"
+          "overlay_front": "wfcore:block/multiblock/strandcaster/overlay_front"
         }
       }
     },
@@ -30,8 +29,8 @@
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
           "all": "gtceu:block/casings/solid/machine_casing_bronze_plated_bricks",
-          "overlay_front": "gtceu:block/machines/fluid_solidifier/overlay_front",
-          "overlay_front_emissive": "gtceu:block/machines/fluid_solidifier/overlay_front_emissive"
+          "overlay_front": "wfcore:block/multiblock/strandcaster/overlay_front_paused",
+          "overlay_front_emissive": "wfcore:block/multiblock/strandcaster/overlay_front_paused_emissive"
         }
       }
     },
@@ -40,8 +39,8 @@
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
           "all": "gtceu:block/casings/solid/machine_casing_bronze_plated_bricks",
-          "overlay_front": "gtceu:block/machines/fluid_solidifier/overlay_front_active",
-          "overlay_front_emissive": "gtceu:block/machines/fluid_solidifier/overlay_front_active_emissive"
+          "overlay_front": "wfcore:block/multiblock/strandcaster/overlay_front_active",
+          "overlay_front_emissive": "wfcore:block/multiblock/strandcaster/overlay_front_active_emissive"
         }
       }
     },
@@ -50,8 +49,8 @@
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
           "all": "gtceu:block/casings/solid/machine_casing_bronze_plated_bricks",
-          "overlay_front": "gtceu:block/machines/fluid_solidifier/overlay_front_active",
-          "overlay_front_emissive": "gtceu:block/machines/fluid_solidifier/overlay_front_active_emissive"
+          "overlay_front": "wfcore:block/multiblock/strandcaster/overlay_front_active",
+          "overlay_front_emissive": "wfcore:block/multiblock/strandcaster/overlay_front_active_emissive"
         }
       }
     }

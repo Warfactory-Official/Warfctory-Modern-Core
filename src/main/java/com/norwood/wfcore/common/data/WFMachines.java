@@ -1,5 +1,8 @@
 package com.norwood.wfcore.common.data;
 
+import com.gregtechceu.gtceu.api.registry.registrate.entry.GTRecipeTypeEntry;
+import com.gregtechceu.gtceu.common.data.GTRecipeModifiers;
+import com.gregtechceu.gtceu.api.recipe.modifier.RecipeModifier;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.capability.recipe.ItemRecipeCapability;
@@ -35,6 +38,14 @@ import com.norwood.wfcore.power.heat.PrimitiveAlloyerMachine;
 import com.norwood.wfcore.integration.combinedassault.drone.DroneBases;
 import com.norwood.wfcore.integration.combinedassault.rail.RailStations;
 import com.norwood.wfcore.WFCore;
+import com.norwood.wfcore.gunworks.AmmoPressMachine;
+import com.norwood.wfcore.gunworks.GunTableMachine;
+import com.norwood.wfcore.gunworks.GunworksMachine;
+import com.norwood.wfcore.gunworks.MagazinePackerMachine;
+import com.norwood.wfcore.gunworks.PrecisionMillMachine;
+import com.norwood.wfcore.gunworks.StampingPressMachine;
+import com.norwood.wfcore.gunworks.MonitorMachine;
+import com.norwood.wfcore.gunworks.BasicMillMachine;
 import com.norwood.wfcore.common.machine.*;
 import com.norwood.wfcore.rack.RackBlocks;
 import com.norwood.wfcore.rack.ServerRackMachine;
@@ -79,6 +90,13 @@ public class WFMachines {
     public static MachineEntry<MultiblockMachineDefinition> THERMAL_STATION;
     public static MachineEntry<MultiblockMachineDefinition> SONAR_STATION;
     public static MachineEntry<MultiblockMachineDefinition> RADAR_STATION;
+    public static MachineEntry<MachineDefinition> MONITOR;
+    public static MachineEntry<MultiblockMachineDefinition> BASIC_MILL;
+    public static MachineEntry<MultiblockMachineDefinition> MAGAZINE_PACKER;
+    public static MachineEntry<MultiblockMachineDefinition> STAMPING_PRESS;
+    public static MachineEntry<MultiblockMachineDefinition> PRECISION_MILL;
+    public static MachineEntry<MultiblockMachineDefinition> GUN_TABLE;
+    public static MachineEntry<MultiblockMachineDefinition> AMMO_PRESS;
     public static MachineEntry<MultiblockMachineDefinition> LARGE_BLAST_FURNACE;
     public static MachineEntry<MultiblockMachineDefinition> PRIMITIVE_ALLOYER;
     public static MachineEntry<MultiblockMachineDefinition> STRANDCASTER;
@@ -198,7 +216,7 @@ public class WFMachines {
                         .where('K', controller(blocks(definition.getBlock())))
                         .build())
                 .workableCasingModel(GTCEu.id("block/casings/steam/bronze/side"),
-                        GTCEu.id("block/machines/wiremill"))
+                        WFCore.id("block/multiblock/steam_wiremill"))
                 .register();
 
         // Debug/load-test tool: drains a configurable CWU/t from an attached computation provider. Mirrors
@@ -284,7 +302,7 @@ public class WFMachines {
                 // The aluminium casing is a single all-faces texture (not a sided bottom/top/side dir),
                 // so use the non-sided workable model.
                 .workableCasingModel(WFCore.id("block/casings/aluminium_sheet_casing"),
-                        GTCEu.id("block/multiblock/network_switch"))
+                        WFCore.id("block/multiblock/mv_network_switch"))
                 .register();
 
         var rack = WF_MACHINES.multiblock("server_rack", ServerRackMachine::new)
@@ -327,6 +345,94 @@ public class WFMachines {
         RADAR_STATION = sensorStation("radar", "Radar Station", RadarStationMachine::new,
                 RadarStationMachine.SLICES, () -> WFBlocks.ALUMINIUM_SHEET_CASING.get(), "block/casings/aluminium_sheet_casing");
 
+        MONITOR = WF_MACHINES.machine("monitor", MonitorMachine::new)
+                .langValue("Machine Monitor")
+                .rotationState(RotationState.NON_Y_AXIS)
+                .shape(Block.box(1, 3, 1, 15, 15, 15))
+                .tooltips(Component.translatable("wfcore.monitor.tooltip"))
+                .simpleModel(WFCore.id("block/machine/part/monitor"))
+                .register();
+
+        BASIC_MILL = WF_MACHINES.multiblock("basic_mill", BasicMillMachine::new)
+                .langValue("Basic Mill")
+                .hasBER(false)
+                .rotationState(RotationState.NON_Y_AXIS)
+                .allowExtendedFacing(false)
+                .allowFlip(false)
+                .recipeType(WFRecipeTypes.BASIC_MILL)
+                .recipeModifier(BasicMillMachine::modifyRecipe)
+                .appearanceBlock(() -> WFBlocks.ENAMEL_BASE.get())
+                .tooltips(Component.translatable("wfcore.mill.tooltip0"), Component.translatable("wfcore.mill.tooltip1"),
+                        Component.translatable("wfcore.mill.tooltip2", BasicMillMachine.GRADE.setups()))
+                .pattern(definition -> {
+                    var pattern = MultiblockPatternBuilder.start(RelativeDirection.BACK, RelativeDirection.UP, RelativeDirection.RIGHT);
+                    for (String[] slice : BasicMillMachine.SLICES) {
+                        pattern.slice(slice);
+                    }
+                    return pattern
+                            .where('S', controller(blocks(definition.getBlock())))
+                            .where('N', blocks(WFBlocks.ENAMEL_BASE.get())
+                                    .or(abilities(PartAbility.INPUT_ENERGY).setMinGlobalLimited(1).setMaxGlobalLimited(2, 1))
+                                    .or(abilities(PartAbility.IMPORT_ITEMS).setMinGlobalLimited(1).setMaxGlobalLimited(2, 1))
+                                    .or(abilities(PartAbility.EXPORT_ITEMS).setMinGlobalLimited(1).setMaxGlobalLimited(2, 1))
+                                    .or(abilities(PartAbility.IMPORT_FLUIDS).setMaxGlobalLimited(1, 0))
+                                    .or(autoAbilities(true, false, false)))
+                            .where('L', blocks(WFBlocks.ENAMEL_LOUVRE.get()))
+                            .where('V', blocks(WFBlocks.ENAMEL_LOUVRE.get()))
+                            .where('P', blocks(WFBlocks.ENAMEL_PANEL.get()))
+                            .where('C', blocks(GTBlocks.CASING_STEEL_GEARBOX.get()))
+                            .where('T', blocks(GTBlocks.CASING_STEEL_SOLID.get()))
+                            .where('F', frames(GTMaterials.Steel))
+                            .where('M', blocks(MONITOR.getBlock()))
+                            .where(' ', any())
+                            .build();
+                })
+                .workableCasingModel(WFCore.id("block/casings/enamel/base"), WFCore.id("block/multiblock/basic_mill"))
+                .register();
+
+        MAGAZINE_PACKER = WF_MACHINES.multiblock("magazine_packer", MagazinePackerMachine::new)
+                .langValue("Magazine Packer")
+                .hasBER(false)
+                .rotationState(RotationState.NON_Y_AXIS)
+                .allowExtendedFacing(false)
+                .allowFlip(false)
+                .appearanceBlock(GTBlocks.CASING_STEEL_SOLID)
+                .tooltips(Component.translatable("wfcore.packer.tooltip0"), Component.translatable("wfcore.packer.tooltip1"),
+                        Component.translatable("wfcore.packer.tooltip2"))
+                .pattern(definition -> {
+                    var pattern = MultiblockPatternBuilder.start(RelativeDirection.BACK, RelativeDirection.UP, RelativeDirection.RIGHT);
+                    for (String[] slice : MagazinePackerMachine.SLICES) {
+                        pattern.slice(slice);
+                    }
+                    return pattern
+                            .where('S', controller(blocks(definition.getBlock())))
+                            .where('N', blocks(GTBlocks.CASING_STEEL_SOLID.get())
+                                    .or(abilities(PartAbility.INPUT_ENERGY).setMinGlobalLimited(1).setMaxGlobalLimited(2, 1))
+                                    .or(abilities(PartAbility.IMPORT_ITEMS).setMinGlobalLimited(1).setMaxGlobalLimited(3, 2))
+                                    .or(abilities(PartAbility.EXPORT_ITEMS).setMinGlobalLimited(1).setMaxGlobalLimited(2, 1)))
+                            .where('T', blocks(GTBlocks.CASING_STEEL_SOLID.get()))
+                            .where('M', blocks(MONITOR.getBlock()))
+                            .where(' ', any())
+                            .build();
+                })
+                .workableCasingModel(GTCEu.id("block/casings/solid/machine_casing_solid_steel"), WFCore.id("block/multiblock/magazine_packer"))
+                .register();
+
+        STAMPING_PRESS = gunworks("stamping_press", "Stamping Press", StampingPressMachine::new, StampingPressMachine.SLICES, WFRecipeTypes.STAMPING_PRESS,
+                StampingPressMachine::modifyRecipe, () -> WFBlocks.GALVANIZED_STEEL_CASING.get(), "galvanized_steel_casing",
+                Component.translatable("wfcore.stamping.tooltip0"), Component.translatable("wfcore.stamping.tooltip_die"),
+                Component.translatable("wfcore.stamping.tooltip_powder"), Component.translatable("wfcore.stamping.tooltip1", Math.round(StampingPressMachine.QUALITY * 100)));
+        PRECISION_MILL = gunworks("precision_mill", "Precision Mill", PrecisionMillMachine::new, PrecisionMillMachine.SLICES, WFRecipeTypes.PRECISION_MILL,
+                PrecisionMillMachine::modifyRecipe, () -> WFBlocks.REINFORCED_STAINLESS_CASING.get(), "reinforced_stainless_casing",
+                Component.translatable("wfcore.precision.tooltip"), Component.translatable("wfcore.mill.tooltip0"), Component.translatable("wfcore.mill.tooltip1"),
+                Component.translatable("wfcore.mill.tooltip2", PrecisionMillMachine.GRADE.setups()));
+        GUN_TABLE = gunworks("gun_table", "Gun Table", GunTableMachine::new, GunTableMachine.SLICES, WFRecipeTypes.GUN_TABLE,
+                GunTableMachine::modifyRecipe, () -> WFBlocks.REINFORCED_STAINLESS_CASING.get(), "reinforced_stainless_casing",
+                Component.translatable("wfcore.gun_table.tooltip0"), Component.translatable("wfcore.gun_table.tooltip1"));
+        AMMO_PRESS = gunworks("ammo_press", "Ammo Press", AmmoPressMachine::new, AmmoPressMachine.SLICES, WFRecipeTypes.AMMO_PRESS,
+                GTRecipeModifiers.OC_NON_PERFECT, () -> WFBlocks.GALVANIZED_STEEL_CASING.get(), "galvanized_steel_casing",
+                Component.translatable("wfcore.ammo_press.tooltip0"), Component.translatable("wfcore.ammo_press.tooltip1"));
+
         CRAFTING_STATION = WF_MACHINES.multiblock("crafting_station", CraftingStationMachine::new)
                 .langValue("Crafting Station")
                 .rotationState(RotationState.NON_Y_AXIS)
@@ -344,7 +450,7 @@ public class WFMachines {
                         .where('C', frames(GTMaterials.TreatedWood))
                         .where(' ', any())                        .build())
                 .workableCasingModel(GTCEu.id("block/treated_wood_planks"),
-                        WFCore.id("block/treated_wood_planks"))
+                        WFCore.id("block/multiblock/crafting_station"))
                 .register();
 
         RESEARCH_UNIT = WF_MACHINES.multiblock("research_unit", ResearchUnitMachine::new)
@@ -502,7 +608,7 @@ public class WFMachines {
                 })
                 .model(createWorkableCasingMachineModel(
                         GTCEu.id("block/casings/solid/machine_casing_bronze_plated_bricks"),
-                        GTCEu.id("block/machines/fluid_solidifier"))
+                        WFCore.id("block/multiblock/strandcaster"))
                         .andThen(b -> b.addDynamicRenderer(DynamicRenderHelper::makeRecipeFluidAreaRender)))
                 .hasBER(true)
                 .register();
@@ -538,7 +644,7 @@ public class WFMachines {
                             .build();
                 })
                 .workableCasingModel(GTCEu.id("block/casings/solid/machine_casing_clean_stainless_steel"),
-                        GTCEu.id("block/machines/air_scrubber"))
+                        WFCore.id("block/multiblock/gas_extractor"))
                 .register();
 
         RADAR = WF_MACHINES.multiblock("radar", RadarMachine::new)
@@ -575,7 +681,7 @@ public class WFMachines {
                             .build();
                 })
                 .workableCasingModel(WFCore.id("block/casings/aluminium_sheet_casing"),
-                        WFCore.id("block/multiblock/server_rack"))
+                        WFCore.id("block/multiblock/radar"))
                 .register();
 
         SEISMIC_RADAR = WF_MACHINES.multiblock("seismic_radar", DeepScannerMachine::new)
@@ -606,7 +712,7 @@ public class WFMachines {
                             .build();
                 })
                 .workableCasingModel(WFCore.id("block/casings/aluminium_sheet_casing"),
-                        WFCore.id("block/multiblock/server_rack"))
+                        WFCore.id("block/multiblock/seismic_radar"))
                 .register();
 
         SATELLITE_CALIBRATOR = WF_MACHINES.multiblock("satellite_distance_calibrator", CalibratorMachine::new)
@@ -643,7 +749,7 @@ public class WFMachines {
                             .build();
                 })
                 .workableCasingModel(WFCore.id("block/casings/aluminium_sheet_casing"),
-                        GTCEu.id("block/machines/air_scrubber"))
+                        WFCore.id("block/multiblock/satellite_distance_calibrator"))
                 .register();
 
         LIGHT_GROUND_VEHICLE_FACTORY = WF_MACHINES
@@ -720,7 +826,7 @@ public class WFMachines {
 
                 })
                 .workableCasingModel(GTCEu.id("block/casings/steam/steel/side"),
-                        GTCEu.id("block/machines/assembler"))
+                        WFCore.id("block/multiblock/light_ground_vehicle_factory"))
                 .register();
 
         TANK_ASSEMBLY = WF_MACHINES
@@ -772,7 +878,7 @@ public class WFMachines {
                             .where(' ', any()).build();
                 })
                 .workableCasingModel(WFCore.id("block/casings/machine_casing_turbine_titanium"),
-                        GTCEu.id("block/machines/assembler"))
+                        WFCore.id("block/multiblock/tank_assembly"))
                 .register();
 
         WALKER_GANTRY = WF_MACHINES
@@ -837,7 +943,7 @@ public class WFMachines {
                             .where(' ', any()).build();
                 })
                 .workableCasingModel(GTCEu.id("block/casings/steam/steel/side"),
-                        GTCEu.id("block/machines/assembler"))
+                        WFCore.id("block/multiblock/walker_gantry"))
                 .register();
 
         LIGHT_PLANE_ASSEMBLER = WF_MACHINES
@@ -886,7 +992,7 @@ public class WFMachines {
                             .where(' ', any()).build();
                 })
                 .workableCasingModel(GTCEu.id("block/casings/steam/steel/side"),
-                        GTCEu.id("block/machines/assembler"))
+                        WFCore.id("block/multiblock/light_plane_assembler"))
                 .register();
 
         HEAVY_PLANE_ASSEMBLER = WF_MACHINES
@@ -959,7 +1065,7 @@ public class WFMachines {
                             .where(' ', any()).build();
                 })
                 .workableCasingModel(WFCore.id("block/casings/machine_casing_turbine_titanium"),
-                        GTCEu.id("block/machines/assembler"))
+                        WFCore.id("block/multiblock/heavy_plane_assembler"))
                 .register();
 
         HEAVY_VEHICLE_DEPOT = WF_MACHINES
@@ -1018,7 +1124,7 @@ public class WFMachines {
                             .where(' ', any()).build();
                 })
                 .workableCasingModel(WFCore.id("block/casings/machine_casing_turbine_titanium"),
-                        GTCEu.id("block/machines/assembler"))
+                        WFCore.id("block/multiblock/heavy_vehicle_depot"))
                 .register();
 
         HELICOPTER_ASSEMBLER = WF_MACHINES
@@ -1067,7 +1173,7 @@ public class WFMachines {
                             .where(' ', any()).build();
                 })
                 .workableCasingModel(WFCore.id("block/casings/machine_casing_turbine_titanium"),
-                        GTCEu.id("block/machines/assembler"))
+                        WFCore.id("block/multiblock/helicopter_assembler"))
                 .register();
 
         NAVAL_VEHICLE_DEPLOYER = WF_MACHINES
@@ -1098,7 +1204,7 @@ public class WFMachines {
                             .build();
                 })
                 .workableCasingModel(GTCEu.id("block/casings/steam/steel/side"),
-                        GTCEu.id("block/machines/assembler"))
+                        WFCore.id("block/multiblock/naval_vehicle_deployer"))
                 .register();
 
         DRILL_RIG = WF_MACHINES.multiblock("drill_rig", DrillRigMachine::new)
@@ -1138,7 +1244,7 @@ public class WFMachines {
                             .build();
                 })
                 .workableCasingModel(GTCEu.id("block/casings/solid/machine_casing_solid_steel"),
-                        GTCEu.id("block/machines/miner"))
+                        WFCore.id("block/multiblock/drill_rig"))
                 .register();
 
         MISSILE_FACTORY = WF_MACHINES.multiblock("missile_factory", MissileFactoryMachine::new)
@@ -1178,7 +1284,7 @@ public class WFMachines {
                             .build();
                 })
                 .workableCasingModel(WFCore.id("block/casings/reinforced_stainless_casing"),
-                        GTCEu.id("block/machines/assembler"))
+                        WFCore.id("block/multiblock/missile_production_machine"))
                 .register();
 
         MISSILE_LAUNCHER = WF_MACHINES.multiblock("missile_launcher", MissileLauncherMachine::new)
@@ -1211,7 +1317,7 @@ public class WFMachines {
                 })
                 // Reinforced Stainless casing hull with the assembler front, matching the silo's E-casing.
                 .workableCasingModel(WFCore.id("block/casings/reinforced_stainless_casing"),
-                        GTCEu.id("block/machines/assembler"))
+                        WFCore.id("block/multiblock/missile_launcher"))
                 .register();
 
         MOB_FARMER = WF_MACHINES.multiblock("mob_farmer", WorkableElectricMultiblockMachine::new)
@@ -1251,7 +1357,7 @@ public class WFMachines {
                             .build();
                 })
                 .workableCasingModel(GTCEu.id("block/casings/voltage/mv/side"),
-                        GTCEu.id("block/machines/assembler"))
+                        WFCore.id("block/multiblock/mob_farmer"))
                 .register();
 
         if (WarforgeIntegration.isLoaded()) {
@@ -1265,6 +1371,45 @@ public class WFMachines {
 
     private static Block matBlock(Material material) {
         return ChemicalHelper.getBlock(TagPrefix.block, material);
+    }
+
+    private static <T extends GunworksMachine> MachineEntry<MultiblockMachineDefinition> gunworks(String name, String lang, MachineInstanceFactory<T> factory,
+                                                                                                  String[][] slices, GTRecipeTypeEntry recipes,
+                                                                                                  RecipeModifier modifier, Supplier<? extends Block> casing,
+                                                                                                  String casingTexture, Component... tooltips) {
+        return WF_MACHINES.multiblock(name, factory)
+                .langValue(lang)
+                .hasBER(false)
+                .rotationState(RotationState.NON_Y_AXIS)
+                .allowExtendedFacing(false)
+                .allowFlip(false)
+                .recipeType(recipes)
+                .recipeModifier(modifier)
+                .appearanceBlock(casing)
+                .tooltips(tooltips)
+                .pattern(definition -> {
+                    var pattern = MultiblockPatternBuilder.start(RelativeDirection.BACK, RelativeDirection.UP, RelativeDirection.RIGHT);
+                    for (String[] slice : slices) {
+                        pattern.slice(slice);
+                    }
+                    return pattern
+                            .where('S', controller(blocks(definition.getBlock())))
+                            .where('N', blocks(casing.get())
+                                    .or(abilities(PartAbility.INPUT_ENERGY).setMinGlobalLimited(1).setMaxGlobalLimited(2, 1))
+                                    .or(abilities(PartAbility.IMPORT_ITEMS).setMinGlobalLimited(1).setMaxGlobalLimited(4, 2))
+                                    .or(abilities(PartAbility.EXPORT_ITEMS).setMinGlobalLimited(1).setMaxGlobalLimited(2, 1))
+                                    .or(abilities(PartAbility.IMPORT_FLUIDS).setMaxGlobalLimited(1, 0))
+                                    .or(autoAbilities(true, false, false)))
+                            .where('B', blocks(casing.get()))
+                            .where('W', blocks(casing.get()))
+                            .where('T', blocks(GTBlocks.CASING_STEEL_SOLID.get()))
+                            .where('F', frames(GTMaterials.Steel))
+                            .where('M', blocks(MONITOR.getBlock()))
+                            .where(' ', any())
+                            .build();
+                })
+                .workableCasingModel(WFCore.id("block/casings/" + casingTexture), WFCore.id("block/multiblock/" + name))
+                .register();
     }
 
     private static <T extends SensorStationMachine> MachineEntry<MultiblockMachineDefinition> sensorStation(String kind, String lang,
@@ -1305,7 +1450,7 @@ public class WFMachines {
                             .where(' ', any())
                             .build();
                 })
-                .workableCasingModel(WFCore.id(housingTexture), WFCore.id("block/multiblock/server_rack"))
+                .workableCasingModel(WFCore.id(housingTexture), WFCore.id("block/multiblock/" + kind + "_station"))
                 .register();
     }
 }

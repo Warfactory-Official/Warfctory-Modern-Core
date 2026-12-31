@@ -43,6 +43,7 @@ import com.gregtechceu.gtceu.api.misc.EnergyContainerList;
 import com.gregtechceu.gtceu.api.sync_system.annotations.SaveField;
 import com.gregtechceu.gtceu.api.sync_system.annotations.SyncToClient;
 import com.norwood.wfcore.client.render.gltf.IAnimatedMachine;
+import com.norwood.wfcore.common.machine.ControllerFront;
 import com.norwood.wfcore.common.mui.WFMuiWidgets;
 import com.norwood.wfcore.common.sound.WFSounds;
 import com.wf.wflib.drone.api.DroneBattery;
@@ -184,6 +185,7 @@ public abstract class DroneBaseMachine extends MultiblockControllerMachine imple
         boolean now = working(level);
         if (now != busy) {
             busy = now;
+            ControllerFront.show(this, busy, false);
             syncDataHolder.markClientSyncFieldDirty("busy");
         }
     }

@@ -6,6 +6,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.sounds.Music;
 import net.minecraft.sounds.SoundSource;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
@@ -20,6 +21,7 @@ import com.norwood.wfcore.common.sound.WFSounds;
 public final class TitleEvents {
     private static Music menuMusic;
     private static float musicGain = 1;
+    private static boolean receivingAgain;
 
     private TitleEvents() {
     }
@@ -57,14 +59,21 @@ public final class TitleEvents {
 
     @SubscribeEvent
     static void onJoin(ClientPlayerNetworkEvent.LoggingIn event) {
-        TitleIntro.skip();
+        TitleIntro.stop();
         Minecraft.getInstance().getMusicManager().stopPlaying();
+    }
+
+    /** Login opens two of these screens in a row. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onReceiving(ScreenEvent.Opening event) {
+        receivingAgain = event.getCurrentScreen() instanceof ReceivingLevelScreen && event.getNewScreen() instanceof ReceivingLevelScreen;
     }
 
     @SubscribeEvent
     static void onClosing(ScreenEvent.Closing event) {
-        if (event.getScreen() instanceof ReceivingLevelScreen) {
+        if (event.getScreen() instanceof ReceivingLevelScreen && !receivingAgain) {
             TitleVideo.close();
         }
+        receivingAgain = false;
     }
 }

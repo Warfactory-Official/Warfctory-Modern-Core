@@ -108,6 +108,7 @@ public final class ResearchReactorContent {
                 .block(ResearchReactorBlock::new)
                 .properties(p -> p.noOcclusion().pushReaction(PushReaction.BLOCK))
                 .build()
+                .item().model(NonNullBiConsumer.noop()).build()
                 .langValue("Research Reactor")
                 .hasBER(false)
                 .rotationState(RotationState.NON_Y_AXIS)

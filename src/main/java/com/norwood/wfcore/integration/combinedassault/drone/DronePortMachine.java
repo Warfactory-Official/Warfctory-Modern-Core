@@ -39,6 +39,7 @@ import com.wf.wflib.drone.api.CrateEntity;
 import com.wf.wflib.drone.api.DroneDispatchers;
 import com.wf.wflib.drone.api.DroneEntity;
 import com.wf.wflib.drone.api.DroneMission;
+import com.wf.wflib.drone.api.DroneModels;
 import com.wf.wflib.drone.api.DroneProgram;
 import com.wf.wflib.drone.api.DroneStation;
 import com.wf.wflib.drone.api.DroneTask;
@@ -97,6 +98,7 @@ public class DronePortMachine extends DroneBaseMachine implements DroneStation {
     @Nullable
     private String code;
     private boolean onDeck;
+    private long lentAt;
     /** Client: ticks since the arms were called. */
     private int clamped;
 
@@ -353,6 +355,47 @@ public class DronePortMachine extends DroneBaseMachine implements DroneStation {
             }
         }
         return result;
+    }
+
+    /**
+     * One drone to hold over {@code at} until it is taken over there or recalled.
+     *
+     * @param large the widest in the hangar, else the smallest
+     * @return null = none ready, or the one before has just left the deck
+     */
+    @Nullable
+    DroneEntity lend(Vec3 at, double height, boolean large) {
+        ServerLevel level = (ServerLevel) getLevel();
+        if (!isFormed() || flyable() == 0 || level.getGameTime() < lentAt + LAUNCH_INTERVAL) {
+            return null;
+        }
+        ItemStack best = ItemStack.EMPTY;
+        double most = 0;
+        for (int i = 0; i < HANGAR; i++) {
+            ItemStack there = hangar.getStackInSlot(i);
+            if (DroneItems.model(there) != null) {
+                double width = DroneModels.dimensions(DroneItems.model(there)).x * (large ? 1 : -1);
+                if (best.isEmpty() || width > most) {
+                    best = there;
+                    most = width;
+                }
+            }
+        }
+        DroneMission run = new DroneMission();
+        run.modelId = DroneItems.model(best);
+        run.stock = List.of((CompoundTag) best.copyWithCount(1).save(level.registryAccess()));
+        run.program = DroneProgram.of(List.of(new DroneTask.Loiter(at, 0, 0)));
+        run.exfil = deck();
+        run.cruiseAltitude = height;
+        run.oneDeck = true;
+        DroneMission.Result result = run.dispatch(level, deck(), null);
+        if (!result.ok()) {
+            return null;
+        }
+        pay(run);
+        lentAt = level.getGameTime();
+        sound(WFSounds.DRONE_LAUNCH_WARNING.get(), deck());
+        return (DroneEntity) result.drones().getFirst();
     }
 
     //////////////////// trade ////////////////////

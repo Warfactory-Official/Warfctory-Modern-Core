@@ -11,11 +11,7 @@
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
           "all": "gtceu:block/casings/steam/bronze/side",
-          "overlay_front": "gtceu:block/machines/wiremill/overlay_front",
-          "overlay_front_emissive": "gtceu:block/machines/wiremill/overlay_front_emissive",
-          "overlay_side": "gtceu:block/machines/wiremill/overlay_side",
-          "overlay_top": "gtceu:block/machines/wiremill/overlay_top",
-          "overlay_top_emissive": "gtceu:block/machines/wiremill/overlay_top_emissive"
+          "overlay_front": "wfcore:block/multiblock/steam_wiremill/overlay_front"
         }
       }
     },
@@ -24,11 +20,8 @@
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
           "all": "gtceu:block/casings/steam/bronze/side",
-          "overlay_front": "gtceu:block/machines/wiremill/overlay_front_paused",
-          "overlay_front_emissive": "gtceu:block/machines/wiremill/overlay_front_paused_emissive",
-          "overlay_side": "gtceu:block/machines/wiremill/overlay_side",
-          "overlay_top": "gtceu:block/machines/wiremill/overlay_top_paused",
-          "overlay_top_emissive": "gtceu:block/machines/wiremill/overlay_top_paused_emissive"
+          "overlay_front": "wfcore:block/multiblock/steam_wiremill/overlay_front_paused",
+          "overlay_front_emissive": "wfcore:block/multiblock/steam_wiremill/overlay_front_paused_emissive"
         }
       }
     },
@@ -37,12 +30,8 @@
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
           "all": "gtceu:block/casings/steam/bronze/side",
-          "overlay_front": "gtceu:block/machines/wiremill/overlay_front_active",
-          "overlay_front_emissive": "gtceu:block/machines/wiremill/overlay_front_active_emissive",
-          "overlay_side": "gtceu:block/machines/wiremill/overlay_side_active",
-          "overlay_side_emissive": "gtceu:block/machines/wiremill/overlay_side_active_emissive",
-          "overlay_top": "gtceu:block/machines/wiremill/overlay_top_active",
-          "overlay_top_emissive": "gtceu:block/machines/wiremill/overlay_top_active_emissive"
+          "overlay_front": "wfcore:block/multiblock/steam_wiremill/overlay_front_active",
+          "overlay_front_emissive": "wfcore:block/multiblock/steam_wiremill/overlay_front_active_emissive"
         }
       }
     },
@@ -51,12 +40,8 @@
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
           "all": "gtceu:block/casings/steam/bronze/side",
-          "overlay_front": "gtceu:block/machines/wiremill/overlay_front_active",
-          "overlay_front_emissive": "gtceu:block/machines/wiremill/overlay_front_active_emissive",
-          "overlay_side": "gtceu:block/machines/wiremill/overlay_side_active",
-          "overlay_side_emissive": "gtceu:block/machines/wiremill/overlay_side_active_emissive",
-          "overlay_top": "gtceu:block/machines/wiremill/overlay_top_active",
-          "overlay_top_emissive": "gtceu:block/machines/wiremill/overlay_top_active_emissive"
+          "overlay_front": "wfcore:block/multiblock/steam_wiremill/overlay_front_active",
+          "overlay_front_emissive": "wfcore:block/multiblock/steam_wiremill/overlay_front_active_emissive"
         }
       }
     }

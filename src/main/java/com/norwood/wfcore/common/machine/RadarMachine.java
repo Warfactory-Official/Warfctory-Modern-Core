@@ -34,6 +34,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 import com.norwood.wfcore.WFCore;
 import com.norwood.wfcore.radar.DeepRumble;
@@ -45,6 +47,8 @@ import com.norwood.wfcore.radar.RadarDataStick;
 import com.norwood.wfcore.radar.RadarSession;
 import com.norwood.wfcore.radar.data.RadarScanData;
 import com.norwood.wfcore.radar.math.ClusterData;
+import com.norwood.wfcore.common.sound.WFSounds;
+import com.norwood.wfcore.sensor.client.MotorLoop;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -289,6 +293,7 @@ public class RadarMachine extends MultiblockControllerMachine
         if (isActive != active) {
             isActive = active;
             syncDataHolder.markClientSyncFieldDirty("isActive");
+            ControllerFront.show(this, active, false);
         }
     }
 
@@ -307,6 +312,7 @@ public class RadarMachine extends MultiblockControllerMachine
     }
 
     private void setAnimAdvancing(boolean advancing) {
+        ControllerFront.show(this, isActive, !advancing);
         if (animAdvancing != advancing) {
             animAdvancing = advancing;
             syncDataHolder.markClientSyncFieldDirty("animAdvancing");
@@ -559,10 +565,20 @@ public class RadarMachine extends MultiblockControllerMachine
     /** Degrees a tick; share of it while not scanning; share gained or lost a tick. */
     private static final float TURN = 1.5F, IDLE = 0.3F, SPIN_UP = 0.008F, RELAY_TURN = 0.8F;
 
+    @Override
+    @OnlyIn(Dist.CLIENT)
+    public void clientTick() {
+        super.clientTick();
+        if (!profile.deepScanner) {
+            turn(getLevel().getGameTime());
+            MotorLoop.keep(this, WFSounds.SENSOR_RADAR_MOTOR.get(), 12, 5, 2, () -> rate);
+        }
+    }
+
     /** Turns the antenna on to {@code now}; degrees. */
     public float turn(double now) {
         float passed = (float) Math.clamp(now - turnedAt, 0, 20);
-        turnedAt = now;
+        turnedAt = Math.max(turnedAt, now);
         rate = Mth.approach(rate, !powered ? 0 : !isActive ? IDLE : animAdvancing ? 1 : 0, SPIN_UP * passed);
         turned = (turned + rate * TURN * passed) % 360;
         return turned;

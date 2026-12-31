@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "wfcore:block/machine/gun_table",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "wfcore:block/machine/gun_table"
+    },
+    "facing=south": {
+      "model": "wfcore:block/machine/gun_table",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "wfcore:block/machine/gun_table",
+      "y": 270
+    }
+  }
+}

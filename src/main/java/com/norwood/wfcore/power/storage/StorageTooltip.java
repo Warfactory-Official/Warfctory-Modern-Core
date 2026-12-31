@@ -43,6 +43,9 @@ public final class StorageTooltip {
                     percent(Math.pow(1 - StorageTuning.REFURBISH_LOSS.get(), wear.refurbs())))
                     .withStyle(ChatFormatting.DARK_GRAY));
         }
+        if (Cells.spentIngredient(stack)) {
+            lines.add(Component.translatable("wfcore.power.storage.spent_ingredient").withStyle(ChatFormatting.RED));
+        }
     }
 
     /** GT's passive drain lines give way to the loss and leak settings. */

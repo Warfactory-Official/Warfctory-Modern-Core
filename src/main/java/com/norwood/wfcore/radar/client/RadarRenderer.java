@@ -89,6 +89,11 @@ public class RadarRenderer implements BlockEntityRenderer<RadarMachine> {
     }
 
     @Override
+    public boolean shouldRenderOffScreen(RadarMachine radar) {
+        return true;
+    }
+
+    @Override
     public int getViewDistance() {
         return VIEW_DISTANCE;
     }

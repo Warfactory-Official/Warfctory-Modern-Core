@@ -146,7 +146,7 @@ public final class WFDeposits {
             DepositType.builder(ResourceLocation.fromNamespaceAndPath("wfcore", path + "_deposit"))
                     .name("wfcore.deposit." + path)
                     .texture("minecraft:block/stone")
-                    .overlay(m)
+                    .oreOverlay(m)
                     .prospectorMaterial(m.getName())
                     .weight(10)
                     .dimension("minecraft:overworld")

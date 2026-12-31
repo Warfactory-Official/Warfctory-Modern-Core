@@ -76,7 +76,8 @@ def front(m, node, art, x, y, z=FRONT):
 
 def box(m, node, x, y, w, d, low, high, sides, top=None, under=None, back=True):
     """Seen from above, y towards the viewer; heights in px"""
-    p = lambda i, j, k: (-i / PX, k / PX, -j / PX)
+    # clear of the shelf's wall
+    p = lambda i, j, k: (-max(i, .55) / PX, k / PX, -j / PX)
     h = high - low
     a, b, c, e = x, x + w, y, y + d
     if top is not None:
@@ -103,7 +104,7 @@ def finned(rgb):
 
 def stock(tier):
     """Blades only: the disc stays with the housing."""
-    a = np.asarray(Image.open(os.path.join(ASSETS, f"textures/block/cover/{FAN[tier]}_fan.png")).convert("RGBA"), float)[:16].copy()
+    a = np.asarray(Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), f"server_rack_fans/{FAN[tier]}_fan.png")).convert("RGBA"), float)[:16].copy()
     rgb, blade = a[..., :3], a[..., 3] > 0
     y, x = np.mgrid[0:16, 0:16]
     rim = np.hypot(x - 7.5, y - 7.5) > 6.2
@@ -134,6 +135,11 @@ def rotor(m, node, tier):
             p = lambda i, j: ((8 - i) / PX, 0, (8 - j) / PX)
             quad(m, node, art, p(x, y + 1), p(end, y + 1), p(end, y), p(x, y))
             x = end
+    # hub down to the housing
+    r, low, metal = 1.2 / PX, -1.1 / PX, Art(2, 1, np.array(TIERS[tier]) * .7)
+    quad(m, node, metal, (-r, low, -r), (r, low, -r), (r, low, r), (-r, low, r))
+    for a, b in (((-r, -r), (r, -r)), ((r, -r), (r, r)), ((r, r), (-r, r)), ((-r, r), (-r, -r))):
+        quad(m, node, metal, (b[0], low, b[1]), (a[0], low, a[1]), (a[0], -.0002, a[1]), (b[0], -.0002, b[1]))
 
 
 def disc(art, x, y, size=14):

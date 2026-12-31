@@ -10,7 +10,8 @@
       "model": {
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
-          "all": "gtceu:block/treated_wood_planks"
+          "all": "gtceu:block/treated_wood_planks",
+          "overlay_front": "wfcore:block/multiblock/crafting_station/overlay_front"
         }
       }
     },
@@ -18,7 +19,9 @@
       "model": {
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
-          "all": "gtceu:block/treated_wood_planks"
+          "all": "gtceu:block/treated_wood_planks",
+          "overlay_front": "wfcore:block/multiblock/crafting_station/overlay_front_paused",
+          "overlay_front_emissive": "wfcore:block/multiblock/crafting_station/overlay_front_paused_emissive"
         }
       }
     },
@@ -26,7 +29,9 @@
       "model": {
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
-          "all": "gtceu:block/treated_wood_planks"
+          "all": "gtceu:block/treated_wood_planks",
+          "overlay_front": "wfcore:block/multiblock/crafting_station/overlay_front_active",
+          "overlay_front_emissive": "wfcore:block/multiblock/crafting_station/overlay_front_active_emissive"
         }
       }
     },
@@ -34,7 +39,9 @@
       "model": {
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
-          "all": "gtceu:block/treated_wood_planks"
+          "all": "gtceu:block/treated_wood_planks",
+          "overlay_front": "wfcore:block/multiblock/crafting_station/overlay_front_active",
+          "overlay_front_emissive": "wfcore:block/multiblock/crafting_station/overlay_front_active_emissive"
         }
       }
     }

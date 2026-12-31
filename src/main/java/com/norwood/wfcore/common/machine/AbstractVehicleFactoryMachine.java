@@ -6,6 +6,7 @@ import com.gregtechceu.gtceu.api.machine.TickableSubscription;
 import com.gregtechceu.gtceu.api.machine.multiblock.WorkableElectricMultiblockMachine;
 import com.gregtechceu.gtceu.api.machine.trait.notifiable.NotifiableItemStackHandler;
 import com.gregtechceu.gtceu.api.machine.trait.recipe.RecipeLogic;
+import com.gregtechceu.gtceu.api.recipe.ActionResult;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gregtechceu.gtceu.api.recipe.RecipeHelper;
 
@@ -72,6 +73,13 @@ public abstract class AbstractVehicleFactoryMachine extends WorkableElectricMult
     protected static class DeployGatedRecipeLogic extends RecipeLogic {
 
         @Override
+        protected ActionResult checkRecipe(GTRecipe recipe) {
+            ActionResult own = super.checkRecipe(recipe);
+            Component why = own.isSuccess() && getMachine() instanceof AbstractVehicleFactoryMachine vf ? vf.startRefusal(recipe) : null;
+            return why == null ? own : ActionResult.fail(why, null, IO.IN);
+        }
+
+        @Override
         public void onRecipeFinish() {
             if (getMachine() instanceof AbstractVehicleFactoryMachine vf && vf.isDeployBlocked(lastRecipe)) {
                 setWaiting(Component.translatable("wfcore.vehicle_factory.obstructed"));
@@ -101,6 +109,11 @@ public abstract class AbstractVehicleFactoryMachine extends WorkableElectricMult
             }
         }
         return false;
+    }
+
+    /** Asked while {@code recipe} has all it needs, before anything is used up; null = go. */
+    protected @Nullable Component startRefusal(GTRecipe recipe) {
+        return null;
     }
 
     /** Where {@code vehicleId}'s origin goes. Same on both sides. */

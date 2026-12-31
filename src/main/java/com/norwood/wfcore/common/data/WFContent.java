@@ -1,10 +1,12 @@
 package com.norwood.wfcore.common.data;
 
+import com.norwood.wfcore.bombcore.BombContent;
 import com.norwood.wfcore.pipeline.Pipelines;
 import com.norwood.wfcore.powerline.PowerLines;
 import com.norwood.wfcore.rack.RackProbe;
 import com.norwood.wfcore.rack.RackShelfEntity;
 import com.norwood.wfcore.power.PowerContent;
+import com.norwood.wfcore.glyphid.GlyphidContent;
 import com.norwood.wfcore.reactor.ReactorContent;
 
 import static com.norwood.wfcore.WFCore.WF_MACHINES;
@@ -20,6 +22,7 @@ public final class WFContent {
         WFBlocks.init();
         WFItems.init();
         WFMissiles.init();
+        BombContent.init();
         WFMolds.init();
         PowerLines.init();
         RackProbe.registerCommon();
@@ -27,5 +30,6 @@ public final class WFContent {
         Pipelines.init();
         ReactorContent.init();
         PowerContent.init();
+        GlyphidContent.init();
     }
 }

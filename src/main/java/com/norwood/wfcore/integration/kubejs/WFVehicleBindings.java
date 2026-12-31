@@ -63,7 +63,7 @@ import java.util.List;
  * data-driven entries resolved through {@link VehicleGate}. The third is the factory's machine path —
  * one of {@code light_ground_vehicle_factory}, {@code tank_assembly}, {@code walker_gantry}, {@code light_plane_assembler},
  * {@code heavy_plane_assembler}, {@code heavy_vehicle_depot}, {@code helicopter_assembler},
- * {@code naval_vehicle_deployer}, {@code rail_shop}.
+ * {@code naval_vehicle_deployer}, {@code assembly_site}, {@code rail_shop}.
  */
 public class WFVehicleBindings {
 
@@ -105,13 +105,39 @@ public class WFVehicleBindings {
             this.vehicle = vehicle;
         }
 
-        /** Tank size, mB. */
+        /** Tank size, energy units (1 unit = 1 kg of fuel). */
         public VehicleEnergy tank(int mb) {
             info.addProperty("tank_capacity", mb);
             return this;
         }
 
-        /** Burn at full power, energy units (mB at efficiency 1) per tick. */
+        /** mB behind one energy unit: scales fuel taken, not range or fuel mass. */
+        public VehicleEnergy mbPerUnit(int mb) {
+            info.addProperty("mb_per_unit", mb);
+            return this;
+        }
+
+        /** Bulk tank of a tanker, mB. */
+        public VehicleEnergy cargo(int mb) {
+            JsonObject tank = new JsonObject();
+            tank.addProperty("capacity", mb);
+            info.add("cargo_tank", tank);
+            return this;
+        }
+
+        /** Fluid id or {@code #tag} the bulk tank takes, after {@link #cargo}. First call replaces the def's list. */
+        public VehicleEnergy cargoFluid(String fluid) {
+            JsonObject tank = info.getAsJsonObject("cargo_tank");
+            if (!tank.has("fluids")) {
+                tank.add("fluids", new JsonArray());
+            }
+            JsonObject entry = new JsonObject();
+            entry.addProperty("fluid", fluid);
+            tank.getAsJsonArray("fluids").add(entry);
+            return this;
+        }
+
+        /** Burn at full power, energy units per tick at efficiency 1. */
         public VehicleEnergy consumption(double perTick) {
             info.addProperty("energy_consumption_per_tick", perTick);
             return this;

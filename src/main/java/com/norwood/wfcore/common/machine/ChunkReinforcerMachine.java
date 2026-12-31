@@ -139,6 +139,7 @@ public class ChunkReinforcerMachine extends MultiblockControllerMachine
         if (isActive != active) {
             isActive = active;
             syncDataHolder.markClientSyncFieldDirty("isActive");
+            ControllerFront.show(this, active, false);
         }
     }
 

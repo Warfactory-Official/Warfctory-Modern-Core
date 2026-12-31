@@ -58,6 +58,8 @@ final class VehicleOverrides {
         for (var e : patch.entrySet()) {
             if (e.getValue().isJsonNull()) {
                 info.remove(e.getKey());
+            } else if (e.getValue() instanceof JsonObject of && info.get(e.getKey()) instanceof JsonObject into) {
+                of.entrySet().forEach(f -> into.add(f.getKey(), f.getValue().deepCopy()));
             } else {
                 info.add(e.getKey(), e.getValue().deepCopy());
             }

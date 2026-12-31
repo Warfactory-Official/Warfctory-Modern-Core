@@ -12,6 +12,9 @@
     "wfcore:solaris_mirror",
     "wfcore:control_screen",
     "wfcore:drone_screen",
+    "wfcore:enamel_base_casing",
+    "wfcore:enamel_casing",
+    "wfcore:enamel_louvre_casing",
     "wfcore:galvanized_steel_casing",
     "wfcore:gas_turbine_boiler_casing",
     "wfcore:hardened_steel",
@@ -54,6 +57,7 @@
     "wfcore:watz_element",
     "wfcore:zirnox_casing",
     "wfcore:zirnox_graphite",
-    "wfcore:steam_main"
+    "wfcore:steam_main",
+    "wfcore:black_nickel_casing"
   ]
 }

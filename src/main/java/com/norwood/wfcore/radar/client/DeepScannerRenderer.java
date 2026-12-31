@@ -96,6 +96,11 @@ public class DeepScannerRenderer implements BlockEntityRenderer<DeepScannerMachi
     }
 
     @Override
+    public boolean shouldRenderOffScreen(DeepScannerMachine scanner) {
+        return true;
+    }
+
+    @Override
     public int getViewDistance() {
         return VIEW_DISTANCE;
     }

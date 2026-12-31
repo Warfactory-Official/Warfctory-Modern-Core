@@ -1,5 +1,7 @@
 package com.norwood.wfcore;
 
+import com.norwood.wfcore.gunworks.DieIngredient;
+import com.norwood.wfcore.gunworks.PowderShape;
 import com.gregtechceu.gtceu.api.data.chemical.material.info.MaterialFlags;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.wf.wflib.core.api.WFLibContent;
@@ -33,6 +35,7 @@ import com.norwood.wfcore.common.data.WFDataComponents;
 import com.norwood.wfcore.common.machine.ResearchUnitMachine;
 import com.norwood.wfcore.common.data.WFMachines;
 import com.norwood.wfcore.common.data.WFGunAlloys;
+import com.norwood.wfcore.common.data.WFVehicleAlloys;
 import com.norwood.wfcore.common.data.WFMaterials;
 import com.norwood.wfcore.common.worldgen.transplant.VeinTransplant;
 import com.norwood.wfcore.common.data.WFRecipeTypes;
@@ -56,6 +59,7 @@ import com.norwood.wfcore.common.worldgen.transplant.VeinBackfillCommand;
 import com.norwood.wfcore.common.worldgen.transplant.VeinBackfillRunner;
 import com.norwood.wfcore.integration.warforge.WarforgeIntegration;
 import com.norwood.wfcore.integration.warforge.WarforgeFobGuard;
+import com.norwood.wfcore.integration.wfweight.LogisticsRules;
 import com.norwood.wfcore.client.title.TitleConfig;
 import com.norwood.wfcore.config.WFCoreConfig;
 import com.norwood.wfcore.integration.combinedassault.VehicleGate;
@@ -65,6 +69,7 @@ import com.norwood.wfcore.radar.RadarConfig;
 import com.norwood.wfcore.radar.RadarRegistryHandler;
 import com.norwood.wfcore.radar.Retrofitter;
 import com.norwood.wfcore.radar.WFRadarScripts;
+import com.norwood.wfcore.bombcore.BombConfig;
 import com.norwood.wfcore.power.PowerContent;
 import com.norwood.wfcore.reactor.ReactorContent;
 
@@ -102,6 +107,7 @@ public class WFCore {
         // ModLoadingContext is gone; the container is injected into the constructor instead.
         container.registerConfig(ModConfig.Type.COMMON, WFCoreConfig.SPEC, "wfcore/wfcore.toml");
         container.registerConfig(ModConfig.Type.COMMON, RadarConfig.SPEC, "wfcore/radar.toml");
+        container.registerConfig(ModConfig.Type.COMMON, BombConfig.SPEC, "wfcore/bombs.toml");
         container.registerConfig(ModConfig.Type.CLIENT, TitleConfig.SPEC, "wfcore/title-client.toml");
         modEventBus.addListener(this::onModConfig);
 
@@ -144,6 +150,9 @@ public class WFCore {
         // GT content declared at construction (ordering AFTER gtceu), like GT's own CommonProxy#init.
         WFMaterials.init();
         WFGunAlloys.init();
+        WFVehicleAlloys.init();
+        PowderShape.init();
+        DieIngredient.init();
         WFOres.init();
         WFRecipeConditions.init();
         VehicleFactoryRecipes.init();
@@ -177,6 +186,7 @@ public class WFCore {
 
     private void commonSetup(final FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
+            DieIngredient.registerLookup();
             WFDeposits.registerDefaults();
             LOGGER.info("Deposits: {} type(s), {} node(s), {} region(s); worldgen enabled={} scatter={} rarity={} heal={}",
                     WFDeposits.all().size(), WFDeposits.nodeCount(), WFDeposits.regionCount(),
@@ -185,6 +195,7 @@ public class WFCore {
                     WFCoreConfig.getDepositWorldgenRarity(),
                     WFCoreConfig.isDepositHealEnabled());
             CoolantRegistry.register();
+            LogisticsRules.install();
             ReactorContent.commonSetup();
             PowerContent.commonSetup();
             WFComputeScripts.apply();

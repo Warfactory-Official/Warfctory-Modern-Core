@@ -86,6 +86,11 @@ public class DroneScreenRenderer implements BlockEntityRenderer<DroneScreenBlock
     }
 
     @Override
+    public boolean shouldRenderOffScreen(DroneScreenBlockEntity screen) {
+        return true;
+    }
+
+    @Override
     public int getViewDistance() {
         return (int) CameraFeedCache.FALLOFF_DISTANCE + DroneScreenBlock.MAX_WIDTH;
     }

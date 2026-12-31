@@ -1,0 +1,11 @@
+{
+  "loader": "neoforge:obj",
+  "model": "wfcore:models/block/bomb_casing_empty.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "textures": {
+    "ordnance": "wfcore:block/nuclear_bomb",
+    "particle": "wfcore:block/nuclear_bomb"
+  },
+  "ambientocclusion": false
+}

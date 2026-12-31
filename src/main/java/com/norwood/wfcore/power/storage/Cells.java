@@ -1,5 +1,9 @@
 package com.norwood.wfcore.power.storage;
 
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
+import com.norwood.wfcore.WFCore;
 import net.minecraft.world.item.ItemStack;
 
 import com.gregtechceu.gtceu.api.GTValues;
@@ -10,6 +14,8 @@ import com.gregtechceu.gtceu.common.data.item.GTDataComponents;
 /** Size and wear of one electric item. A battery both charges and discharges externally; tools are not batteries. */
 public final class Cells {
 
+    private static final TagKey<Item> UNWORN_INGREDIENT = TagKey.create(Registries.ITEM, WFCore.id("unworn_ingredient"));
+
     private Cells() {}
 
     public static BatteryWear wear(ItemStack stack) {
@@ -18,6 +24,12 @@ public final class Cells {
 
     public static boolean dead(ItemStack stack) {
         return wear(stack).dead();
+    }
+
+    /** Too worn for any recipe that asks for it by ingredient; refurbishing does not. */
+    public static boolean spentIngredient(ItemStack stack) {
+        BatteryWear wear = stack.get(StorageContent.WEAR.get());
+        return wear != null && (wear.wear() > 0 || wear.refurbs() > 0) && stack.is(UNWORN_INGREDIENT);
     }
 
     /** Capacity of an unworn item whose stats say {@code raw}. */

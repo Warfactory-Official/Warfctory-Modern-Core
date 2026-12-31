@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "wfcore:block/machine/glyphid_incubator",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "wfcore:block/machine/glyphid_incubator"
+    },
+    "facing=south": {
+      "model": "wfcore:block/machine/glyphid_incubator",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "wfcore:block/machine/glyphid_incubator",
+      "y": 270
+    }
+  }
+}

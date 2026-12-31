@@ -66,6 +66,12 @@ public final class VehicleGate {
         return new AABB(at.x - half, at.y, at.z - half, at.x + half, at.y + height, at.z + half);
     }
 
+    /** {@link #footprint} around {@code at} with the vehicle's own height. */
+    public static AABB bounds(@Nullable ResourceLocation vehicleId, Vec3 at, float yRot) {
+        AABB box = isLoaded() ? CombinedAssaultVehicles.bounds(vehicleId, at, yRot) : null;
+        return box != null ? box : AABB.ofSize(at, DEFAULT_SIZE, 0, DEFAULT_SIZE).expandTowards(0, DEFAULT_SIZE, 0);
+    }
+
     /** Spawn centred on {@code pos}; false = not spawned. */
     public static boolean summon(Level level, BlockPos pos, float yRot, ResourceLocation vehicleId) {
         return isLoaded() && CombinedAssaultVehicles.summon(level, Vec3.atBottomCenterOf(pos), yRot, vehicleId);

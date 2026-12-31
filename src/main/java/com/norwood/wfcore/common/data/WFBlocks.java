@@ -60,6 +60,9 @@ public class WFBlocks {
     public static BlockEntry<Block> SOLAR_PANEL_CASING;
     public static BlockEntry<Block> CONDENSED_CABLES;
     public static BlockEntry<Block> CONCRETE_BASE;
+    public static BlockEntry<Block> ENAMEL_BASE;
+    public static BlockEntry<Block> ENAMEL_PANEL;
+    public static BlockEntry<Block> ENAMEL_LOUVRE;
     public static BlockEntry<Block> DRILL_HEAD;
     public static BlockEntry<DepositBlock> DEPOSIT;
     public static BlockEntry<GasVentBlock> GAS_VENT;
@@ -102,6 +105,9 @@ public class WFBlocks {
                 WFCore.id("block/casings/solar_panel_casing"));
         CONDENSED_CABLES = createCasingBlock("condensed_cables",
                 WFCore.id("block/casings/condensed_cables"));
+        ENAMEL_BASE = createEnamelBlock("enamel_base_casing", "base");
+        ENAMEL_PANEL = createEnamelBlock("enamel_casing", "panel");
+        ENAMEL_LOUVRE = createEnamelBlock("enamel_louvre_casing", "louvre");
         CONCRETE_BASE = createCasingBlock("concrete_base",
                 WFCore.id("block/casings/concrete_base"));
 
@@ -366,6 +372,12 @@ public class WFBlocks {
                 .item(BlockItem::new)
                 .build()
                 .register();
+    }
+
+    private static BlockEntry<Block> createEnamelBlock(String name, String side) {
+        ResourceLocation lid = WFCore.id("block/casings/enamel/top");
+        return createSidedArmorBlock(name, Blocks.IRON_BLOCK, SoundType.METAL, 5.0F, 6.0F, WFCore.id("block/casings/enamel/" + side), lid, lid,
+                CustomTags.MINEABLE_WITH_CONFIG_VALID_PICKAXE_WRENCH);
     }
 
     private static BlockEntry<Block> createCasingBlock(String name, ResourceLocation texture) {

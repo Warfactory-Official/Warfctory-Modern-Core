@@ -3,10 +3,12 @@ package com.norwood.wfcore.sensor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
 
 import com.gregtechceu.gtceu.api.blockentity.BlockEntityCreationInfo;
 import com.gregtechceu.gtceu.api.sync_system.annotations.SyncToClient;
+import com.norwood.wfcore.common.sound.WFSounds;
 import com.wf.wflib.recon.api.Band;
 import com.wf.wflib.recon.api.SensorSpec;
 
@@ -158,6 +160,9 @@ public class SonarStationMachine extends ContactStationMachine {
             }
         } else if (now % LISTEN_FOR_SIGNAL == 0 && getStoredEnergy() >= ping * RESERVE && isSignalled(level)) {
             setPingingSince(now);
+        }
+        if (isPinging() && (now - pingingSince) % PING == 0) {
+            level.playSound(null, getBlockPos().relative(getFrontFacing().getOpposite(), 3), WFSounds.SENSOR_PING.get(), SoundSource.BLOCKS, 2, 1);
         }
     }
 

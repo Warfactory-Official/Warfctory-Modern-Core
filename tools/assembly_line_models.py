@@ -27,7 +27,13 @@ MV = ramp("voltage/mv/side.png")
 BRONZE = ramp("steam/bronze/side.png")
 SLATE = ramp("solid/machine_casing_solid_steel_ctm.png", box=(1, 1, 15, 15))
 DARK = SLATE * 0.6
+CASINGS = os.path.join(ASSETS, "textures/block/casings")
+BLACK = ramp(os.path.join(CASINGS, "machine_casing_turbine_titanium.png"))
+ALUMINIUM = ramp(os.path.join(CASINGS, "aluminium_sheet_casing.png"))
+# Casing -> body, frame, dark parts.
+KITS = {"steel": (STEEL, SLATE, DARK), "titanium": (BLACK, ALUMINIUM, SLATE)}
 HAZARD = np.array([(44, 40, 34), (196, 148, 44)], float)
+YELLOW = HAZARD[1] * np.linspace(0.4, 1.2, 8)[:, None]
 
 
 class Face:
@@ -169,54 +175,71 @@ def tilt(degrees):
     return np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]])
 
 
-def arm():
+def arm(body=STEEL, frame=SLATE, dark=DARK):
     tools = []
     for k, tool in enumerate((
-            [(-.05, .1, -.05, .05, .47, .05, STEEL, plate), (-.2, .46, -.2, .2, .53, .2, MV, plate)]
-            + [(x - .05, .53, z - .05, x + .05, .65, z + .05, DARK, flat) for x in (-.14, .14) for z in (-.14, .14)],
-            [(-.07, .1, -.07, .07, .36, .07, STEEL, plate), (-.045, .36, -.045, .045, .55, .045, BRONZE, plate),
-             (-.02, .55, -.02, .02, .65, .02, DARK, flat)],
-            [(-.09, .1, -.09, .09, .42, .09, MV, plate), (-.15, .2, .09, .15, .42, .24, BRONZE, drum),
-             (-.04, .42, -.04, .04, .58, .04, STEEL, plate), (-.075, .58, -.03, .075, .65, .03, DARK, flat)])):
-        tools += [(*box, tilt(120 * k)) for box in tool]
+            [(-.05, .1, -.05, .05, .47, .05, frame, plate), (-.2, .46, -.2, .2, .53, .2, body, plate)]
+            + [(x - .05, .53, z - .05, x + .05, .65, z + .05, dark, flat) for x in (-.14, .14) for z in (-.14, .14)],
+            [(-.07, .1, -.07, .07, .36, .07, frame, plate), (-.045, .36, -.045, .045, .55, .045, BRONZE, plate),
+             (-.02, .55, -.02, .02, .65, .02, dark, flat)],
+            [(-.09, .1, -.09, .09, .42, .09, body, plate), (-.15, .2, .09, .15, .42, .24, BRONZE, drum),
+             (-.04, .42, -.04, .04, .58, .04, frame, plate), (-.075, .58, -.03, .075, .65, .03, dark, flat)],
+            [(-.1, .1, -.1, .1, .38, .1, YELLOW, plate), (-.07, .2, .1, .07, .36, .26, dark, fins), (-.06, .38, -.06, .06, .5, .06, frame, drum),
+             (-.04, .5, -.04, .04, .65, .04, dark, flat)])):
+        tools += [(*box, tilt((0, 90, 180, -90)[k])) for box in tool]
     return {
-        "base": [(-.47, 0, -.47, .47, .22, .47, STEEL, plate), (-.36, .22, -.36, .36, .8, .36, MV, vent),
-                 (-.41, .8, -.41, .41, .93, .41, STEEL, stripes)],
-        "column": [(-.33, -.22, -.33, .33, -.08, .33, STEEL, plate), (-.36, -.08, -.22, -.21, .27, .22, MV, drum),
-                   (.21, -.08, -.22, .36, .27, .22, MV, drum), (-.19, -.08, -.6, .19, .24, -.23, SLATE, fins)],
-        "upper": [(-.2, -.2, -.2, .2, .2, .2, STEEL, drum), (-.15, .18, -.17, .15, 2.84, .17, MV, boom),
-                  (-.07, .35, -.31, .07, 1.35, -.18, SLATE, plate), (-.035, 1.35, -.275, .035, 2.45, -.205, STEEL, flat),
-                  (-.09, 2.4, -.32, .09, 2.62, -.17, STEEL, plate)],
-        "fore": [(-.27, -.2, -.2, .27, .2, .2, STEEL, drum), (-.11, .18, -.12, .11, 2.56, .12, MV, boom),
-                 (-.16, .02, -.52, .16, .34, -.2, SLATE, fins), (-.05, .34, -.19, .05, 2.3, -.12, DARK, flat)],
-        "head": [(-.13, -.13, -.13, .13, .13, .13, STEEL, drum), *tools],
+        "base": [(-.47, 0, -.47, .47, .22, .47, frame, plate), (-.36, .22, -.36, .36, .8, .36, body, vent),
+                 (-.41, .8, -.41, .41, .93, .41, frame, stripes)],
+        "column": [(-.33, -.22, -.33, .33, -.08, .33, frame, plate), (-.36, -.08, -.22, -.21, .27, .22, body, drum),
+                   (.21, -.08, -.22, .36, .27, .22, body, drum), (-.19, -.08, -.6, .19, .24, -.23, dark, fins)],
+        "upper": [(-.2, -.2, -.2, .2, .2, .2, frame, drum), (-.15, .18, -.17, .15, 2.84, .17, body, boom),
+                  (-.07, .35, -.31, .07, 1.35, -.18, dark, plate), (-.035, 1.35, -.275, .035, 2.45, -.205, frame, flat),
+                  (-.09, 2.4, -.32, .09, 2.62, -.17, frame, plate)],
+        "fore": [(-.27, -.2, -.2, .27, .2, .2, frame, drum), (-.11, .18, -.12, .11, 2.56, .12, body, boom),
+                 (-.16, .02, -.52, .16, .34, -.2, dark, fins), (-.05, .34, -.19, .05, 2.3, -.12, dark, flat)],
+        "head": [(-.13, -.13, -.13, .13, .13, .13, frame, drum), *tools],
     }
 
 
-def crane(side, half):
+def crane(side, half, body=STEEL, frame=SLATE, dark=DARK, over=0):
     beams = []
     for x in (-side, side):
-        beams += [(x - .12, -.25, -half, x + .12, 0, half, STEEL, boom)]
-        beams += [(x - .17, -.3, z - .14, x + .17, .02, z + .14, SLATE, plate) for z in np.linspace(-half + .3, half - .3, 5)]
-    s = side + .16
+        beams += [(x - .12, -.25, -half, x + .12, 0, half, frame, boom)]
+        beams += [(x - .17, -.3, z - .14, x + .17, .02, z + .14, dark, plate) for z in np.linspace(-half + .3, half - .3, 5)]
+    s = side + .16 + over
     return {
         "runway": beams,
-        "bridge": [(-s, -.62, -.17, s, -.27, .17, MV, boom), (-s - .04, -.5, -.45, -side + .2, -.24, .45, STEEL, stripes),
-                   (side - .2, -.5, -.45, s + .04, -.24, .45, STEEL, stripes)],
-        "trolley": [(-.36, -.72, -.32, .36, -.36, -.18, STEEL, plate), (-.36, -.72, .18, .36, -.36, .32, STEEL, plate),
-                    (-.3, -.98, -.26, .3, -.64, .26, MV, vent), (.3, -.94, -.18, .58, -.66, .18, SLATE, fins)],
-        "cable": [(x - .02, 0, z - .02, x + .02, 1, z + .02, DARK, flat) for x in (-.16, .16) for z in (-.1, .1)],
-        "magnet": [(-.38, 0, -.38, .38, .14, .38, DARK, plate), (-.34, .14, -.34, .34, .3, .34, STEEL, stripes),
-                   (-.22, .3, -.16, .22, .48, .16, MV, plate)],
+        "bridge": [(-s, -.62, -.17, s, -.27, .17, body, boom), (-side - .2, -.5, -.45, -side + .2, -.24, .45, frame, stripes),
+                   (side - .2, -.5, -.45, side + .2, -.24, .45, frame, stripes)],
+        "trolley": [(-.36, -.72, -.32, .36, -.36, -.18, frame, plate), (-.36, -.72, .18, .36, -.36, .32, frame, plate),
+                    (-.3, -.98, -.26, .3, -.64, .26, body, vent), (.3, -.94, -.18, .58, -.66, .18, dark, fins)],
+        "cable": [(x - .02, 0, z - .02, x + .02, 1, z + .02, dark, flat) for x in (-.16, .16) for z in (-.1, .1)],
+        "magnet": [(-.38, 0, -.38, .38, .14, .38, dark, plate), (-.34, .14, -.34, .34, .3, .34, frame, stripes),
+                   (-.22, .3, -.16, .22, .48, .16, body, plate)],
     }
 
 
-STAND = {"foot": [(-.3, 0, -.3, .3, .07, .3, STEEL, plate), (-.11, .07, -.11, .11, .26, .11, MV, plate),
+def stand(body=STEEL, frame=SLATE, dark=DARK):
+    return {"foot": [(-.3, 0, -.3, .3, .07, .3, frame, plate), (-.11, .07, -.11, .11, .26, .11, body, plate),
                   *[(min(x * .11, x * .2) - .03, .07, min(z * .11, z * .2) - .03, max(x * .11, x * .2) + .03, .15, max(z * .11, z * .2) + .03,
-                     SLATE, flat) for x in (-1, 1) for z in (-1, 1)]],
-         "head": [(-.065, -1.5, -.065, .065, -.07, .065, STEEL, flat), (-.15, -.07, -.15, .15, 0, .15, STEEL, stripes),
-                  (-.19, -.09, -.05, -.15, .05, .05, STEEL, flat), (.15, -.09, -.05, .19, .05, .05, STEEL, flat)]}
-FEEDER = {"feeder": [(-.45, 0, -.45, .45, .3, .45, STEEL, slot)]}
+                     dark, flat) for x in (-1, 1) for z in (-1, 1)]],
+         "head": [(-.065, -1.5, -.065, .065, -.07, .065, frame, flat), (-.15, -.07, -.15, .15, 0, .15, frame, stripes),
+                  (-.19, -.09, -.05, -.15, .05, .05, frame, flat), (.15, -.09, -.05, .19, .05, .05, frame, flat)]}
+
+
+def feeder(body=STEEL, frame=SLATE, dark=DARK):
+    return {"feeder": [(-.45, 0, -.45, .45, .3, .45, frame, slot)]}
+
+
+def tracks(side, half, body=STEEL, frame=SLATE, dark=DARK):
+    sleepers = np.linspace(-half + .2, half - .2, 12)
+    return {
+        "rails": [(x * side + o - .05, .05, -half, x * side + o + .05, .16, half, frame, flat) for x in (-1, 1) for o in (-.3, .3)]
+        + [(x * side - .42, 0, z - .09, x * side + .42, .05, z + .09, dark, plate) for x in (-1, 1) for z in sleepers],
+        "carriage": [(-.47, .2, -.6, .47, .3, .6, body, stripes),
+                     *[(o - .07, .1, z - .12, o + .07, .24, z + .12, dark, plate) for o in (-.3, .3) for z in (-.42, .42)]],
+    }
+
 
 SIDES = (((1, 0, 0), (0, 0, -1), (0, 1, 0)), ((-1, 0, 0), (0, 0, 1), (0, 1, 0)), ((0, 1, 0), (1, 0, 0), (0, 0, -1)),
          ((0, -1, 0), (1, 0, 0), (0, 0, 1)), ((0, 0, 1), (1, 0, 0), (0, 1, 0)), ((0, 0, -1), (-1, 0, 0), (0, 1, 0)))
@@ -301,8 +324,10 @@ def build(name, nodes):
 
 
 if __name__ == "__main__":
-    sheets = [build("assembly_arm", arm()), build("assembly_crane_light", crane(3.37, 5.5)), build("assembly_crane_tank", crane(2.0, 7.0)),
-              build("assembly_stand", STAND), build("assembly_feeder", FEEDER)]
+    sheets = [build(f"assembly_{part.__name__}_{casing}", part(*kit)) for casing, kit in KITS.items() for part in (arm, stand, feeder)]
+    sheets += [build("assembly_crane_light", crane(3.37, 5.5, *KITS["steel"])), build("assembly_crane_tank", crane(2.0, 7.0, *KITS["titanium"])),
+               build("assembly_crane_depot", crane(1.0, 8.4, *KITS["titanium"], over=1.6)),
+               build("assembly_tracks_depot", tracks(5.0, 8.2, *KITS["titanium"]))]
     if len(sys.argv) > 1:
         big = [s.resize((s.width * 3, s.height * 3), 0) for s in sheets]
         page = Image.new("RGB", (max(s.width for s in big), sum(s.height + 8 for s in big)), (90, 0, 90))

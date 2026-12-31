@@ -3,6 +3,7 @@ package com.norwood.wfcore.sensor.client;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.world.phys.AABB;
 
+import com.norwood.wfcore.client.render.gltf.DriveBelt;
 import com.norwood.wfcore.sensor.SeismicStationMachine;
 import com.wf.gemrender.gltf.NodeTable;
 
@@ -11,6 +12,7 @@ import org.joml.Matrix4f;
 /** Places as in tools/seismic_station_model.py. */
 public class SeismicStationRenderer extends StationRenderer<SeismicStationMachine> {
 
+    private static final DriveBelt BELT = new DriveBelt("seismic_belt", 1.0195F);
     private static final float BORE_X = 2, BORE_Z = 1;
     private static final float CROWN_X = 1.58F, CROWN_Y = 4.6F, CROWN_R = 0.42F;
     private static final float DRUM_X = -1.6F, DRUM_Y = 1.15F, DRUM_Z = 0.5F, DRUM_R = 0.62F, TRAVERSE = 0.42F, WRAP = 1 / 8F;
@@ -53,6 +55,11 @@ public class SeismicStationRenderer extends StationRenderer<SeismicStationMachin
                         .scale(FOLDED + (1 - FOLDED) * grip, 1, 1);
             }
         }
+    }
+
+    @Override
+    void more(SeismicStationMachine station, float partialTick, Matrix4f at, int light) {
+        BELT.draw(at, -station.getDepth(partialTick) * TRAVEL / DRUM_R * PULLEY_R, light);
     }
 
     /** Up the unit rope from one end to the other. */

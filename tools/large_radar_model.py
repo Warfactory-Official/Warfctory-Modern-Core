@@ -7,7 +7,9 @@ import sys
 import numpy as np
 
 from assembly_line_models import DARK, SLATE, STEEL, fins, flat, plate, vent
-from radar_station_model import GREEN, OLIVE, bar, reflector, side, worn
+from basic_mill_model import cyl
+from mesh_tidy import settle
+from radar_station_model import GREEN, OLIVE, bar, reflector, side, strut, worn
 from research_lab_model import Mesh, dull, hub, pitch, shine, write, yaw
 from seismic_station_model import YELLOW, collar, disc, ribs
 from thermal_station_model import RED, hatch, tube
@@ -26,7 +28,7 @@ def upright(m, node, x, y0, y1, z, half=.04, colours=STEEL):
 def rail(m, node, a, b, y, high=1.0):
     a, b = np.array((a[0], y, a[1]), float), np.array((b[0], y, b[1]), float)
     for h in (high, high * .55):
-        bar(m, node, a + (0, h, 0), b + (0, h, 0), np.array((0, 1., 0)), .07, .07, YELLOW)
+        bar(m, node, a + (0, h, 0), b + (0, h, 0), np.array((0, 1., 0)), .07, .07, YELLOW, ends=True)
     steps = max(1, round(np.linalg.norm(b - a) / 1.4))
     for k in range(steps + 1):
         p = a + (b - a) * k / steps
@@ -43,6 +45,8 @@ def body(m):
             out = turn @ np.array((0, 0, -1.))
             for s, deep in ((-1, half + .08), (1, half - .12)):
                 bar(m, "body", turn @ np.array((-wide * s, low + .05, -deep)) + mid, turn @ np.array((wide * s, high - .05, -deep)) + mid, out, .34, .18, STEEL, plate)
+                for x, y in ((-wide, low + .25), (wide, high - .25)):
+                    m.box("body", (s * x - .34, y - .3, -half - .24), (s * x + .34, y + .3, -half + .2), DARK, plate, turn, mid)
             m.box("body", (-.5, -.5, -.16), (.5, .5, .16), DARK, plate, turn, turn @ np.array((0, (low + high) / 2, -half - .02)) + mid)
     # gallery
     edge, reach = 7.35, 5.4
@@ -87,16 +91,21 @@ def rotor(m):
     m.box("rotor", (3.5, 1.6, -2.1), (4, 3.4, -.3), SLATE, fins)
     m.box("rotor", (3.5, 1.6, .5), (3.9, 2.8, 2.4), SLATE, vent)
     # mast of the upper reflector, struts
-    m.prism("rotor", [(1.05, 5.25), (.85, 5.8), (.7, 8)], SLATE, ribs, 12, at=(0, 0, 1.7))
+    m.prism("rotor", [(1.05, 5.25), (.85, 5.8), (.7, 8)], SLATE, ribs, 12, plate, at=(0, 0, 1.7))
     m.box("rotor", (-1.6, 7.7, 1.2), (1.6, 8.3, 2.2), DARK, plate)
+    upper = reflector(m, 26, 9.6, 8.6, pitch(np.radians(9)), (0, 12.4, 1.3), 12, 26, 9)
+    lower = reflector(m, 19, 5.8, 6.4, yaw(np.pi) @ pitch(np.radians(20)), (0, 3.7, 5.2), 7, 20, 5)
+    roof = pitch(np.pi / 2)
     for s in (-1, 1):
-        for (x0, y0, z0), (x1, y1, z1), r in (((2.9, 5.25, 3.1), (1.9, 10.4, 2.45), .12), ((2.9, 5.25, -.3), (1.5, 8.1, 1.6), .1), ((3.2, 5.25, 1.5), (6.4, 11.4, 2), .12),
-                                              ((2.7, 1.9, 3.4), (2.6, 2.6, 4.5), .15), ((2.7, 4.5, 3.4), (2.6, 4.1, 4.5), .15)):
-            tube(m, "rotor", [(s * x0, y0, z0), (s * x1, y1, z1)], r)
-    reflector(m, 26, 9.6, 8.6, pitch(np.radians(9)), (0, 12.4, 1.3), 12, 26, 9)
-    reflector(m, 19, 5.8, 6.4, yaw(np.pi) @ pitch(np.radians(20)), (0, 3.7, 5.2), 7, 20, 5)
+        strut(m, (s * 2.9, 5.25, 3.1), upper(13 + 2 * s, 3, .15), .12, roof)
+        strut(m, (s * 3.2, 5.25, 1.5), upper(13 + 6 * s, 4, .15), .12, roof)
+        strut(m, (s * 2.9, 5.25, -.3), (s * 1.4, 8.0, 1.5), .1, roof)
+        m.box("rotor", (s * 1.0 - .14, 7.74, -.12), (s * 1.0 + .14, 8.06, 1.3), DARK, plate)
+        strut(m, (s * 2.7, 1.9, 3.4), lower(10 - 3 * s, 1, .15), .13)
+        strut(m, (s * 2.7, 4.3, 3.4), lower(10 - 3 * s, 3, .15), .13)
     for node, paint in (("lit", shine(RED)), ("dark", dull(RED))):
-        m.box(node, (-.14, 17.1, .4), (.14, 17.45, .7), STEEL, paint)
+        x, y, z = upper(13, 9)
+        m.box(node, (x - .14, y - .02, z - .1), (x + .14, y + .33, z + .2), STEEL, paint)
         for s in (-1, 1):
             m.box(node, (s * 3.4 - .12, 5.25, 3.2), (s * 3.4 + .12, 5.55, 3.44), STEEL, paint)
 
@@ -104,9 +113,15 @@ def rotor(m):
 def relays(m):
     for k in range(len(RELAYS)):
         node = f"relay{k}"
-        m.prism(node, [(.4, -.3), (.4, .3)], DARK, plate, 8, flat)
-        m.prism(node, [(.55, .3), (1.15, .5), (1.15, 1.2)], WHITE, plate, 14)
-        disc(m, node, 1.2, 1.15, True, WHITE, hub, 14)
+        cyl(m, node, (0, 0, -.42), (0, 0, .42), .27, DARK, collar, 10, flat)
+        m.box(node, (-.17, .2, -.26), (.17, .62, .26), DARK, plate)
+        m.prism(node, [(.42, .5), (.42, .72)], DARK, plate, 8, flat)
+        disc(m, node, .5, .42, False, DARK, flat, 8)
+        disc(m, node, .7, .55, False, WHITE, flat, 14)
+        m.prism(node, [(.55, .7), (1.15, .9), (1.15, 1.6)], WHITE, plate, 14)
+        disc(m, node, 1.6, 1.15, True, WHITE, hub, 14)
+        for s in (-1, 1):
+            tube(m, node, [(s * .14, .2, -.36), (s * .5, .84, -.72)], .045)
         for name, paint in (("linked", shine(LINKED)), ("alone", dull((120, 124, 122)))):
             m.box(f"{name}{k}", (-.13, 1.5, -.13), (.13, 1.8, .13), STEEL, paint)
 
@@ -116,6 +131,7 @@ if __name__ == "__main__":
     body(rig)
     rotor(rig)
     relays(rig)
+    settle(rig)
     page = write(rig, "large_radar", {}, {}, (0, 0, 0), {}, see="MASK")
     if len(sys.argv) > 1:
         page.save(sys.argv[1])

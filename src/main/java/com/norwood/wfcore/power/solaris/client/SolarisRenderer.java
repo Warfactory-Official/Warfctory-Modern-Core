@@ -36,6 +36,7 @@ class SolarisRenderer implements BlockEntityRenderer<SolarisMachine> {
         Matrix4f top = new Matrix4f(pose.last().pose()).translate(crown.getX() + 0.5F, crown.getY(), crown.getZ() + 0.5F);
         kit.draw(kit.shared("copper" + layers, copper -> {
             for (int down = 1; down <= layers + 1; down++) copper.put("strip", new Matrix4f().translate(0, -down, 0));
+            copper.put("strip_top", new Matrix4f());
             copper.put("belt", new Matrix4f().translate(0, -layers - 0.88F, 0));
             for (int up = BELT_EVERY; up <= layers; up += BELT_EVERY) copper.put("belt", new Matrix4f().translate(0, up - layers - 1, 0));
         }), top, side, WHITE);
@@ -43,6 +44,7 @@ class SolarisRenderer implements BlockEntityRenderer<SolarisMachine> {
         float glow = tower.needles.at(SolarisMachine.GLOW, partialTick);
         int colour = glow < 0.4F ? FastColor.ARGB32.lerp(glow / 0.4F, COLD, WARM) : FastColor.ARGB32.lerp((glow - 0.4F) / 0.6F, WARM, HOT);
         kit.draw(kit.part("core"), top, glow > 0.02F ? LightTexture.FULL_BRIGHT : lit, colour);
+        kit.pane("glass", top, lit);
         float strength = tower.readout(SolarisMachine.STRENGTH) / 100F;
         if (strength <= 0) return;
         int shine = FastColor.ARGB32.color(Math.round(255 * strength), 255, 255, 255);

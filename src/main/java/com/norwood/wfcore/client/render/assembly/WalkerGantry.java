@@ -93,6 +93,11 @@ final class WalkerGantry implements AssemblyRig.Layout {
     }
 
     @Override
+    public AssemblyRig.Kit kit() {
+        return AssemblyRig.STEEL;
+    }
+
+    @Override
     public VehicleAssembly.Scheme scheme() {
         return SCHEME;
     }

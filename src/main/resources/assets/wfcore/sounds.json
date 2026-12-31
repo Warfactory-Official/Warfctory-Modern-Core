@@ -78,6 +78,87 @@
       }
     ]
   },
+  "game_music": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "wfcore:music/haxeri/intro",
+        "stream": true
+      },
+      {
+        "name": "wfcore:music/haxeri/crypt_of_darkness",
+        "stream": true
+      },
+      {
+        "name": "wfcore:music/haxeri/enslighet",
+        "stream": true
+      },
+      {
+        "name": "wfcore:music/haxeri/bleak_abyss",
+        "stream": true
+      },
+      {
+        "name": "wfcore:music/haxeri/descent",
+        "stream": true
+      },
+      {
+        "name": "wfcore:music/haxeri/the_loyal_few",
+        "stream": true
+      },
+      {
+        "name": "wfcore:music/haxeri/hexaram_medley",
+        "stream": true
+      },
+      {
+        "name": "wfcore:music/haxeri/demo_1_i",
+        "stream": true
+      },
+      {
+        "name": "wfcore:music/haxeri/demo_1_ii",
+        "stream": true
+      },
+      {
+        "name": "wfcore:music/haxeri/demo_1_iii",
+        "stream": true
+      },
+      {
+        "name": "wfcore:music/haxeri/demo_1_iv",
+        "stream": true
+      },
+      {
+        "name": "wfcore:music/haxeri/demo_1_v",
+        "stream": true
+      },
+      {
+        "name": "wfcore:music/haxeri/haxeri",
+        "stream": true
+      },
+      {
+        "name": "wfcore:music/haxeri/teufel",
+        "stream": true
+      },
+      {
+        "name": "wfcore:music/haxeri/siegbert",
+        "stream": true
+      },
+      {
+        "name": "wfcore:music/haxeri/blutbad",
+        "stream": true
+      },
+      {
+        "name": "wfcore:music/haxeri/vogelscheuche",
+        "stream": true
+      },
+      {
+        "name": "wfcore:music/haxeri/ho",
+        "stream": true
+      },
+      {
+        "name": "wfcore:music/haxeri/subject_475",
+        "stream": true
+      }
+    ]
+  },
   "title_hover": {
     "category": "master",
     "sounds": [
@@ -243,6 +324,217 @@
         "name": "wfcore:sensor/winch",
         "attenuation_distance": 16
       }
+    ]
+  },
+  "sensor_head_motor": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.sensor_head_motor",
+    "sounds": [
+      {
+        "name": "wfcore:sensor/head_motor",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "sensor_radar_motor": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.sensor_radar_motor",
+    "sounds": [
+      {
+        "name": "wfcore:sensor/radar_motor",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "sensor_ping": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.sensor_ping",
+    "sounds": [
+      {
+        "name": "wfcore:sensor/ping",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "mill_run": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.mill_run",
+    "sounds": [
+      {
+        "name": "wfcore:gunworks/mill_run",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "mill_cut": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.mill_cut",
+    "sounds": [
+      {
+        "name": "wfcore:gunworks/mill_cut",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "mill_start": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.mill_start",
+    "sounds": [
+      {
+        "name": "wfcore:gunworks/mill_start",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "mill_stop": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.mill_stop",
+    "sounds": [
+      {
+        "name": "wfcore:gunworks/mill_stop",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "mill_vice": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.mill_vice",
+    "sounds": [
+      {
+        "name": "wfcore:gunworks/mill_vice",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "mill_cutter_breaks": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.mill_cutter_breaks",
+    "sounds": [
+      {
+        "name": "wfcore:gunworks/mill_cutter_breaks",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "press_stamp": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.press_stamp",
+    "sounds": [
+      {
+        "name": "wfcore:gunworks/press_stamp",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "press_flywheel": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.press_flywheel",
+    "sounds": [
+      {
+        "name": "wfcore:gunworks/press_flywheel",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "mill_door": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.mill_door",
+    "sounds": [
+      {
+        "name": "wfcore:gunworks/mill_door",
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "gun_table_arm": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.gun_table_arm",
+    "sounds": [
+      {
+        "name": "wfcore:gunworks/gun_table_arm",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "gun_table_fit": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.gun_table_fit",
+    "sounds": [
+      {
+        "name": "wfcore:gunworks/gun_table_fit",
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "ammo_press_form": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.ammo_press_form",
+    "sounds": [
+      {
+        "name": "wfcore:gunworks/ammo_press_form",
+        "attenuation_distance": 18
+      }
+    ]
+  },
+  "ammo_press_fill": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.ammo_press_fill",
+    "sounds": [
+      {
+        "name": "wfcore:gunworks/ammo_press_fill",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "packer_run": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.packer_run",
+    "sounds": [
+      {
+        "name": "wfcore:gunworks/packer_run",
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "assembly_weld": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.assembly_weld",
+    "sounds": [
+      "wfcore:assembly/weld_1",
+      "wfcore:assembly/weld_2",
+      "wfcore:assembly/weld_3"
+    ]
+  },
+  "assembly_spray": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.assembly_spray",
+    "sounds": [
+      "wfcore:assembly/spray_1",
+      "wfcore:assembly/spray_2",
+      "wfcore:assembly/spray_3"
+    ]
+  },
+  "assembly_bolt": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.assembly_bolt",
+    "sounds": [
+      "wfcore:assembly/bolt_1",
+      "wfcore:assembly/bolt_2",
+      "wfcore:assembly/bolt_3"
+    ]
+  },
+  "assembly_servo": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.assembly_servo",
+    "sounds": [
+      "wfcore:assembly/servo"
+    ]
+  },
+  "assembly_servo_stop": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.assembly_servo_stop",
+    "sounds": [
+      "wfcore:assembly/servo_stop"
     ]
   },
   "zirnox_klaxon": {

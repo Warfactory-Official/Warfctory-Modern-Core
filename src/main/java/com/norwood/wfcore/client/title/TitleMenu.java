@@ -32,6 +32,7 @@ import static com.wf.wflib.ui.api.Ui.place;
 import static com.wf.wflib.ui.api.Ui.rect;
 import static com.wf.wflib.ui.api.Ui.stack;
 import static com.wf.wflib.ui.api.Ui.text;
+import static com.wf.wflib.ui.api.Ui.when;
 
 import com.norwood.wfcore.WFCore;
 import java.util.function.Supplier;
@@ -69,6 +70,7 @@ final class TitleMenu {
             buttons.add(entry("MULTIPLAYER", () -> new JoinMultiplayerScreen(title())));
             buttons.add(entry("OPTIONS", () -> new OptionsScreen(title(), Minecraft.getInstance().options)));
             buttons.add(entry("MODS", () -> new ModListScreen(title())));
+            buttons.add(action("CREDITS", TitleCredits::open));
             buttons.add(action("QUIT", () -> Minecraft.getInstance().stop()));
             layout = new UiLayout(WFCore.id("title_menu"), new ThemeScope(stack(
                     rect(PdaShell.WIDTH, PdaShell.HEIGHT, PdaShell.BACK),
@@ -78,13 +80,14 @@ final class TitleMenu {
                     at("8", "5", PdaShell.fit("{wf_title.splash}", SPLASH_COLOUR, 300)),
                     place(Float.toString(PdaShell.WIDTH - 8), "5", Point.TOP_RIGHT,
                             text(SharedConstants.getCurrentVersion().getName(), PdaShell.DIM)),
-                    at("16", "34", column(6, buttons.toArray(new WidgetDef[0]))),
-                    at("208", "34", PdaShell.panel(160, 120)),
-                    at("218", "42", column(6,
-                            text("STATUS", PdaShell.DIM),
-                            text("MODS LOADED  " + ModList.get().size(), PdaShell.TEXT),
-                            text("UPLINK  STANDBY", PdaShell.TEXT),
-                            text("OPERATOR  " + Minecraft.getInstance().getUser().getName(), PdaShell.TEXT))),
+                    when("wf_credits.open", TitleCredits.page(), stack(
+                            at("16", "34", column(6, buttons.toArray(new WidgetDef[0]))),
+                            at("208", "34", PdaShell.panel(160, 120)),
+                            at("218", "42", column(6,
+                                    text("STATUS", PdaShell.DIM),
+                                    text("MODS LOADED  " + ModList.get().size(), PdaShell.TEXT),
+                                    text("UPLINK  STANDBY", PdaShell.TEXT),
+                                    text("OPERATOR  " + Minecraft.getInstance().getUser().getName(), PdaShell.TEXT))))),
                     place(Float.toString(PdaShell.WIDTH - 16), Float.toString(PdaShell.HEIGHT - 12), Point.BOTTOM_RIGHT,
                             text("ALL SYSTEMS NOMINAL", PdaShell.ACCENT)),
                     PdaShell.layer(),

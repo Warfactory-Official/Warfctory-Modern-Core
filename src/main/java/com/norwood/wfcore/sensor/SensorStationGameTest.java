@@ -10,6 +10,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -181,7 +182,8 @@ public class SensorStationGameTest {
                     // Blasts of the arenas around deafen the ground for NOISE_TICKS.
                     if (level.getGameTime() % (SeismicEvents.NOISE_TICKS + 20) == 0) {
                         BlockPos at = station.getBlockPos();
-                        SeismicEvents.report(level, at.getX() + 60, at.getY() - 6, at.getZ(), 16);
+                        int x = at.getX() + 60;
+                        SeismicEvents.report(level, x, level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, at.getZ()) - 6, at.getZ(), 16);
                     }
                     helper.assertTrue(station.getHeardAt() > 0, "heard nothing");
                 })

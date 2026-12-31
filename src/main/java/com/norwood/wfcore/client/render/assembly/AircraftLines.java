@@ -15,6 +15,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import com.norwood.wfcore.common.data.WFMachines;
 import com.norwood.wfcore.common.machine.LightGroundVehicleFactoryMachine;
 import com.norwood.wfcore.common.machine.VehicleFactoryOverlayTracker;
+import com.norwood.wfcore.integration.combinedassault.drone.AssemblySiteMachine;
 import com.wf.gemrender.light.Lights;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
@@ -35,6 +36,7 @@ public final class AircraftLines {
 
     public static void install() {
         AircraftHall.init();
+        SiteLine.init();
         NeoForge.EVENT_BUS.addListener(AircraftLines::tick);
         NeoForge.EVENT_BUS.addListener(AircraftLines::render);
         Lights.register((sink, partial) -> LINES.values().forEach(line -> line.lights(sink, Util.getMillis())));
@@ -73,7 +75,7 @@ public final class AircraftLines {
                 if (line != null) {
                     line.release();
                 }
-                line = new AircraftLine(machine, hall(machine));
+                line = machine instanceof AssemblySiteMachine site ? new SiteLine(site) : new HallLine(machine, hall(machine));
                 LINES.put(pos, line);
             }
             line.tick(level, machine);
@@ -83,12 +85,14 @@ public final class AircraftLines {
     private static @Nullable LightGroundVehicleFactoryMachine machine(BlockPos pos, Vec3 eye) {
         return pos.closerToCenterThan(eye, RANGE) &&
                 MetaMachine.getMachine(level, pos) instanceof LightGroundVehicleFactoryMachine machine && machine.isFormed() &&
-                hall(machine) != null && machine.getClearanceBox().getXsize() > 1 ? machine : null;
+                (machine instanceof AssemblySiteMachine site ? site.wanted() != null : hall(machine) != null && machine.getClearanceBox().getXsize() > 1)
+                ? machine : null;
     }
 
     private static @Nullable AircraftHall hall(LightGroundVehicleFactoryMachine machine) {
         return machine.getDefinition() == WFMachines.HEAVY_PLANE_ASSEMBLER.get() ? AircraftHall.HEAVY :
-                machine.getDefinition() == WFMachines.HELICOPTER_ASSEMBLER.get() ? AircraftHall.HELICOPTER : null;
+                machine.getDefinition() == WFMachines.HELICOPTER_ASSEMBLER.get() ? AircraftHall.HELICOPTER :
+                machine.getDefinition() == WFMachines.LIGHT_PLANE_ASSEMBLER.get() ? AircraftHall.LIGHT : null;
     }
 
     private static void render(RenderLevelStageEvent event) {

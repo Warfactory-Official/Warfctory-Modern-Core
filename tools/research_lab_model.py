@@ -85,7 +85,7 @@ class Mesh:
         if cap:
             r, y = rings[-1]
             size = 2 * r / np.cos(half)
-            top = Face(int(round(size * PX)), int(round(size * PX)), colours, zlib.crc32(f"{node}/{self.serial}".encode()))
+            top = Face(max(1, int(round(size * PX))), max(1, int(round(size * PX))), colours, zlib.crc32(f"{node}/{self.serial}".encode()))
             self.serial += 1
             top.glow, top.alpha = np.zeros((top.h, top.w)), np.full((top.h, top.w), 255.0)
             cap(top, np.array((0, 1., 0)))
@@ -214,13 +214,14 @@ def bottle(f, n):
 
 def shell(m):
     skip = {(0, 0)}
-    m.prism("shell", [(WALL + .1, 0), (WALL + .1, .12)], SLATE, flat, SIDES_N, skip=skip)
+    m.prism("shell", [(WALL + .1, 0), (WALL + .1, .12), (3.97, .12)], SLATE, flat, SIDES_N, skip=skip)
     for k in range(SIDES_N):
         if k:
             r, half = WALL, np.pi / SIDES_N
             wide = 2 * r * np.tan(half)
             t = yaw(k * STEP)
-            m.box("shell", (-wide / 2, .12, -r), (wide / 2, .92, -r + .3), (STEEL, SLATE)[k % 2], skirt((0, 1, 3, 2)[k % 4]), t, skip=(2, 3))
+            panel = skirt((0, 1, 3, 2)[k % 4])
+            m.box("shell", (-wide / 2, .12, -r), (wide / 2, .92, -r + .3), (STEEL, SLATE)[k % 2], lambda f, n: (flat if abs(n[1]) > .5 else panel)(f, n), t)
         t = yaw((k + .5) * STEP)
         edge = WALL / np.cos(np.pi / SIDES_N)
         m.box("shell", (-.1, 0, -edge - .08), (.1, 1.0, -edge + .16), STEEL, plate, t)
@@ -235,15 +236,15 @@ def shell(m):
             a, b = (np.array((0, y, -r / np.cos(np.pi / SIDES_N))) for r, y in ((r0, y0), (r1, y1)))
             d = b - a
             tilt = yaw((k + .5) * STEP) @ pitch(np.arctan2(d[2], d[1]))
-            m.box("shell", (-w, -.03, -w * .9), (w, np.linalg.norm(d) + .03, w * .9), STEEL if heavy else SLATE, flat, tilt, yaw((k + .5) * STEP) @ a, skip=(2, 3))
+            m.box("shell", (-w, -.03, -w * .9), (w, np.linalg.norm(d) + .03, w * .9), STEEL if heavy else SLATE, flat, tilt, yaw((k + .5) * STEP) @ a)
     for r, y in DOME[1:4]:
         wide = 2 * (r + .03) * np.tan(np.pi / SIDES_N)
         for k in range(SIDES_N):
             m.box("shell", (-wide / 2, y - .05, -r - .05), (wide / 2, y + .05, -r + .05), STEEL, flat, yaw(k * STEP), skip=(0, 1))
-    m.prism("shell", [(1.1, 4.82), (1.16, 5.0), (1.16, 5.12), (.95, 5.24)], STEEL, flat, SIDES_N, cap=hub)
+    m.prism("shell", [(.002, 4.82), (1.1, 4.82), (1.16, 5.0), (1.16, 5.12), (.95, 5.24)], STEEL, flat, SIDES_N, cap=hub)
     m.prism("shell", [(.42, 5.24), (.42, 5.46), (.3, 5.54)], SLATE, vent, 8, cap=hub)
-    m.prism("shell", [(.55, 4.3), (.95, 4.82)], SLATE, plate, 8)
-    m.prism("shell", [(.2, 3.95), (.2, 4.1), (.55, 4.3)], BRONZE, plate, 8)
+    m.prism("shell", [(.55, 4.3), (.95, 4.85)], SLATE, plate, 8, cap=plate)
+    m.prism("shell", [(.002, 3.95), (.2, 3.95), (.2, 4.1), (.55, 4.3)], BRONZE, plate, 8)
     for k, a in enumerate((2, 6, 10, 14)):
         t = yaw(a * STEP)
         m.box("shell", (-.46, 0, -WALL - .5), (.46, .5, -WALL + .05), MV if k % 2 else SLATE, fins if k % 2 else vent, t)
@@ -276,7 +277,7 @@ def middle(m):
     m.prism("shell", [(3.98, .02), (3.97, .03)], SLATE, flat, SIDES_N, cap=deck)
     m.prism("shell", [(1.12, .02), (1.12, .3), (1.0, .4)], SLATE, plate, 8, cap=hub)
     m.prism("shell", [(.62, .4), (.62, .72), (.42, .9)], STEEL, vent, 8, cap=hub)
-    m.prism("carousel", [(1.9, .34), (1.98, .42), (1.98, .5), (1.86, .56)], STEEL, flat, SIDES_N, cap=hub)
+    m.prism("carousel", [(.002, .34), (1.9, .34), (1.98, .42), (1.98, .5), (1.86, .56)], STEEL, flat, SIDES_N, cap=hub)
     for k, rgb in enumerate(FLASKS):
         a = k * np.pi / 3
         at = yaw(a) @ np.array((0, .56, -1.52))
@@ -285,23 +286,24 @@ def middle(m):
             lit = node != "carousel"
             m.prism(node, [(.2 + .008 * lit, .07), (.2 + .008 * lit, .5 + .012 * lit)], STEEL, paint, 8, cap=paint, at=(0, 0, 0) if lit else at)
         m.prism("flask", [(.25, .07), (.25, .56), (.11, .78), (.11, .94)], STEEL, bottle, 8, glass=True, at=at)
-        m.prism("carousel", [(.14, .94), (.14, 1.03)], BRONZE, flat, 8, cap=flat, at=at)
-    core = [(.12, -.44), (.36, -.22), (.42, 0), (.36, .22), (.12, .44)]
+        m.prism("carousel", [(.002, .94), (.14, .94), (.14, 1.03)], BRONZE, flat, 8, cap=flat, at=at)
+    core = [(.002, -.44), (.12, -.44), (.36, -.22), (.42, 0), (.36, .22), (.12, .44)]
     m.prism("ember", core, STEEL, dull(CORE), 8, cap=dull(CORE))
     m.prism("core", [(r * 1.04, y * 1.04) for r, y in core], STEEL, shine(CORE), 8, cap=shine(CORE))
     m.prism("beam", [(.07, .4), (.07, 2.0)], STEEL, shine(CORE), 8)
     m.prism("beam", [(.1, -1.12), (.07, -.4)], STEEL, shine(CORE), 8)
     for node, r, colours, turned in (("ringa", .98, BRONZE, 0), ("ringb", .76, STEEL, np.pi / 2)):
-        wide = 2 * (r + .07) * np.tan(np.pi / SIDES_N)
-        for k in range(SIDES_N):
-            t = yaw(turned) @ np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]]) @ yaw(k * STEP)
-            m.box(node, (-wide / 2, -.07, -r - .07), (wide / 2, .07, -r + .03), colours, plate if k % 4 else flat, t, skip=(0, 1))
+        t, hoop = yaw(turned) @ np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]]), Mesh()
+        hoop.serial = m.serial
+        hoop.prism(node, [(r - .03, -.07), (r + .07, -.07), (r + .07, .07), (r - .03, .07), (r - .03, -.07)], colours, plate, SIDES_N)
+        m.serial = hoop.serial
+        m.faces += [(f[0], f[1], [t @ c for c in f[2]], t @ f[3], *f[4:]) for f in hoop.faces]
     lamp = shine((255, 214, 138))
     for node, paint in (("off", dull((255, 214, 138))), ("on", lamp)):
         for k in range(1, SIDES_N):
-            m.box(node, (-.2, .99, -WALL - .15), (.2, 1.06, -WALL - .1), DARK, paint, yaw(k * STEP), skip=(0, 1, 3, 4))
-        m.prism(node, [(.96, 5.04), (1.18, 5.04), (1.18, 5.09)], DARK, paint, SIDES_N)
-        m.prism(node, [(1.02, .31), (1.14, .31), (1.14, .36)], DARK, dull(CORE) if node == "off" else shine(CORE), 8)
+            m.box(node, (-.2, .99, -WALL - .15), (.2, 1.06, -WALL - .1), DARK, paint, yaw(k * STEP))
+        m.prism(node, [(.002, 5.04), (1.18, 5.04), (1.18, 5.09), (.002, 5.09)], DARK, paint, SIDES_N)
+        m.prism(node, [(.002, .31), (1.14, .31), (1.14, .36), (.002, .36)], DARK, dull(CORE) if node == "off" else shine(CORE), 8)
 
 
 # ---------------------------------------------------------------- file
@@ -389,6 +391,8 @@ def write(m, name, clips, places, axis, parents, see="BLEND"):
                 if len(face) == 7:
                     middle, size = face[5], face[6]
                     uv += [((x + f.w * ((c - middle)[0] / size + .5)) / width, (y + f.h * ((c - middle)[2] / size + .5)) / height) for c in corners]
+                elif len(face) == 8:
+                    uv += [((x + u * f.w) / width, (y + v * f.h) / height) for u, v in face[5]]
                 else:
                     c = face[5] * f.w
                     uv += [(x / width, (y + f.h) / height), ((x + f.w) / width, (y + f.h) / height), ((x + f.w - c) / width, y / height), ((x + c) / width, y / height)]
@@ -437,10 +441,12 @@ def write(m, name, clips, places, axis, parents, see="BLEND"):
 
 
 if __name__ == "__main__":
+    from mesh_tidy import settle
     lab = Mesh()
     shell(lab)
     benches(lab)
     middle(lab)
+    settle(lab)
     heart, doses = (0, 2.05, 4), [f"dose{k}" for k in range(6)]
     spots = {n: heart for n in ("core", "ember", "beam", "ringa", "ringb")} | {"flask": (0, 0, 0)}
     spots |= {d: (yaw(k * np.pi / 3) @ np.array((0, .56, -1.52))).tolist() for k, d in enumerate(doses)}

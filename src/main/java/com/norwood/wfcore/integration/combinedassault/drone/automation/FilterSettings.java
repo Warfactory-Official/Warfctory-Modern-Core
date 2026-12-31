@@ -2,6 +2,7 @@ package com.norwood.wfcore.integration.combinedassault.drone.automation;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import net.minecraft.core.Registry;
@@ -18,21 +19,26 @@ import net.neoforged.neoforge.fluids.FluidStack;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.gregtechceu.gtceu.api.cover.filter.CompositeFilter;
 import com.gregtechceu.gtceu.api.cover.filter.Filter;
 import com.gregtechceu.gtceu.api.cover.filter.Filters;
 import com.gregtechceu.gtceu.api.cover.filter.SimpleFluidFilter;
 import com.gregtechceu.gtceu.api.cover.filter.SimpleItemFilter;
 import com.gregtechceu.gtceu.api.cover.filter.SmartItemFilter;
 import com.gregtechceu.gtceu.api.cover.filter.TagFilter;
+import com.gregtechceu.gtceu.common.data.GTItems;
 import com.gregtechceu.gtceu.common.data.item.GTDataComponents;
 import com.wf.wflib.build.api.BlueprintFormat.BlueprintException;
 
 /**
  * A filter item and what it is set to. Matches lose their components.
- * TODO composite filters come out unset.
+ * {@code parts}: the filter items a composite holds, one per slot, null where empty.
  */
-record FilterSettings(Item item, boolean black, boolean loose, List<ItemStack> items, List<FluidStack> fluids, String tags, int smart) {
+record FilterSettings(Item item, boolean black, boolean loose, List<ItemStack> items, List<FluidStack> fluids, String tags, int smart,
+                      List<FilterSettings> parts) {
 
+    /** Composites within composites; one deeper comes out unset. */
+    static final int NESTING = 3;
     private static final int SLOTS = 9;
     private static final int TAGS = 512;
 
@@ -41,6 +47,10 @@ record FilterSettings(Item item, boolean black, boolean loose, List<ItemStack> i
     }
 
     static CompoundTag read(ItemStack stack) {
+        return read(stack, 0);
+    }
+
+    private static CompoundTag read(ItemStack stack, int nesting) {
         CompoundTag tag = new CompoundTag();
         tag.putString("item", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
         if (!is(stack.getItem())) {
@@ -54,9 +64,25 @@ record FilterSettings(Item item, boolean black, boolean loose, List<ItemStack> i
                     .map(match -> match.isEmpty() ? "" : BuiltInRegistries.FLUID.getKey(match.getFluid()) + " " + match.getAmount()).toList());
             case TagFilter<?, ?> expression -> tag.putString("tags", expression.getFilterString());
             case SmartItemFilter smart -> tag.putInt("smart", smart.getFilterMode().ordinal());
+            case CompositeFilter<?> composite when nesting < NESTING -> parts(tag, composite.getFilters(), nesting);
             default -> {}
         }
         return tag;
+    }
+
+    private static void parts(CompoundTag tag, Filter<?>[] filters, int nesting) {
+        ListTag list = new ListTag();
+        int used = 0;
+        for (Filter<?> part : filters) {
+            list.add(part == null ? new CompoundTag() : read(part.getFilterItemStack(), nesting + 1));
+            used = part == null ? used : list.size();
+        }
+        while (list.size() > used) {
+            list.removeLast();
+        }
+        if (used > 0) {
+            tag.put("parts", list);
+        }
     }
 
     private static void matches(CompoundTag tag, boolean black, boolean loose, List<String> matches) {
@@ -68,6 +94,10 @@ record FilterSettings(Item item, boolean black, boolean loose, List<ItemStack> i
     }
 
     static FilterSettings parse(CompoundTag tag) throws BlueprintException {
+        return parse(tag, 0);
+    }
+
+    private static FilterSettings parse(CompoundTag tag, int nesting) throws BlueprintException {
         Item item = CoverSettings.item(tag);
         boolean solid = Filters.isValidFilter(ItemStack.class, item);
         if (!is(item)) {
@@ -91,7 +121,33 @@ record FilterSettings(Item item, boolean black, boolean loose, List<ItemStack> i
         if (matches.size() > SLOTS || tags.length() > TAGS || smart < 0 || smart >= SmartItemFilter.SmartFilteringMode.values().length) {
             throw new BlueprintException("blueprint has a bad filter");
         }
-        return new FilterSettings(item, tag.getBoolean("black"), tag.getBoolean("loose"), items, fluids, tags, smart);
+        ListTag held = tag.getList("parts", Tag.TAG_COMPOUND);
+        boolean composite = item == GTItems.COMPOSITE_ITEM_FILTER.get() || item == GTItems.COMPOSITE_FLUID_FILTER.get();
+        if (!held.isEmpty() && (!composite || nesting >= NESTING || held.size() > SLOTS)) {
+            throw new BlueprintException("blueprint has a bad filter");
+        }
+        List<FilterSettings> parts = new ArrayList<>();
+        for (int i = 0; i < held.size(); i++) {
+            CompoundTag its = held.getCompound(i);
+            FilterSettings part = its.isEmpty() ? null : parse(its, nesting + 1);
+            if (part != null && !Filters.isValidFilter(solid ? ItemStack.class : FluidStack.class, part.item())) {
+                throw new BlueprintException("blueprint has a bad filter");
+            }
+            parts.add(part);
+        }
+        return new FilterSettings(item, tag.getBoolean("black"), tag.getBoolean("loose"), items, fluids, tags, smart, parts);
+    }
+
+    /** This filter and every filter inside it. */
+    List<Item> cost() {
+        List<Item> out = new ArrayList<>();
+        out.add(item);
+        for (FilterSettings part : parts) {
+            if (part != null) {
+                out.addAll(part.cost());
+            }
+        }
+        return out;
     }
 
     @Nullable
@@ -127,6 +183,19 @@ record FilterSettings(Item item, boolean black, boolean loose, List<ItemStack> i
             case TagFilter<?, ?> expression -> expression.setFilterString(tags);
             case SmartItemFilter smartFilter -> stack.set(GTDataComponents.SMART_ITEM_FILTER,
                     new SmartItemFilter(SmartItemFilter.SmartFilteringMode.values()[smart]));
+            case CompositeFilter<?> composite when !parts.isEmpty() -> {
+                List<ItemStack> slots = new ArrayList<>(Collections.nCopies(SLOTS, ItemStack.EMPTY));
+                for (int i = 0; i < parts.size(); i++) {
+                    if (parts.get(i) != null) {
+                        slots.set(i, parts.get(i).stack());
+                    }
+                }
+                if (fluids.isEmpty()) {
+                    stack.set(GTDataComponents.COMPOSITE_ITEM_FILTER, new CompositeFilter<>(slots, ItemStack.class));
+                } else {
+                    stack.set(GTDataComponents.COMPOSITE_FLUID_FILTER, new CompositeFilter<>(slots, FluidStack.class));
+                }
+            }
             default -> {}
         }
         return stack;

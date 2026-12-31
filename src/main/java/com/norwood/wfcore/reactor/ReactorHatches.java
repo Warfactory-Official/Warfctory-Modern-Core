@@ -246,11 +246,23 @@ public final class ReactorHatches {
 
     /** Takes {@code eu} from the energy input hatches, all or nothing. */
     public boolean consume(long eu) {
+        return consume(eu, 0);
+    }
+
+    /** {@link #consume(long)}, but never below {@code keep} in the hatches. */
+    public boolean consume(long eu, long keep) {
         long stored = 0;
         for (IEnergyContainer supply : supplies) stored += supply.getEnergyStored();
-        if (stored < eu) return false;
+        if (stored < eu + keep) return false;
         for (IEnergyContainer supply : supplies) eu += supply.changeEnergy(-Math.min(eu, supply.getEnergyStored()));
         return true;
+    }
+
+    /** EU per tick the energy input hatches can take in. */
+    public long inputLimit() {
+        long total = 0;
+        for (IEnergyContainer supply : supplies) total += supply.getInputVoltage() * supply.getInputAmperage();
+        return total;
     }
 
     /** EU per tick the energy output hatches can pass on. */

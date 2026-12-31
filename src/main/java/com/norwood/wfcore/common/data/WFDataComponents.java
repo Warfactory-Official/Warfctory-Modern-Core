@@ -81,6 +81,13 @@ public final class WFDataComponents {
                             .persistent(ResourceLocation.CODEC)
                             .networkSynchronized(ResourceLocation.STREAM_CODEC));
 
+    /** What a stamping die presses. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ResourceLocation>> DIE_SHAPE =
+            DATA_COMPONENTS.registerComponentType("die_shape",
+                    builder -> builder
+                            .persistent(ResourceLocation.CODEC)
+                            .networkSynchronized(ResourceLocation.STREAM_CODEC));
+
     private WFDataComponents() {}
 
     /** Convenience for the datagen/lang side, mirroring {@link WFCore#id}. */

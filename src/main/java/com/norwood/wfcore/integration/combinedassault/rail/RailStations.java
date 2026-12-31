@@ -132,7 +132,7 @@ public final class RailStations {
                             .build();
                 })
                 .workableCasingModel(GTCEu.id("block/casings/solid/" + grade.texture),
-                        GTCEu.id("block/multiblock/multiblock_workable"))
+                        WFCore.id("block/multiblock/" + name))
                 .register();
     }
 

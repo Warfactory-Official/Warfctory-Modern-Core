@@ -191,8 +191,11 @@ public final class DepositType {
         }
 
 
-        /** The material's GregTech ore overlay, icon set parents included. */
-        public Builder overlay(Material material) {
+        /**
+         * The material's GregTech ore overlay, icon set parents included. Not an {@code overlay} overload: KubeJS picks
+         * it for strings, before materials exist.
+         */
+        public Builder oreOverlay(Material material) {
             this.overlayMaterial = material;
             return this;
         }

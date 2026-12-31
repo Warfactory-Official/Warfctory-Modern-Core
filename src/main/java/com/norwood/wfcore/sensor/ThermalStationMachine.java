@@ -1,8 +1,12 @@
 package com.norwood.wfcore.sensor;
 
 import net.minecraft.util.Mth;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 import com.gregtechceu.gtceu.api.blockentity.BlockEntityCreationInfo;
+import com.norwood.wfcore.common.sound.WFSounds;
+import com.norwood.wfcore.sensor.client.MotorLoop;
 import com.wf.wflib.recon.api.Band;
 import com.wf.wflib.recon.api.SensorSpec;
 
@@ -28,6 +32,7 @@ public class ThermalStationMachine extends ContactStationMachine {
     private static final int START = 300;
 
     private float yaw, pitch;
+    private float heardYaw, heardPitch, turning;
     private double aimedAt;
 
     public ThermalStationMachine(BlockEntityCreationInfo info) {
@@ -78,11 +83,13 @@ public class ThermalStationMachine extends ContactStationMachine {
 
     private static final float TURN = 2.5F, TILT = 1.2F, SWEEP = 160, STEEPEST = 35;
     private static final int SWEEP_TICKS = 720, FORGET = 100;
+    /** Fastest of a sweep, degrees a tick. */
+    private static final float SWEEP_RATE = (float) (SWEEP * 2 * Math.PI / SWEEP_TICKS);
 
     /** Turns the head on to {@code now}: after the nearest contact, else sweeping. */
     public void aim(double now) {
         float step = (float) Math.clamp(now - aimedAt, 0, FORGET);
-        aimedAt = now;
+        aimedAt = Math.max(aimedAt, now);
         if (!getStatus().runs()) {
             return;
         }
@@ -96,6 +103,17 @@ public class ThermalStationMachine extends ContactStationMachine {
         }
         yaw = Mth.approachDegrees(yaw, toYaw, TURN * step);
         pitch = Mth.approach(pitch, toPitch, TILT * step);
+    }
+
+    @Override
+    @OnlyIn(Dist.CLIENT)
+    public void clientTick() {
+        super.clientTick();
+        aim(getLevel().getGameTime());
+        turning = Math.min(1, (Mth.degreesDifferenceAbs(heardYaw, yaw) + Math.abs(pitch - heardPitch)) / SWEEP_RATE);
+        heardYaw = yaw;
+        heardPitch = pitch;
+        MotorLoop.keep(this, WFSounds.SENSOR_HEAD_MOTOR.get(), 10, 2, 1, () -> turning);
     }
 
     /** Degrees clockwise from the front. */

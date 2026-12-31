@@ -18,6 +18,7 @@ import com.gregtechceu.gtceu.api.misc.EnergyContainerList;
 import com.gregtechceu.gtceu.api.sync_system.annotations.SaveField;
 import com.gregtechceu.gtceu.api.sync_system.annotations.SyncToClient;
 import com.gregtechceu.gtceu.common.machine.multiblock.part.MaintenanceHatchPartMachine;
+import com.norwood.wfcore.common.machine.ControllerFront;
 import com.wf.wflib.core.api.ChunkTicketOps;
 import com.wf.wflib.recon.api.GridNode;
 import com.wf.wflib.recon.api.HubIndex;
@@ -303,6 +304,7 @@ public abstract class SensorStationMachine extends MultiblockControllerMachine i
     private void setStatus(Status next) {
         if (status != next.ordinal()) {
             status = next.ordinal();
+            ControllerFront.show(this, next.runs(), !next.runs() && next != Status.UNFORMED);
             from = progress;
             since = getLevel().getGameTime();
             syncDataHolder.markClientSyncFieldDirty("status");

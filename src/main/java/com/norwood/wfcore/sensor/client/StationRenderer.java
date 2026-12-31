@@ -42,6 +42,8 @@ abstract class StationRenderer<T extends SensorStationMachine> implements BlockE
 
     abstract void pose(T station, float partialTick, NodeTable nodes, Matrix4f[] palette);
 
+    void more(T station, float partialTick, Matrix4f at, int light) {}
+
     static boolean lampLit(SensorStationMachine station, float partialTick) {
         long now = station.getLevel().getGameTime();
         return switch (station.getStatus()) {
@@ -75,11 +77,17 @@ abstract class StationRenderer<T extends SensorStationMachine> implements BlockE
                     OverlayTexture.NO_OVERLAY, 0xFFFFFFFF, DirectPass.LEVEL, VariantUv.NONE, TextureSlots.NONE, DrawLook.BODY, Paint.NONE,
                     model.paintReference(), null);
         }
+        more(station, partialTick, new Matrix4f(pose.last().pose()).translate(0, -1, 0), lit);
         pose.translate(0, 0.5F, -0.5F - PROUD);
         pose.mulPose(Axis.YP.rotationDegrees(180));
         WorldScreens.draw(pose, buffers, station, display.layout, subject -> subject == display.subject ? station : null, SCREEN_WIDTH,
                 SCREEN_HEIGHT, StationDisplay.WIDTH, DISPLAY_FPS);
         pose.popPose();
+    }
+
+    @Override
+    public boolean shouldRenderOffScreen(T station) {
+        return true;
     }
 
     @Override

@@ -11,10 +11,7 @@
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
           "all": "wfcore:block/casings/machine_casing_turbine_titanium",
-          "overlay_front": "gtceu:block/machines/assembler/overlay_front",
-          "overlay_front_emissive": "gtceu:block/machines/assembler/overlay_front_emissive",
-          "overlay_top": "gtceu:block/machines/assembler/overlay_top",
-          "overlay_top_emissive": "gtceu:block/machines/assembler/overlay_top_emissive"
+          "overlay_front": "wfcore:block/multiblock/helicopter_assembler/overlay_front"
         }
       }
     },
@@ -23,10 +20,8 @@
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
           "all": "wfcore:block/casings/machine_casing_turbine_titanium",
-          "overlay_front": "gtceu:block/machines/assembler/overlay_front_paused",
-          "overlay_front_emissive": "gtceu:block/machines/assembler/overlay_front_paused_emissive",
-          "overlay_top": "gtceu:block/machines/assembler/overlay_top",
-          "overlay_top_emissive": "gtceu:block/machines/assembler/overlay_top_emissive"
+          "overlay_front": "wfcore:block/multiblock/helicopter_assembler/overlay_front_paused",
+          "overlay_front_emissive": "wfcore:block/multiblock/helicopter_assembler/overlay_front_paused_emissive"
         }
       }
     },
@@ -35,10 +30,8 @@
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
           "all": "wfcore:block/casings/machine_casing_turbine_titanium",
-          "overlay_front": "gtceu:block/machines/assembler/overlay_front_active",
-          "overlay_front_emissive": "gtceu:block/machines/assembler/overlay_front_active_emissive",
-          "overlay_top": "gtceu:block/machines/assembler/overlay_top_active",
-          "overlay_top_emissive": "gtceu:block/machines/assembler/overlay_top_active_emissive"
+          "overlay_front": "wfcore:block/multiblock/helicopter_assembler/overlay_front_active",
+          "overlay_front_emissive": "wfcore:block/multiblock/helicopter_assembler/overlay_front_active_emissive"
         }
       }
     },
@@ -47,10 +40,8 @@
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
           "all": "wfcore:block/casings/machine_casing_turbine_titanium",
-          "overlay_front": "gtceu:block/machines/assembler/overlay_front_active",
-          "overlay_front_emissive": "gtceu:block/machines/assembler/overlay_front_active_emissive",
-          "overlay_top": "gtceu:block/machines/assembler/overlay_top_active",
-          "overlay_top_emissive": "gtceu:block/machines/assembler/overlay_top_active_emissive"
+          "overlay_front": "wfcore:block/multiblock/helicopter_assembler/overlay_front_active",
+          "overlay_front_emissive": "wfcore:block/multiblock/helicopter_assembler/overlay_front_active_emissive"
         }
       }
     }
