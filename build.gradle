@@ -61,11 +61,11 @@ repositories {
     maven { name = 'JitPack'; url = 'https://jitpack.io'; content { includeGroupAndSubgroups 'com.github' } }
     maven { name = 'KosmX'; url = 'https://maven.kosmx.dev/'; content { includeGroup 'dev.kosmx.player-anim' } }
     // mavenLocal before remote snapshot: local publish wins at equal version.
-    mavenLocal { content { includeGroup 'com.wf.wflib'; includeGroup 'com.wf.combinedassault'; includeGroup 'com.flansmod.warforge' } }
+    mavenLocal { content { includeGroup 'com.wf.wflib'; includeGroup 'com.wf.combinedassault'; includeGroup 'com.wf.wfweight'; includeGroup 'com.flansmod.warforge' } }
     maven {
         name = 'Warfactory Snapshots'
         url = 'https://repo.warfactory.co/snapshots'
-        content { includeGroup 'com.wf.wflib'; includeGroup 'com.wf.ahf'; includeGroup 'com.wf.gemrender'; includeGroup 'com.wf.tessellate'; includeGroup 'com.wf.combinedassault'; includeGroup 'com.flansmod.warforge' }
+        content { includeGroup 'com.wf.wflib'; includeGroup 'com.wf.ahf'; includeGroup 'com.wf.gemrender'; includeGroup 'com.wf.tessellate'; includeGroup 'com.wf.combinedassault'; includeGroup 'com.wf.wfweight'; includeGroup 'com.flansmod.warforge' }
     }
     flatDir { dirs 'libs' }
     mavenCentral()
@@ -233,7 +233,7 @@ dependencies {
     // --- Clustering (radar DBSCAN) -----------------------------------------------------------
     implementation 'org.apache.commons:commons-math3:3.6.1'
     jarJar(implementation('org.apache.commons:commons-math3:[3.6.1,4.0)') { version { prefer '3.6.1' } })
-    // Dev runs: plain jar on implementation is invisible to the mod layer => NoClassDefFoundError (cf. snakeyaml below).
+    // Dev runs: plain jar on implementation is invisible to the mod layer => NoClassDefFoundError.
     additionalRuntimeClasspath 'org.apache.commons:commons-math3:3.6.1'
 
     // --- Title video (H.264, pure Java) --------------------------------------------------------
@@ -252,11 +252,9 @@ dependencies {
     compileOnly("dev.latvian.mods:kubejs-neoforge:${kubejs_version}") { transitive = false }
     compileOnly("dev.latvian.mods:rhino:${rhino_version}") { transitive = false }
     compileOnly("maven.modrinth:iris:${iris_version}") { transitive = false }
-    // Built from ~/projects/wf2-21/Ultimate-Weight versions/1.21.1/neoforge.
-    compileOnly files('libs/wfweight-1.21.1-NeoForge-1.0.0.jar')
-    localRuntime files('libs/wfweight-1.21.1-NeoForge-1.0.0.jar')
-    // wfweight dev jar lacks its shaded snakeyaml. localRuntime => boot module, invisible to the TRANSFORMER layer.
-    additionalRuntimeClasspath 'org.yaml:snakeyaml:2.6'
+    compileOnly "com.wf.wfweight:wfweight-1.21.1-neoforge:${wfweight_version}-SNAPSHOT"
+    // @jar = shaded (toml); module runtime variant = -dev jar without it.
+    localRuntime "com.wf.wfweight:wfweight-1.21.1-neoforge:${wfweight_version}-SNAPSHOT@jar"
 
     // --- Worldgen stack ----------------------------------------------------------------------
     // Datapack engines for wf_worldgen.
