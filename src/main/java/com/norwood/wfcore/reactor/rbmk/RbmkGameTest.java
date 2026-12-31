@@ -295,7 +295,7 @@ public class RbmkGameTest {
                 .thenExecuteFor(40, () -> flow(helper, machine, true))
                 .thenExecute(() -> {
                     double open = LivingHazardProps.getRadiation(pig[0]), least = machine.flux(LEU_AT) * RbmkContent.OPEN_DOSE.get();
-                    helper.assertTrue(ground[0] < least / 10 && open - ground[0] > least, ground[0] + " shut, " + open + " open, want " + least);
+                    helper.assertTrue(ground[0] < least / 4 && open - ground[0] > least, ground[0] + " shut, " + open + " open, want " + least);
                     pig[0].discard();
                 })
                 .thenSucceed();

@@ -1,5 +1,6 @@
 package com.norwood.wfcore.common.data;
 
+import com.norwood.wfcore.air.AirContent;
 import com.norwood.wfcore.bombcore.BombContent;
 import com.norwood.wfcore.pipeline.Pipelines;
 import com.norwood.wfcore.powerline.PowerLines;
@@ -31,5 +32,6 @@ public final class WFContent {
         ReactorContent.init();
         PowerContent.init();
         GlyphidContent.init();
+        AirContent.init();
     }
 }

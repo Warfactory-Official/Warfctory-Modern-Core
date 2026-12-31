@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "wfcore:block/machine/air_collector",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "wfcore:block/machine/air_collector"
+    },
+    "facing=south": {
+      "model": "wfcore:block/machine/air_collector",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "wfcore:block/machine/air_collector",
+      "y": 270
+    }
+  }
+}

@@ -21,7 +21,7 @@ import org.joml.Vector3f;
 /** Copper on the tower, the receiver on top and the light that falls on it. */
 class SolarisRenderer implements BlockEntityRenderer<SolarisMachine> {
 
-    private static final int WHITE = 0xFFFFFFFF, COLD = 0xFF4A4038, WARM = 0xFFE8641C, HOT = 0xFFFFD27A;
+    private static final int WHITE = 0xFFFFFFFF, COLD = 0xFF4A4038, WARM = 0xFFFF7A28, HOT = 0xFFFFE9A8;
     private static final int BELT_EVERY = 3;
     private static final float BEAM = 0.55F;
 

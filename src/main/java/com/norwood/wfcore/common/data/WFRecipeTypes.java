@@ -46,8 +46,6 @@ public class WFRecipeTypes {
     public static GTRecipeTypeEntry MISSILE_FACTORY;
     public static GTRecipeTypeEntry PRIMITIVE_ALLOYER;
     public static GTRecipeTypeEntry STRANDCASTER;
-    public static GTRecipeTypeEntry GAS_EXTRACTOR;
-    public static GTRecipeTypeEntry MOB_FARMER;
 
     public static void init() {
         LARGE_BLAST_FURNACE = WF_MACHINES.recipeType("large_blast_furnace", GTRecipeTypes.MULTIBLOCK)
@@ -107,23 +105,6 @@ public class WFRecipeTypes {
                 .setMaxIOSize(0, 1, 2, 0)
                 .UI(builder -> builder.setProgressBar(GTGuiTextures.PROGRESS_ARROW))
                 .setSound(GTSoundEntries.COOLING)
-                .register();
-
-        // Gas Extractor: an air/gas collector. Which gas to collect is selected with a Programmed Circuit in
-        // the Item Input Bus (recipes gate on it via `.circuit(n)`), which is a not-consumed item input — so
-        // item inputs are sized for the circuit plus a couple of real inputs. It can also process items+fluids
-        // and outputs both. Recipes are authored entirely in KubeJS on `wfcore:gas_extractor`.
-        GAS_EXTRACTOR = WF_MACHINES.recipeType("gas_extractor", GTRecipeTypes.MULTIBLOCK)
-                .setMaxIOSize(3, 3, 3, 3)
-                .UI(builder -> builder.setProgressBar(GTGuiTextures.PROGRESS_ARROW))
-                .setSound(GTSoundEntries.COMPRESSOR)
-                .register();
-
-
-        MOB_FARMER = WF_MACHINES.recipeType("mob_farmer", GTRecipeTypes.MULTIBLOCK)
-                .setMaxIOSize(2, 6, 1, 0)
-                .UI(builder -> builder.setProgressBar(GTGuiTextures.PROGRESS_ARROW))
-                .setSound(GTSoundEntries.MACERATOR)
                 .register();
     }
 

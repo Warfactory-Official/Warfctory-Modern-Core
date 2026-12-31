@@ -161,6 +161,6 @@ Oracle: `GTNewHorizons/GT5-Unofficial@f07520bf4` `TurbineStatCalculator`, `MTELa
 - PWR primary pump cap 100k EU/t (flattens sodium at 16^3), exchanger 97 % + superheated steam: not ruled.
 - PWR controller broken => coolant charge lost.
 - RTG pellets Sr-90 12 EU/t 21 d, Pu-238 32 EU/t 14 d, Po-210 64 EU/t 3 d: not ruled.
-- Glyphid farm in (`WFGlyphids`); yields, pace, strain figures: not ruled. Air collector: not built.
+- Glyphid farm in (`WFGlyphids`); yields, pace, strain figures: not ruled. Air collector in (`WFAir`, `WFReactors` `air_collector`); yields, power, filter life: not ruled.
 - Growing tower yields, light + burn figures of Solaris: not ruled.
 - Refurbish loss (30 % proposed).

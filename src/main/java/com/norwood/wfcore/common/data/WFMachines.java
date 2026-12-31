@@ -100,7 +100,6 @@ public class WFMachines {
     public static MachineEntry<MultiblockMachineDefinition> LARGE_BLAST_FURNACE;
     public static MachineEntry<MultiblockMachineDefinition> PRIMITIVE_ALLOYER;
     public static MachineEntry<MultiblockMachineDefinition> STRANDCASTER;
-    public static MachineEntry<MultiblockMachineDefinition> GAS_EXTRACTOR;
     public static MachineEntry<MultiblockMachineDefinition> RESEARCH_UNIT;
     public static MachineEntry<MultiblockMachineDefinition> RADAR;
     public static MachineEntry<MultiblockMachineDefinition> SEISMIC_RADAR;
@@ -117,7 +116,6 @@ public class WFMachines {
     public static MachineEntry<MultiblockMachineDefinition> STEAM_WIREMILL;
     public static MachineEntry<MultiblockMachineDefinition> MISSILE_FACTORY;
     public static MachineEntry<MultiblockMachineDefinition> MISSILE_LAUNCHER;
-    public static MachineEntry<MultiblockMachineDefinition> MOB_FARMER;
     public static MachineEntry<MultiblockMachineDefinition> CRAFTING_STATION;
 
     // JEI preview stages for the Large Blast Furnace, laid out to match its pattern's axes
@@ -611,40 +609,6 @@ public class WFMachines {
                         WFCore.id("block/multiblock/strandcaster"))
                         .andThen(b -> b.addDynamicRenderer(DynamicRenderHelper::makeRecipeFluidAreaRender)))
                 .hasBER(true)
-                .register();
-
-        GAS_EXTRACTOR = WF_MACHINES.multiblock("gas_extractor", WorkableElectricMultiblockMachine::new)
-                .langValue("Large Gas Extractor")
-                .rotationState(RotationState.NON_Y_AXIS)
-                .recipeType(WFRecipeTypes.GAS_EXTRACTOR)
-                .recipeModifier(GTRecipeModifiers.OC_NON_PERFECT)
-                .appearanceBlock(GTBlocks.CASING_STAINLESS_CLEAN)
-                .pattern(definition -> {
-                    var pattern = MultiblockPatternBuilder.start(
-                                RelativeDirection.RIGHT, RelativeDirection.UP, RelativeDirection.FRONT);
-                    for (String[] aisle : GasExtractorStructure.AISLES) {
-                        pattern.slice(aisle);
-                    }
-                    return pattern
-                            .where('S', controller(blocks(definition.getBlock())))
-                            .where('A', blocks(GTBlocks.STEEL_HULL.get())) // gtceu:steel_machine_casing x40
-                            .where('B', blocks(GTBlocks.CASING_STEEL_PIPE.get())) // gtceu:steel_pipe_casing x34
-                            .where('C', blocks(GTBlocks.CASING_STEEL_SOLID.get()) // gtceu:solid_machine_casing x44
-                                    .or(abilities(PartAbility.INPUT_ENERGY).setMinGlobalLimited(1)
-                                            .setMaxGlobalLimited(2))
-                                    .or(abilities(PartAbility.IMPORT_ITEMS).setMaxGlobalLimited(2))
-                                    .or(abilities(PartAbility.EXPORT_ITEMS).setMaxGlobalLimited(2))
-                                    .or(abilities(PartAbility.IMPORT_FLUIDS).setMaxGlobalLimited(3))
-                                    .or(abilities(PartAbility.EXPORT_FLUIDS).setMaxGlobalLimited(3)))
-                            .where('D', frames(WFMaterials.GalvanizedSteel)) // wfcore:galvanized_steel_frame x16
-                            .where('E', blocks(WFBlocks.GALVANIZED_STEEL_CASING.get())) // gtceu:atomic_casing x42
-                            .where('F', blocks(GTBlocks.CASING_STAINLESS_CLEAN.get())) // gtceu:clean_machine_casing x80
-                            .where('G', frames(GTMaterials.StainlessSteel)) // gtceu:stainless_steel_frame x16
-                            .where(' ', any())
-                            .build();
-                })
-                .workableCasingModel(GTCEu.id("block/casings/solid/machine_casing_clean_stainless_steel"),
-                        WFCore.id("block/multiblock/gas_extractor"))
                 .register();
 
         RADAR = WF_MACHINES.multiblock("radar", RadarMachine::new)
@@ -1318,46 +1282,6 @@ public class WFMachines {
                 // Reinforced Stainless casing hull with the assembler front, matching the silo's E-casing.
                 .workableCasingModel(WFCore.id("block/casings/reinforced_stainless_casing"),
                         WFCore.id("block/multiblock/missile_launcher"))
-                .register();
-
-        MOB_FARMER = WF_MACHINES.multiblock("mob_farmer", WorkableElectricMultiblockMachine::new)
-                .langValue("Mob Farmer")
-                .rotationState(RotationState.NON_Y_AXIS)
-                .recipeType(WFRecipeTypes.MOB_FARMER)
-                .recipeModifier(GTRecipeModifiers.OC_NON_PERFECT)
-                .appearanceBlock(GTBlocks.MACHINE_CASING_MV)
-                .pattern(definition -> {
-                    final String[][] AISLES = {
-                            { "AAA", "BBB", "CBC", " B " },
-                            { "AAA", "B B", "C C", " B " },
-                            { "AAA", "B B", "C C", " B " },
-                            { "AAA", "B B", "C C", " B " },
-                            { "AAA", "B B", "C C", " B " },
-                            { "AAA", "B B", "C C", " B " },
-                            { "AAA", "BBB", "BBB", "BBB" },
-                            { "AAA", "B S", "B B", "BBB" },
-                            { "AAA", "BBB", "BBB", "BBB" },
-                    };
-                    var pattern = MultiblockPatternBuilder.start(
-                                RelativeDirection.RIGHT, RelativeDirection.UP, RelativeDirection.FRONT);
-                    for (String[] aisle : AISLES) {
-                        pattern.slice(aisle);
-                    }
-                    return pattern
-                            .where('S', controller(blocks(definition.getBlock())))
-                            .where('A', blocks(GTBlocks.MACHINE_CASING_MV.get())) // MV hull
-                            .where('B', blocks(GTBlocks.CASING_STEEL_SOLID.get()) // steel casing + hatches
-                                    .or(abilities(PartAbility.IMPORT_FLUIDS).setMinGlobalLimited(1))
-                                    .or(abilities(PartAbility.INPUT_ENERGY).setMinGlobalLimited(1)
-                                            .setMaxGlobalLimited(2))
-                                    .or(abilities(PartAbility.IMPORT_ITEMS).setMinGlobalLimited(1))
-                                    .or(abilities(PartAbility.EXPORT_ITEMS).setMinGlobalLimited(1)))
-                            .where('C', frames(GTMaterials.Steel)) // cage bars
-                            .where(' ', any())
-                            .build();
-                })
-                .workableCasingModel(GTCEu.id("block/casings/voltage/mv/side"),
-                        WFCore.id("block/multiblock/mob_farmer"))
                 .register();
 
         if (WarforgeIntegration.isLoaded()) {

@@ -195,9 +195,12 @@ public class GlyphidGameTest {
         helper.runAfterDelay(45, () -> {
             helper.assertTrue(row.readout(IncubatorMachine.BUSY) == 1, "busy " + row.readout(IncubatorMachine.BUSY));
             on.set(false);
+        });
+        helper.runAfterDelay(90, () -> {
+            helper.assertTrue(row.readout(IncubatorMachine.STATE) == IncubatorMachine.NO_POWER, "state " + row.readout(IncubatorMachine.STATE));
             row.ripen(0);
         });
-        helper.runAfterDelay(50, () -> helper.succeedWhen(() -> helper.assertTrue(
+        helper.runAfterDelay(95, () -> helper.succeedWhen(() -> helper.assertTrue(
                 helper.getLevel().getEntitiesOfClass(EntityGlyphid.class, near).size() == 1 && row.egg(0) == null && made(row, stack -> !stack.isEmpty()) == 0, "nothing hatched")));
     }
 

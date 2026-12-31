@@ -6,6 +6,7 @@ import com.gregtechceu.gtceu.api.addon.GTAddon;
 import com.gregtechceu.gtceu.api.addon.IGTAddon;
 import com.gregtechceu.gtceu.api.registry.registrate.GTRegistrate;
 
+import com.norwood.wfcore.air.AirContent;
 import com.norwood.wfcore.common.data.VehicleFactoryRecipes;
 import com.norwood.wfcore.common.data.WFAcRecipes;
 import com.norwood.wfcore.common.data.WFGunAlloys;
@@ -34,6 +35,7 @@ public class WfCoreAddon implements IGTAddon {
         ReactorContent.addRecipes(provider);
         PowerContent.addRecipes(provider);
         GlyphidContent.addRecipes(provider);
+        AirContent.addRecipes(provider);
         WFAcRecipes.addRecipes(provider);
     }
 }

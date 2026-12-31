@@ -156,6 +156,17 @@ public final class ReactorHatches {
         return push(fluid, amount, FluidAction.EXECUTE);
     }
 
+    /** Like {@link #fill}, but into one tank only: that holding {@code fluid}, else an empty one. */
+    public int pour(Fluid fluid, int amount) {
+        IFluidHandler empty = null;
+        for (IFluidHandler tank : fluidsOut) {
+            FluidStack held = tank.getFluidInTank(0);
+            if (held.is(fluid)) return tank.fill(new FluidStack(fluid, amount), FluidAction.EXECUTE);
+            if (empty == null && held.isEmpty() && tank.fill(new FluidStack(fluid, 1), FluidAction.SIMULATE) > 0) empty = tank;
+        }
+        return empty == null ? 0 : empty.fill(new FluidStack(fluid, amount), FluidAction.EXECUTE);
+    }
+
     /** With several output hatches, one takes only {@code fluid}: that holding it, else one locked to it, else the lowest empty one. */
     public void reserve(Fluid fluid) {
         reserved = fluid;

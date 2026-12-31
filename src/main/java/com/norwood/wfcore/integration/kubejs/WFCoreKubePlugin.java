@@ -23,6 +23,7 @@ public class WFCoreKubePlugin implements KubeJSPlugin {
             bindings.add("WFReactors", new WFReactorBindings());
             bindings.add("WFRtg", new com.norwood.wfcore.power.rtg.RtgBindings());
             bindings.add("WFGlyphids", new com.norwood.wfcore.glyphid.GlyphidBindings());
+            bindings.add("WFAir", new com.norwood.wfcore.air.AirBindings());
             bindings.add("WFPress", new WFPressBindings());
         }
     }
