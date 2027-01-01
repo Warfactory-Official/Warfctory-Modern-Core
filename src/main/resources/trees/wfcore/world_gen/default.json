@@ -1,0 +1,50 @@
+[
+  {
+    "select": {
+      "name": "minecraft:.*",
+      "tag": "#minecraft:is_forest"
+    },
+    "apply": {
+      "species": {
+        "method": "splice_before",
+        "random": {
+          "wfcore:rubber": 1,
+          "...": 14
+        }
+      }
+    }
+  },
+  {
+    "select": {
+      "name": "minecraft:.*",
+      "tag": "#c:is_swamp"
+    },
+    "apply": {
+      "species": {
+        "method": "splice_before",
+        "random": {
+          "wfcore:rubber": 3,
+          "wfcore:rubber_fig": 1,
+          "...": 12
+        }
+      }
+    }
+  },
+  {
+    "select": {
+      "name": "minecraft:.*",
+      "tag": "#minecraft:is_jungle"
+    },
+    "apply": {
+      "species": {
+        "method": "splice_before",
+        "random": {
+          "wfcore:rubber": 2,
+          "wfcore:panama_rubber": 2,
+          "wfcore:rubber_fig": 1,
+          "...": 35
+        }
+      }
+    }
+  }
+]

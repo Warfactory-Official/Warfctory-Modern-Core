@@ -1,0 +1,16 @@
+{
+  "values": {
+    "wfcore:panama_rubber_leaves": {
+      "chance": 0.3
+    },
+    "wfcore:rubber_fig_leaves": {
+      "chance": 0.3
+    },
+    "wfcore:panama_rubber_sapling": {
+      "chance": 0.3
+    },
+    "wfcore:rubber_fig_sapling": {
+      "chance": 0.3
+    }
+  }
+}

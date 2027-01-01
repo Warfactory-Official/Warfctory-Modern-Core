@@ -1,0 +1,8 @@
+{
+  "parent": "dynamictrees:block/smartmodel/sapling",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "leaves": "wfcore:block/panama_rubber_leaves",
+    "log": "wfcore:block/panama_rubber_log"
+  }
+}

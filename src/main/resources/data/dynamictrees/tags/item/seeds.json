@@ -1,0 +1,16 @@
+{
+  "values": [
+    {
+      "id": "wfcore:rubber_seed",
+      "required": false
+    },
+    {
+      "id": "wfcore:panama_rubber_seed",
+      "required": false
+    },
+    {
+      "id": "wfcore:rubber_fig_seed",
+      "required": false
+    }
+  ]
+}

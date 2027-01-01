@@ -256,6 +256,7 @@ dependencies {
     compileOnly("dev.latvian.mods:kubejs-neoforge:${kubejs_version}") { transitive = false }
     compileOnly("dev.latvian.mods:rhino:${rhino_version}") { transitive = false }
     compileOnly("maven.modrinth:iris:${iris_version}") { transitive = false }
+    compileOnly("maven.modrinth:dynamictrees:${dynamictrees_version}") { transitive = false }
     compileOnly "com.wf.wfweight:wfweight-1.21.1-neoforge:${wfweight_version}-SNAPSHOT"
     // @jar = shaded (toml); module runtime variant = -dev jar without it.
     localRuntime "com.wf.wfweight:wfweight-1.21.1-neoforge:${wfweight_version}-SNAPSHOT@jar"

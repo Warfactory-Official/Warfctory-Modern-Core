@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "wfcore:block/dense_brittle_charcoal"
+    }
+  }
+}

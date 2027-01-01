@@ -1,0 +1,16 @@
+{
+  "values": [
+    {
+      "id": "wfcore:dynamic_rubber_leaves",
+      "required": false
+    },
+    {
+      "id": "wfcore:dynamic_panama_rubber_leaves",
+      "required": false
+    },
+    {
+      "id": "wfcore:dynamic_rubber_fig_leaves",
+      "required": false
+    }
+  ]
+}

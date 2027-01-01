@@ -1,0 +1,7 @@
+{
+  "loader": "dynamictrees:branch",
+  "textures": {
+    "bark": "wfcore:block/panama_rubber_log",
+    "rings": "wfcore:block/panama_rubber_log_top"
+  }
+}

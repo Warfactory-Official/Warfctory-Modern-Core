@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "wfcore:block/stripped_panama_rubber_log_top",
+    "side": "wfcore:block/stripped_panama_rubber_log"
+  }
+}

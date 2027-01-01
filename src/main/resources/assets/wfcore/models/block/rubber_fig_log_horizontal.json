@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column_horizontal",
+  "textures": {
+    "end": "wfcore:block/rubber_fig_log_top",
+    "side": "wfcore:block/rubber_fig_log"
+  }
+}

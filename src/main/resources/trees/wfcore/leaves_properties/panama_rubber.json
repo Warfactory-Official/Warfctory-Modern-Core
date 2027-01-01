@@ -1,0 +1,5 @@
+{
+  "primitive_leaves": "wfcore:panama_rubber_leaves",
+  "block_registry_name": "wfcore:dynamic_panama_rubber_leaves",
+  "cell_kit": "dynamictrees:acacia"
+}

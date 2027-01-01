@@ -1,0 +1,9 @@
+{
+  "common_leaves": "wfcore:panama_rubber",
+  "common_species": "wfcore:panama_rubber",
+  "primitive_log": "wfcore:panama_rubber_log",
+  "primitive_stripped_log": "wfcore:stripped_panama_rubber_log",
+  "max_branch_radius": 16,
+  "max_signal_depth": 64,
+  "generate_surface_root": true
+}

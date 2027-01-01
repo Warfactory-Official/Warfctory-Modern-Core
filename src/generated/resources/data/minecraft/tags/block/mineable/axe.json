@@ -2,6 +2,12 @@
   "values": [
     "wfcore:pylon_wood",
     "wfcore:pylon_medium_wood",
-    "wfcore:pylon_medium_wood_transformer"
+    "wfcore:pylon_medium_wood_transformer",
+    "wfcore:panama_rubber_log",
+    "wfcore:stripped_panama_rubber_log",
+    "wfcore:rubber_fig_log",
+    "wfcore:stripped_rubber_fig_log",
+    "wfcore:panama_rubber_planks",
+    "wfcore:rubber_fig_planks"
   ]
 }

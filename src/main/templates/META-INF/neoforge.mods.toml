@@ -84,6 +84,14 @@ license = "${mod_license}"
     ordering = "AFTER"
     side = "BOTH"
 
+# Optional: rubber species. AFTER: trees/wfcore populators splice onto DT's.
+[[dependencies.${mod_id}]]
+    modId = "dynamictrees"
+    type = "optional"
+    versionRange = "*"
+    ordering = "AFTER"
+    side = "BOTH"
+
 # Optional: WarForge faction integration (research sharing + chunk reinforcer).
 # Must load before wfcore so its capabilities are registered first.
 [[dependencies.${mod_id}]]

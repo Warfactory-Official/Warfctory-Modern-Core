@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "wfcore:block/panama_rubber_sapling"
+  }
+}

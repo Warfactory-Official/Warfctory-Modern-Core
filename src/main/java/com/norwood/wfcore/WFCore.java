@@ -9,6 +9,7 @@ import com.wf.wflib.core.api.WFSystems;
 import com.wf.wflib.resistance.api.BlockResistances;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
@@ -65,6 +66,8 @@ import com.norwood.wfcore.integration.wfweight.LogisticsRules;
 import com.norwood.wfcore.client.title.TitleConfig;
 import com.norwood.wfcore.config.WFCoreConfig;
 import com.norwood.wfcore.integration.combinedassault.VehicleGate;
+import com.norwood.wfcore.integration.dynamictrees.WfDynamicTrees;
+import com.norwood.wfcore.wood.PyrolyseCharcoal;
 import com.norwood.wfcore.integration.wflib.GasProtection;
 import com.norwood.wfcore.radar.RadarCommands;
 import com.norwood.wfcore.radar.RadarConfig;
@@ -133,6 +136,9 @@ public class WFCore {
         WFParticles.PARTICLE_TYPES.register(modEventBus);
         WFDataComponents.DATA_COMPONENTS.register(modEventBus);
         WFSounds.SOUNDS.register(modEventBus);
+        if (ModList.get().isLoaded("dynamictrees")) {
+            WfDynamicTrees.install(modEventBus);
+        }
 
         // Everything below is on the game bus. Note there is no `register(this)`: WFCore's own listeners
         // are all lambdas on the MOD bus above, so it has no @SubscribeEvent methods — and NeoForge 21.1
@@ -195,6 +201,7 @@ public class WFCore {
     private void commonSetup(final FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
             DieIngredient.registerLookup();
+            PyrolyseCharcoal.registerLookup();
             WFDeposits.registerDefaults();
             LOGGER.info("Deposits: {} type(s), {} node(s), {} region(s); worldgen enabled={} scatter={} rarity={} heal={}",
                     WFDeposits.all().size(), WFDeposits.nodeCount(), WFDeposits.regionCount(),
