@@ -370,7 +370,7 @@ public class GasTurbineMachine extends ReactorMachine implements HeatSource, Rot
         if (dry) points += DRY_WEAR.get();
         for (int slot = COMPRESSOR; slot <= TURBINE; slot++) {
             if (!rack.wear(slot, points)) continue;
-            rack.spend(level, slot, rotorAt(slot), shaft());
+            rack.spend(level, slot, rotorAt(slot), shaft(), WFSounds.TURBINE_BURST.get(), 1.2F);
             setWorkingEnabled(false);
         }
     }

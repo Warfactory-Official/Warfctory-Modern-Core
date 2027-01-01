@@ -98,6 +98,8 @@ public final class WFSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> CRANE_GRAB = register("crane_grab");
     public static final DeferredHolder<SoundEvent, SoundEvent> GAS_TURBINE_RUN = register("gas_turbine_run");
     public static final DeferredHolder<SoundEvent, SoundEvent> TURBINE_BURST = register("turbine_burst");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AIR_FAN_RUN = register("air_fan_run");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AIR_FAN_BREAK = register("air_fan_break");
     public static final DeferredHolder<SoundEvent, SoundEvent> COVER_SLIDE = register("cover_slide");
 
     public static final DeferredHolder<SoundEvent, SoundEvent> ASSEMBLY_WELD = register("assembly_weld");

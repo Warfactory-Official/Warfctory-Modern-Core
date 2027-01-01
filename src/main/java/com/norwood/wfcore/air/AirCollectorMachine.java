@@ -30,6 +30,7 @@ import net.neoforged.neoforge.common.Tags;
 
 import com.norwood.wfcore.air.client.AirFx;
 import com.norwood.wfcore.common.mui.WFMuiWidgets;
+import com.norwood.wfcore.common.sound.WFSounds;
 import com.norwood.wfcore.power.climate.Climate;
 import com.norwood.wfcore.power.greenhouse.Exhaust;
 import com.norwood.wfcore.power.heat.DeskControl;
@@ -365,7 +366,9 @@ public class AirCollectorMachine extends ReactorMachine implements DeskOwner, Ro
             filters.setStackInSlot(i, dirtier.getDamageValue() >= filter.getMaxDamage() ? CLOGGED.asStack() : dirtier);
         }
         double grit = 1 + GRIT_WEAR.get() * dust() * bare / DRAWERS;
-        if (rack.wear(fan, seconds / FAN_WEAR_SECONDS.get() * grit)) rack.spend(level, fan, rotorAt(fan), Vec3.atLowerCornerOf(getFrontFacing().getNormal()));
+        if (rack.wear(fan, seconds / FAN_WEAR_SECONDS.get() * grit)) {
+            rack.spend(level, fan, rotorAt(fan), Vec3.atLowerCornerOf(getFrontFacing().getNormal()), WFSounds.AIR_FAN_BREAK.get(), 1);
+        }
     }
 
     /** @return true when some gas found no tank */

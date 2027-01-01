@@ -22,7 +22,7 @@ public final class AirFx {
     /** Every client tick of a formed machine. */
     public static void keep(AirCollectorMachine air) {
         RotorControls.keep(air);
-        MotorLoop.keep(air, WFSounds.RACK_RUN.get(), BlockPos.containing(air.rotorAt(1)), 1.5F, () -> air.readout(SPIN) / 100.0);
+        MotorLoop.keep(air, WFSounds.AIR_FAN_RUN.get(), BlockPos.containing(air.rotorAt(1)), 1.5F, () -> air.readout(SPIN) / 100.0);
         int state = air.readout(STATE);
         if (state != WORKING && state != WEAK || air.getLevel().getGameTime() % 3 != 0) return;
         RandomSource random = air.getLevel().random;

@@ -847,6 +847,25 @@
       "wfcore:power/turbine_burst"
     ]
   },
+  "air_fan_run": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.air_fan_run",
+    "sounds": [
+      "wfcore:power/air_fan_run_1",
+      "wfcore:power/air_fan_run_2",
+      "wfcore:power/air_fan_run_3",
+      "wfcore:power/air_fan_run_4",
+      "wfcore:power/air_fan_run_5"
+    ]
+  },
+  "air_fan_break": {
+    "category": "blocks",
+    "subtitle": "wfcore.subtitle.air_fan_break",
+    "sounds": [
+      "wfcore:power/air_fan_break_1",
+      "wfcore:power/air_fan_break_2"
+    ]
+  },
   "cover_slide": {
     "category": "blocks",
     "subtitle": "wfcore.subtitle.cover_slide",

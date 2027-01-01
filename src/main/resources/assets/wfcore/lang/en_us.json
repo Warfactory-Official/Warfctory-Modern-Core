@@ -565,6 +565,8 @@
   "wfcore.subtitle.crane_grab": "Crane grab clamps",
   "wfcore.subtitle.gas_turbine_run": "Gas turbine roars",
   "wfcore.subtitle.turbine_burst": "Turbine bursts",
+  "wfcore.subtitle.air_fan_run": "Air collector fans roar",
+  "wfcore.subtitle.air_fan_break": "Fan blade snaps",
   "wfcore.subtitle.cover_slide": "Reactor cover slides",
   "wfcore.subtitle.detonator_detonate": "Detonator triggered",
   "wfcore.subtitle.bolt_tool_fire": "Bolt gun fires",

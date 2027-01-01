@@ -3,13 +3,13 @@ package com.norwood.wfcore.power.turbine;
 import com.gregtechceu.gtceu.api.machine.trait.notifiable.NotifiableItemStackHandler;
 
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-import com.norwood.wfcore.common.sound.WFSounds;
 import org.jetbrains.annotations.Nullable;
 
 /** The rotors on one shaft. Clients see each as an int: metal index above the low byte, percent worn in it. */
@@ -103,8 +103,8 @@ public final class RotorRack {
     }
 
     /** The end of a rotor in service: it goes, the turbine stays. */
-    public void spend(ServerLevel level, int slot, Vec3 from, Vec3 shaft) {
-        level.playSound(null, BlockPos.containing(from), WFSounds.TURBINE_BURST.get(), SoundSource.BLOCKS, 3, 1.2F);
+    public void spend(ServerLevel level, int slot, Vec3 from, Vec3 shaft, SoundEvent sound, float pitch) {
+        level.playSound(null, BlockPos.containing(from), sound, SoundSource.BLOCKS, 3, pitch);
         level.explode(null, from.x, from.y + (small ? 1 : 2), from.z, (float) (TurbineRotors.SPENT_BLAST.get() * (small ? 0.7 : 1)),
                 Level.ExplosionInteraction.NONE);
         launch(level, slot, from, shaft, true);

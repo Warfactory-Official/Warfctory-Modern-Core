@@ -347,7 +347,7 @@ public class SteamTurbineMachine extends ReactorMachine implements RotorHost {
         double points = SYNC_TICKS / ROTOR_WEAR_TICKS.get() * (speed > limit(TRIP_SPEED) ? 5 : speed);
         for (int i = 0; i < size.stages; i++) {
             if (optimal[i] <= 0 || !rack.wear(i, points * sim.flow[i] / optimal[i])) continue;
-            rack.spend(level, i, rotorAt(i), shaft());
+            rack.spend(level, i, rotorAt(i), shaft(), WFSounds.TURBINE_BURST.get(), 1.2F);
             setWorkingEnabled(false);
         }
     }
