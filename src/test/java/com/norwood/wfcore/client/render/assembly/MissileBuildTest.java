@@ -14,6 +14,7 @@ import com.wf.gemrender.rig.RigGeometry;
 import dev.engine_room.flywheel.lib.material.SimpleMaterial;
 import com.norwood.wfcore.common.machine.MissileBuildingStructure;
 import net.minecraft.SharedConstants;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.util.Mth;
@@ -33,6 +34,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -45,7 +47,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** wflib's airframes, cut and put together. {@code -Dmissile.sheets=dir}: pictures of it. */
 class MissileBuildTest {
 
-    private static final float[] STAGES = {0.05F, 0.2F, 0.4F, 0.6F, 0.78F, 0.88F, 1};
+    private static final int TICKS = 1200;
+    private static final float[] STAGES = {0.02F, 0.06F, 0.3F, 0.325F, 0.5F, 0.86F, 0.95F};
 
     @BeforeAll
     static void boot() {
@@ -65,34 +68,35 @@ class MissileBuildTest {
         if (!folds.isEmpty()) {
             GltfPose.evaluate(model.layout(), GltfAnimation.procedural("stow", 1, folds.toArray(PoseDriver[]::new)), 1, pose);
         }
-        MissileBuild.Cut cut = MissileBuild.cut(model, pose);
+        MissileBuild.Cut cut = MissileBuild.cut(model, pose, TICKS);
         assertNotNull(cut, "nothing cut");
         ShardCut shards = cut.shards();
         MissilePlan plan = cut.plan();
         int n = shards.shards.length;
 
         float[] areas = new float[n];
-        float wide = 0;
+        Vector3f lo = new Vector3f(Float.MAX_VALUE), hi = new Vector3f(-Float.MAX_VALUE);
         for (int i = 0; i < n; i++) {
             areas[i] = shards.shards[i].area();
             for (Vector3f p : shards.touch.points[i]) {
-                wide = Math.max(wide, 2 * Math.max(Math.abs(p.x - cut.middle().x), Math.abs(p.z - cut.middle().z)));
+                lo.min(p);
+                hi.max(p);
             }
         }
         Arrays.sort(areas);
         int loose = loose(shards, plan);
-        System.out.printf("CUT %s: %.2f wide %.2f long | %d plates, %d rings, %d hinged | m2 %.3f..%.3f..%.3f | %d come loose%n", id, wide, cut.length(), n,
+        System.out.printf("CUT %s: %.2f wide %.2f long | %d plates, %d rings, %d hinged | m2 %.3f..%.3f..%.3f | %d come loose%n", id, hi.x - lo.x, hi.y - lo.y, n,
                 plan.rings, folds.size(), areas[0], areas[n / 2], areas[n - 1], loose);
 
         Matrix4f at = new Matrix4f();
         for (int i = 0; i < n; i++) {
-            Vector3f centre = shards.shards[i].centre();
-            plan.place(i, centre, 0, at);
+            plan.place(i, 0, at);
             assertEquals(0, at.determinant3x3(), "there before it began");
             for (float whole : new float[]{MissilePlan.WHOLE, 1}) {
-                assertTrue(plan.place(i, centre, whole + 1e-4F, at).equals(new Matrix4f().translation(centre), 1e-3F), "not in its place at " + whole);
+                assertTrue(plan.place(i, whole + 1e-4F, at).equals(new Matrix4f(), 1e-3F), "not in its place at " + whole);
             }
         }
+        arms(cut);
         for (float progress = 0.01F; progress <= 1; progress += 0.01F) {
             clear(cut, progress);
         }
@@ -122,16 +126,70 @@ class MissileBuildTest {
 
     /** {@code out}: a part's model coordinates -> hall coordinates; false = not there yet. */
     private static boolean inHall(MissileBuild.Cut cut, int part, float progress, Matrix4f out) {
-        Vector3f centre = cut.shards().shards[part].centre(), middle = cut.middle();
-        Matrix4f place = cut.plan().place(part, centre, progress, new Matrix4f());
-        out.set(MissileLine.LYING).translate(-middle.x, -middle.y, -middle.z).mul(place).translate(-centre.x, -centre.y, -centre.z);
-        return place.determinant3x3() != 0;
+        cut.plan().place(part, progress, out);
+        boolean there = out.determinant3x3() > 1e-6F;
+        out.mul(cut.lying());
+        return there;
+    }
+
+    /** They reach, and go through neither the hall nor the missile; what they hold stays in hand. */
+    private static void arms(MissileBuild.Cut cut) {
+        MissilePlan plan = cut.plan();
+        Map<Long, Integer> skin = new HashMap<>();
+        for (int i = 0; i < cut.shards().shards.length; i++) {
+            for (Vector3f p : cut.shards().touch.points[i]) {
+                int part = i;
+                skin.merge(voxel(cut.lying().transformPosition(new Vector3f(p))), i, (a, b) -> plan.there(a, arrival(plan, part)) ? a : part);
+            }
+        }
+        int hall = 0, missile = 0, steps = 2000;
+        float far = 0, fast = 0;
+        String where = "";
+        MissilePlan.Crane before = plan.crane(0);
+        for (int step = 0; step <= steps; step++) {
+            float progress = (float) step / steps;
+            MissilePlan.Crane crane = plan.crane(progress);
+            for (int side = 0; side < 2; side++) {
+                MissilePlan.Tool tool = crane.arms()[side];
+                Vector3f shoulder = tool.shoulder(), wrist = tool.wrist(), elbow = MissilePlan.elbow(shoulder, wrist);
+                far = Math.max(far, shoulder.distance(wrist));
+                fast = Math.max(fast, tool.at().distance(before.arms()[side].at()) * steps / TICKS);
+                assertEquals(crane.z(), shoulder.z, 1e-4F, "shoulder off the bridge");
+                List<Integer> held = plan.held(side, progress);
+                for (int k = 0; k <= 30; k++) {
+                    Vector3f p = k <= 15 ? new Vector3f(shoulder).lerp(elbow, k / 15F) : new Vector3f(elbow).lerp(wrist, (k - 15) / 15F);
+                    if (MissilePlan.solid(p.x - 0.1F, p.y) || MissilePlan.solid(p.x + 0.1F, p.y) || MissilePlan.solid(p.x, p.y - 0.1F) || MissilePlan.solid(p.x, p.y + 0.1F)) {
+                        hall++;
+                        where = "hall: arm " + side + " at " + progress + " " + p + "; " + tool;
+                    }
+                    Integer hit = skin.get(voxel(p));
+                    if (hit != null && !held.contains(hit) && plan.there(hit, progress)) {
+                        missile++;
+                        where = "missile: arm " + side + " at " + progress + " " + p + "; " + tool;
+                    }
+                }
+            }
+            before = crane;
+        }
+        System.out.printf("ARMS reach %.2f of %.2f, %.2f blocks a tick; samples in the hall %d, in the missile %d; %s%n", far, MissilePlan.REACH, fast, hall, missile, where);
+        assertTrue(far <= MissilePlan.REACH, "out of reach: " + far);
+        assertEquals(0, hall + missile, where);
+        for (int side = 0; side < 2; side++) {
+            MissilePlan.Tool rest = MissilePlan.resting(side);
+            for (float end : new float[]{0, 1}) {
+                assertTrue(plan.crane(end).arms()[side].at().equals(rest.at(), 1e-3F) && plan.crane(end).arms()[side].shoulder().equals(rest.shoulder(), 1e-3F), "not at rest at " + end);
+            }
+        }
+    }
+
+    private static long voxel(Vector3f p) {
+        return BlockPos.asLong((int) Math.floor(p.x * 8), (int) Math.floor(p.y * 8), (int) Math.floor(p.z * 8));
     }
 
     @Test
     void theNosePointsDownTheHall() {
         for (Direction along : Direction.Plane.HORIZONTAL) {
-            Matrix4f at = MissileLine.hall(along).mul(MissileLine.LYING);
+            Matrix4f at = MissileLine.hall(along).rotateX(Mth.HALF_PI);
             Vector3f nose = at.transformDirection(new Vector3f(0, 1, 0));
             assertTrue(nose.equals(along.step(), 1e-4F), along + ": " + nose);
             assertTrue(at.transformDirection(new Vector3f(0, 0, -1)).equals(new Vector3f(0, 1, 0), 1e-4F), "on its back");
@@ -169,7 +227,7 @@ class MissileBuildTest {
     private static void sheet(String id, MissileBuild.Cut cut) throws IOException {
         int scale = 40, wide = scale * (MissileBuildingStructure.LENGTH + 4), high = scale * (MissileBuildingStructure.HEIGHT + 2);
         BufferedImage out = new BufferedImage(wide, high * STAGES.length, BufferedImage.TYPE_INT_RGB);
-        Matrix4f eye = new Matrix4f().rotateX(0.2F).rotateY(Mth.HALF_PI - 0.15F).translate(-MissileLine.MIDDLE.x, -MissileLine.MIDDLE.y, -MissileLine.MIDDLE.z);
+        Matrix4f eye = new Matrix4f().rotateX(0.2F).rotateY(Mth.HALF_PI - 0.15F).translate(-4.5F, -3, -MissileBuildingStructure.LENGTH / 2F);
         for (int s = 0; s < STAGES.length; s++) {
             float[] depth = new float[wide * high];
             Arrays.fill(depth, -Float.MAX_VALUE);
@@ -187,6 +245,15 @@ class MissileBuildTest {
                                 }
                             }
                         }
+                    }
+                }
+            }
+            for (MissilePlan.Tool tool : cut.plan().crane(STAGES[s]).arms()) {
+                Vector3f elbow = MissilePlan.elbow(tool.shoulder(), tool.wrist());
+                Vector3f[] joints = {new Vector3f(tool.shoulder().x, MissilePlan.RAILS, tool.shoulder().z), tool.shoulder(), elbow, tool.wrist(), tool.at()};
+                for (int k = 0; k < 4; k++) {
+                    for (float f = 0; f < 1; f += 0.01F) {
+                        dot(out, depth, top, high, scale, k == 3 ? 3 : 6, eye.transformPosition(new Vector3f(joints[k]).lerp(joints[k + 1], f)), k == 0 ? 0xA0A0A0 : 0xFFB000);
                     }
                 }
             }

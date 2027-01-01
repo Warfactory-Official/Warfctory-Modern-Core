@@ -27,6 +27,14 @@ record AircraftHall(AircraftAssembly.Shop shop, float floor, MachineModel rails,
     static final AircraftHall HELICOPTER = hall(5.2F, 6.9F, 4, 4, 1, 2.4F, 0, 1.3F, "heli", AssemblyRig.TITANIUM.cart(), AssemblyRig.TITANIUM, 1);
     static final AircraftHall LIGHT = hall(3, 5, 5.7F, 4.8F, 1, 2.2F, 0, 1.3F, "light", AssemblyRig.STEEL.cart(), AssemblyRig.STEEL, 0.55F);
 
+    /** {@link #LIGHT}'s machinery on other rails. */
+    static AircraftHall light(float rails, float half) {
+        AircraftAssembly.Shop of = LIGHT.shop;
+        return new AircraftHall(new AircraftAssembly.Shop(new Vector3f(of.lo().x, of.lo().y, -half), new Vector3f(of.hi().x, rails, half), -half, half,
+                of.bridges(), of.mouth(), of.reach(), of.tool(), of.hang(), of.hook(), false), LIGHT.floor, LIGHT.rails, LIGHT.bridge, LIGHT.cart, LIGHT.kit,
+                LIGHT.size);
+    }
+
     private static final float FOOT = 0.5F;
     /** Share of the drop the inner tube takes. */
     private static final float RAM = 0.5F;
@@ -46,6 +54,14 @@ record AircraftHall(AircraftAssembly.Shop shop, float floor, MachineModel rails,
     }
 
     void bridge(Matrix4f pose, AircraftAssembly.Bridge of, float[] wheel, int light) {
+        crane(pose, of, wheel, light);
+        for (float rail : new float[]{shop.hi().x, shop.lo().x}) {
+            AssemblyRig.draw(cart, pose, light, (name, m) -> m.translation(rail, floor, of.cart()));
+        }
+    }
+
+    /** {@link #bridge} without its parts carts. */
+    void crane(Matrix4f pose, AircraftAssembly.Bridge of, float[] wheel, int light) {
         float top = shop.hi().y, hook = Math.min(of.hook().y, top - AssemblyRig.HOOK_TOP);
         AssemblyRig.draw(bridge, pose, light, (name, m) -> {
             switch (name) {
@@ -69,8 +85,6 @@ record AircraftHall(AircraftAssembly.Shop shop, float floor, MachineModel rails,
                 }
             });
             arm(pose, arm, wheel[side], light);
-            float rail = side == 0 ? shop.hi().x : shop.lo().x;
-            AssemblyRig.draw(cart, pose, light, (name, m) -> m.translation(rail, floor, of.cart()));
         }
     }
 

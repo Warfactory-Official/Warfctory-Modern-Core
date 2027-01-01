@@ -30,6 +30,7 @@ public final class MissileLines {
     private MissileLines() {}
 
     public static void install() {
+        MissileCrane.init();
         NeoForge.EVENT_BUS.addListener(MissileLines::tick);
         NeoForge.EVENT_BUS.addListener(MissileLines::render);
     }

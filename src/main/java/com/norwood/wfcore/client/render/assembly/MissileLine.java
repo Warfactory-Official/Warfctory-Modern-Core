@@ -11,26 +11,22 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import com.norwood.wfcore.common.machine.MissileBuildingStructure;
 import com.norwood.wfcore.common.machine.MissileFactoryMachine;
+import com.wf.combinedassault.render.gem.AircraftAssembly;
 import com.wf.wflib.missile.api.MissileItem;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
-import org.joml.Vector3f;
 
-/** The missile one factory is building. Client thread. CA present only. */
+/** One factory's crane and the missile it is building. Client thread. CA present only. */
 final class MissileLine {
 
-    /** The missile's middle in the hall: column, row, slice. As far from the open side as from the deck. */
-    static final Vector3f MIDDLE = new Vector3f(4, 3, MissileBuildingStructure.LENGTH / 2F);
     private static final int[] LIT = {5, 15, 25};
-
-    /** Airframe about its middle, +y = nose -> hall coordinates, nose down the hall, -z up. */
-    static final Matrix4f LYING = new Matrix4f().translation(MIDDLE).rotateX(Mth.HALF_PI);
+    /** Ticks the crane takes home from a build that was called off. */
+    private static final int HOMING = 50;
 
     final AABB bounds;
     private final BlockPos controller;
@@ -39,6 +35,10 @@ final class MissileLine {
     private @Nullable MissileBuild build;
     private @Nullable ResourceLocation airframe;
     private int light;
+    private float shown;
+    /** The crane as the last build left it. */
+    private AircraftAssembly.Bridge left = MissileCrane.at(null, 0);
+    private int homing;
 
     MissileLine(MissileFactoryMachine machine) {
         controller = machine.getBlockPos();
@@ -53,6 +53,14 @@ final class MissileLine {
     }
 
     void tick(ClientLevel level, MissileFactoryMachine machine) {
+        int block = 0, sky = 0;
+        for (int slice : LIT) {
+            int at = LevelRenderer.getLightColor(level, machine.cell(slice, MissileBuildingStructure.HEIGHT / 2, MissileBuildingStructure.WIDTH / 2));
+            block = Math.max(block, LightTexture.block(at));
+            sky = Math.max(sky, LightTexture.sky(at));
+        }
+        light = LightTexture.pack(block, sky);
+        homing = Math.max(0, homing - 1);
         RecipeLogic logic = machine.getRecipeLogic();
         GTRecipe recipe = logic.isIdle() ? null : logic.getLastUnrolledRecipe();
         ResourceLocation making = airframe(recipe);
@@ -64,18 +72,11 @@ final class MissileLine {
         if (making != null && !making.equals(airframe) && (build == null || clock.at(1) < 1)) {
             release();
             airframe = making;
-            build = new MissileBuild(making);
+            build = new MissileBuild(making, recipe.duration);
         }
         if (build != null) {
             build.ready(Util.backgroundExecutor());
         }
-        int block = 0, sky = 0;
-        for (int slice : LIT) {
-            int at = LevelRenderer.getLightColor(level, machine.cell(slice, (int) MIDDLE.y, (int) MIDDLE.x));
-            block = Math.max(block, LightTexture.block(at));
-            sky = Math.max(sky, LightTexture.sky(at));
-        }
-        light = LightTexture.pack(block, sky);
     }
 
     private static @Nullable ResourceLocation airframe(@Nullable GTRecipe recipe) {
@@ -86,10 +87,14 @@ final class MissileLine {
 
     /** @param view world axes, camera -> pass space */
     void draw(Matrix4f view, Vec3 camera, float partial) {
+        Matrix4f at = new Matrix4f(view).translate((float) (controller.getX() + 0.5 - camera.x),
+                (float) (controller.getY() - camera.y), (float) (controller.getZ() + 0.5 - camera.z)).mul(hall(along));
         if (build != null) {
-            build.draw(clock.at(partial), new Matrix4f(view).translate((float) (controller.getX() + 0.5 - camera.x),
-                    (float) (controller.getY() - camera.y), (float) (controller.getZ() + 0.5 - camera.z)).mul(hall(along)).mul(LYING), light);
+            shown = clock.at(partial);
+            build.draw(shown, at, light);
         }
+        AircraftAssembly.Bridge crane = MissileCrane.at(build == null ? null : build.plan(), shown);
+        MissileCrane.draw(at, homing == 0 ? crane : crane.to(left, MissileCrane.away(homing - partial, HOMING)), light);
     }
 
     /** Hall coordinates (column, row, slice) -> blocks from the bottom middle of the controller. */
@@ -99,6 +104,8 @@ final class MissileLine {
 
     void release() {
         if (build != null) {
+            left = MissileCrane.at(build.plan(), shown);
+            homing = HOMING;
             build.release();
         }
         build = null;

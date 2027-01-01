@@ -1,7 +1,9 @@
 package com.norwood.wfcore.client.render.assembly;
 
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 
+import com.norwood.wfcore.common.machine.MissileBuildingStructure;
 import com.wf.combinedassault.render.gem.shard.ShardCloud;
 import com.wf.combinedassault.render.gem.shard.ShardCut;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
@@ -21,7 +23,7 @@ import java.util.concurrent.Executor;
 /**
  * A missile's airframe in plates, wings folded. Render thread. CA present only.
  *
- * <p>TODO prototype: no arms, seams, primer, sound; the cutter is CombinedAssault's.
+ * <p>TODO prototype: no seams, primer, sound; the cutter is CombinedAssault's.
  */
 final class MissileBuild {
 
@@ -29,16 +31,24 @@ final class MissileBuild {
     static final String BODY = "body";
     private static final int REVERSE = 0xFF8C8C8C;
 
-    /** What a cut comes to; {@code middle}: of its bounds; {@code length}: tail to nose. */
-    record Cut(ShardCut shards, MissilePlan plan, Vector3f middle, float length) {}
+    /** Half an airframe's width from which on it lies clear of the walkway instead of in the middle. */
+    private static final float WINGED = 2.4F;
+    /** Its axis above the hall's bottom. */
+    private static final float HEIGHT = 3;
+
+    /** What a cut comes to; {@code lying}: model -> hall coordinates, nose down the hall, -z up. */
+    record Cut(ShardCut shards, MissilePlan plan, Matrix4f lying) {}
 
     private final ResourceLocation airframe;
+    private final int ticks;
     private @Nullable CompletableFuture<Cut> cutting;
     private @Nullable Cut cut;
     private @Nullable ShardCloud cloud;
 
-    MissileBuild(ResourceLocation airframe) {
+    /** @param ticks the build takes */
+    MissileBuild(ResourceLocation airframe, int ticks) {
         this.airframe = airframe;
+        this.ticks = ticks;
     }
 
     /** Advances loading; true once {@link #draw} works. */
@@ -49,7 +59,7 @@ final class MissileBuild {
         if (cutting == null) {
             Rig rig = MissileRigs.missile(airframe);
             if (rig != null) {
-                cutting = CompletableFuture.supplyAsync(() -> cut(rig.model(), folded(rig)), background);
+                cutting = CompletableFuture.supplyAsync(() -> cut(rig.model(), folded(rig), ticks), background);
             }
             return false;
         }
@@ -74,7 +84,7 @@ final class MissileBuild {
     }
 
     /** Any thread. */
-    static @Nullable Cut cut(GemRenderGltfModel model, Matrix4f[] pose) {
+    static @Nullable Cut cut(GemRenderGltfModel model, Matrix4f[] pose, int ticks) {
         int body = model.layout().nodeTable().slotOfName(BODY);
         int[] whole = new int[pose.length];
         Arrays.setAll(whole, joint -> joint == body ? 0 : joint + 1);
@@ -90,20 +100,29 @@ final class MissileBuild {
             }
         }
         Vector3f middle = lo.add(hi, new Vector3f()).div(2);
-        boolean[] fitted = new boolean[shards.shards.length];
-        for (int i = 0; i < fitted.length; i++) {
+        float half = (hi.x - lo.x) / 2;
+        Vector3f axis = new Vector3f(half > WINGED ? 4 : MissilePlan.MID, HEIGHT, MissileBuildingStructure.LENGTH / 2F);
+        Matrix4f lying = new Matrix4f().translation(axis).rotateX(Mth.HALF_PI).translate(-middle.x, -middle.y, -middle.z);
+        int n = shards.shards.length;
+        boolean[] fitted = new boolean[n];
+        Vector3f[][] skin = new Vector3f[n][];
+        for (int i = 0; i < n; i++) {
             fitted[i] = shards.joints[i] != body;
+            skin[i] = Arrays.stream(shards.touch.points[i]).map(p -> lying.transformPosition(new Vector3f(p))).toArray(Vector3f[]::new);
         }
-        MissilePlan plan = new MissilePlan(Arrays.stream(shards.shards).map(ShardCut.Shard::centre).toArray(Vector3f[]::new),
-                fitted, middle, MissilePlan.CLEAR - (hi.x - lo.x) / 2);
-        return new Cut(shards, plan, middle, hi.y - lo.y);
+        return new Cut(shards, new MissilePlan(skin, fitted, axis, half, ticks), lying);
     }
 
-    /** @param at airframe about its middle -> pass space */
-    void draw(float progress, Matrix4f at, int light) {
+    /** Null = not {@link #ready} yet. */
+    @Nullable MissilePlan plan() {
+        return cloud == null ? null : cut.plan;
+    }
+
+    /** @param hall hall coordinates -> pass space */
+    void draw(float progress, Matrix4f hall, int light) {
         if (cloud != null) {
-            cloud.draw((i, out) -> cut.plan.place(i, cut.shards.shards[i].centre(), progress, out),
-                    new Matrix4f(at).translate(-cut.middle.x, -cut.middle.y, -cut.middle.z), light, VariantUv.NONE, Paint.NONE);
+            cloud.draw((i, out) -> cut.plan.place(i, progress, out).mul(cut.lying).translate(cut.shards.shards[i].centre()), hall, light,
+                    VariantUv.NONE, Paint.NONE);
         }
     }
 
