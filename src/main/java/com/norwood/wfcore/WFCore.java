@@ -103,6 +103,7 @@ public class WFCore {
         WFSystems.require(MOD_ID, "wflib:mist");
         WFSystems.require(MOD_ID, "wflib:carry");
         WFSystems.require(MOD_ID, "wflib:world");
+        WFSystems.require(MOD_ID, "wflib:spacesuit");
         if (ModList.get().isLoaded("mineassault")) {
             SpaceSuitArmor.install();
         }

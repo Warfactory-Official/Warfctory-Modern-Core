@@ -26,15 +26,10 @@
       "tier": 50
     }
   },
-  "weight": 40,
+  "weight": 25,
   "features": {
     "wfcore:space_suit": {
-      "air": 7200,
-      "thrusters": {
-        "speed": 6,
-        "thrust": 3,
-        "fuel": 180
-      }
+      "air": 600
     }
   }
 }

@@ -14,6 +14,7 @@ import com.norwood.wfcore.common.item.PackagedVehicleItem;
 import com.norwood.wfcore.common.item.SiegeDefenseTesterItem;
 import com.norwood.wfcore.gunworks.MillCutterItem;
 import com.norwood.wfcore.gunworks.StampDieItem;
+import com.norwood.wfcore.lifesupport.LifeSupportPack;
 import com.norwood.wfcore.pressuretank.PressureTank;
 import com.norwood.wfcore.rack.RackCard;
 import com.norwood.wfcore.rack.RackCardItem;
@@ -116,6 +117,7 @@ public class WFItems {
                 .lang("Tank Power Pack")
                 .model(NonNullBiConsumer.noop()).register();
         PressureTank.init();
+        LifeSupportPack.init();
     }
 
     private static ItemEntry<MillCutterItem> cutter(String metal, String lang, float limit, int parts) {

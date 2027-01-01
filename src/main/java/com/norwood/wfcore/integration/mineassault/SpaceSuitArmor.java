@@ -6,7 +6,6 @@ import com.wf.mineassault.pack.PackArmorItem;
 import com.wf.mineassault.pack.api.feature.ArmorFeature;
 import com.wf.mineassault.pack.api.feature.FeatureConfig;
 import com.wf.mineassault.pack.api.feature.Features;
-import com.wf.wflib.core.api.WFSystems;
 import com.wf.wflib.spacesuit.api.SpaceSuit;
 import com.wf.wflib.spacesuit.api.SpaceSuits;
 
@@ -25,7 +24,6 @@ public final class SpaceSuitArmor {
     private SpaceSuitArmor() {}
 
     public static void install() {
-        WFSystems.require(WFCore.MOD_ID, "wflib:spacesuit");
         Features.REGISTRY.register(FEATURE, new ArmorFeature<SpaceSuit>() {
 
             @Override
