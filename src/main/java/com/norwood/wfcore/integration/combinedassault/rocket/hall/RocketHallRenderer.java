@@ -7,7 +7,9 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -24,6 +26,7 @@ import com.wf.gemrender.texture.VariantUv;
 
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,6 +39,7 @@ public class RocketHallRenderer implements BlockEntityRenderer<RocketHallMachine
     private static final float OFF = 0.005F;
     private static final int GATE = 2;
     private static final float HALF_TURN = (float) Math.PI;
+    private static final String[] SIDES = {"l", "r"};
 
     /** A model with some of its root nodes left out. */
     private static final class Piece {
@@ -83,8 +87,6 @@ public class RocketHallRenderer implements BlockEntityRenderer<RocketHallMachine
     private static final Piece[] WALL = {new Piece("wall_a"), new Piece("wall_b"), new Piece("wall_c")};
     private static final Piece WALL_START = new Piece("wall_end", "end"), WALL_END = new Piece("wall_end", "start");
     private static final Piece LAMP_OPEN = new Piece("floodlight_column"), LAMP_WALL = new Piece("floodlight_column", "clamp"), LAMP_ROOF = new Piece("floodlight_roof");
-    private static final Piece STAND_UPPER = new Piece("stand_upper"), STAND_BOOSTER = new Piece("stand_booster");
-    private static final Piece CRANE = new Piece("crane");
 
     private static final List<List<Placed>> HALLS = new ArrayList<>();
 
@@ -123,17 +125,6 @@ public class RocketHallRenderer implements BlockEntityRenderer<RocketHallMachine
         out.add(new Placed(STAIR, 16, 1 + OFF, 19.3125F));
         out.add(new Placed(WALL_START, 18 - OFF, 1 + OFF, 0));
         out.add(new Placed(WALL_END, 18 - OFF, 1 + OFF, last));
-        for (float z : new float[] {8.5F, 13.5F}) {
-            out.add(new Placed(STAND_UPPER, 4, 1 + OFF, z));
-        }
-        for (float z : new float[] {37.5F, 47.5F}) {
-            out.add(new Placed(STAND_BOOSTER, 4, 1 + OFF, z));
-        }
-        for (float z : new float[] {33.5F, 44.5F}) {
-            out.add(new Placed(STAND_BOOSTER, 14.4F, 1 + OFF, z));
-        }
-        out.add(new Placed(CRANE, 0, 0, 15.5F));
-        out.add(new Placed(CRANE, 0, 0, length - 15.5F));
         return List.copyOf(out);
     }
 
@@ -152,16 +143,58 @@ public class RocketHallRenderer implements BlockEntityRenderer<RocketHallMachine
             if (model == null) {
                 continue;
             }
-            int slice = Mth.clamp(Mth.floor(placed.z) + (placed.piece == CRANE ? 0 : 1), 0, lit.length - 1);
-            if (lit[slice] == 0) {
-                BlockPos open = hall.cell(slice, RocketHall.HEIGHT / 2, RocketHall.WIDTH / 2);
-                lit[slice] = LevelRenderer.getLightColor(hall.getLevel(), open);
-            }
+            int slice = Mth.clamp(Mth.floor(placed.z) + 1, 0, lit.length - 1);
             Matrix4f at = new Matrix4f(pose.last().pose()).translate(placed.x, placed.y, placed.z).rotateY(placed.yaw);
-            DirectRenderer.submitPalette(model, placed.piece.palette, null, at, lit[slice], OverlayTexture.NO_OVERLAY, 0xFFFFFFFF, DirectPass.LEVEL,
+            DirectRenderer.submitPalette(model, placed.piece.palette, null, at, light(hall, lit, slice), OverlayTexture.NO_OVERLAY, 0xFFFFFFFF, DirectPass.LEVEL,
                     VariantUv.NONE, TextureSlots.NONE, DrawLook.BODY, Paint.NONE, model.paintReference(), null);
         }
+        moving(hall, partialTick, new Matrix4f(pose.last().pose()), lit);
         pose.popPose();
+    }
+
+    private static int light(RocketHallMachine hall, int[] lit, int slice) {
+        if (lit[slice] == 0) {
+            lit[slice] = LevelRenderer.getLightColor(hall.getLevel(), hall.cell(slice, RocketHall.HEIGHT / 2, RocketHall.WIDTH / 2));
+        }
+        return lit[slice];
+    }
+
+    private static int lightAt(RocketHallMachine hall, int[] lit, double z) {
+        return light(hall, lit, Mth.clamp(Mth.floor(z), 0, lit.length - 1));
+    }
+
+    private static void moving(RocketHallMachine hall, float partialTick, Matrix4f at, int[] lit) {
+        HallProgram program = HallProgram.BUILD;
+        HallRig.View view = hall.view();
+        HallProgram.Rig rig = hall.rig(partialTick);
+        program.stands.forEach((key, stands) -> {
+            if (!key.startsWith(HallProgram.TOP) || key.equals(HallProgram.key(HallProgram.TOP, view.top()))) {
+                for (HallProgram.Stand stand : stands) {
+                    HallMovingParts.stand(at, lightAt(hall, lit, stand.z()), stand, 1 + OFF);
+                }
+            }
+        });
+
+        Vec3 off = view.off();
+        Vec3 a = rig.a().add(off.scale(rig.aCar())), b = rig.b().add(off.scale(rig.bCar()));
+        String slot = rig.load();
+        Vec3 nose = view.group().isEmpty() ? new Vec3(0, 0, -1) : program.stored(view.group()).nose();
+        Entity load = slot.isEmpty() ? null : hall.getLevel().getEntity(view.load());
+        if (load != null) {
+            Vec3 part = HallFrame.of(hall).hall(load.getPosition(partialTick));
+            if (!rig.aLoad().isEmpty()) {
+                a = part.add(0, rig.aDrop() + program.bridle, -program.slingGrab(view.group()));
+            } else {
+                b = part.add(nose.scale(program.grab)).add(HallRig.eye(rig.tilt(), nose)).add(0, program.eyeHook, 0);
+            }
+        }
+        HallMovingParts.crane(at, lightAt(hall, lit, a.z), a, rig);
+        HallMovingParts.crane(at, lightAt(hall, lit, b.z), b, null);
+        for (String side : SIDES) {
+            boolean held = rig.frame().equals(side);
+            Vec3 origin = held ? HallRig.frameOrigin(b, rig.tilt(), nose) : program.park(side);
+            HallMovingParts.frame(at, lightAt(hall, lit, origin.z), side, origin, held ? HallRig.frameTurn(rig.tilt(), nose) : new Quaternionf());
+        }
     }
 
     @Override

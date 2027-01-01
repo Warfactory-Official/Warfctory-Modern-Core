@@ -1,8 +1,13 @@
 package com.norwood.wfcore.integration.combinedassault.rocket.hall;
 
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.Blocks;
+import com.tterrag.registrate.util.entry.BlockEntry;
 import java.util.Arrays;
 
 import net.minecraft.network.chat.Component;
+
+import net.neoforged.neoforge.common.NeoForge;
 
 import com.gregtechceu.gtceu.api.data.RotationState;
 import com.gregtechceu.gtceu.api.machine.MultiblockMachineDefinition;
@@ -34,6 +39,7 @@ public final class RocketHall {
     static final int WIDTH = 19, HEIGHT = 16, PLINTH_TOP = 3;
 
     public static MachineEntry<MultiblockMachineDefinition> HALL;
+    static BlockEntry<HallFootingBlock> FOOTING;
 
     /** Chars of {@link #slices}. */
     static final char OPEN = ' ', CRANE_PATH = '#', FLOOR = 'F', APRON = 'H', COLUMN = 'C', BEAM = 'B', PLINTH = 'P', WALL = 'W', ROOF = 'R', DECK = 'D', CONTROLLER = 'S';
@@ -41,6 +47,12 @@ public final class RocketHall {
     private RocketHall() {}
 
     public static void init() {
+        NeoForge.EVENT_BUS.addListener(RocketHallCommands::register);
+        FOOTING = WF_MACHINES.block("rocket_hall_footing", HallFootingBlock::new)
+                .initialProperties(() -> Blocks.IRON_BLOCK)
+                .properties(p -> BlockBehaviour.Properties.of().noOcclusion().dynamicShape().replaceable().noLootTable()
+                        .isSuffocating((s, l, at) -> false).isViewBlocking((s, l, at) -> false))
+                .register();
         HALL = WF_MACHINES.multiblock("rocket_hall", RocketHallMachine::new)
                 .langValue("Rocket Assembly Hall")
                 .rotationState(RotationState.NON_Y_AXIS)

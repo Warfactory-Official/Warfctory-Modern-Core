@@ -221,6 +221,7 @@ public class RocketHallGameTest {
                 .thenExecute(() -> {
                     site.variant(helper, "structure only", RocketHall.pattern(RocketHall.HALL.get(), any(), any()));
                     site.variant(helper, "crane path air", RocketHall.pattern(RocketHall.HALL.get(), air(), any()));
+                    HallFooting.lay(level, HallFrame.of((RocketHallMachine) site.hall()), 0);
                     site.variant(helper, "all inside air", RocketHall.pattern(RocketHall.HALL.get(), air(), air()));
                     level.setBlockAndUpdate(site.controller, Blocks.AIR.defaultBlockState());
                     ForcedChunks.set(level, site.chunks, false);
