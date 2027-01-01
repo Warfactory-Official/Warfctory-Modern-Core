@@ -1,5 +1,6 @@
 package com.norwood.wfcore.client;
 
+import com.gregtechceu.gtceu.api.machine.multiblock.MultiblockControllerMachine;
 import com.norwood.wfcore.power.engine.EngineContent;
 import com.norwood.wfcore.power.engine.EngineControls;
 import com.norwood.wfcore.power.engine.EngineCylinderItem;
@@ -15,6 +16,12 @@ import com.norwood.wfcore.integration.combinedassault.rail.RailStationsClient;
 import com.norwood.wfcore.integration.combinedassault.rocket.hall.RocketHall;
 import com.norwood.wfcore.integration.combinedassault.rocket.hall.RocketHallMachine;
 import com.norwood.wfcore.integration.combinedassault.rocket.hall.RocketHallRenderer;
+import com.norwood.wfcore.integration.combinedassault.rocket.pad.RocketMastRenderer;
+import com.norwood.wfcore.integration.combinedassault.rocket.pad.RocketPad;
+import com.norwood.wfcore.integration.combinedassault.rocket.pad.RocketPadMachine;
+import com.norwood.wfcore.integration.combinedassault.rocket.pad.RocketPadRenderer;
+import com.norwood.wfcore.integration.combinedassault.rocket.pad.RocketTowerMachine;
+import com.norwood.wfcore.integration.combinedassault.rocket.pad.RocketTowerRenderer;
 import com.norwood.wfcore.common.rank.PlayerRankUtil;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.core.BlockPos;
@@ -161,6 +168,11 @@ public class WFClientEvents {
                 DeepScannerRenderer::new);
         if (RocketHall.HALL != null) {
             event.registerBlockEntityRenderer((BlockEntityType<RocketHallMachine>) RocketHall.HALL.getBlockEntityType(), RocketHallRenderer::new);
+        }
+        if (RocketPad.PAD != null) {
+            event.registerBlockEntityRenderer((BlockEntityType<RocketPadMachine>) RocketPad.PAD.getBlockEntityType(), RocketPadRenderer::new);
+            event.registerBlockEntityRenderer((BlockEntityType<RocketTowerMachine>) RocketPad.TOWER.getBlockEntityType(), RocketTowerRenderer::new);
+            event.registerBlockEntityRenderer((BlockEntityType<MultiblockControllerMachine>) RocketPad.MAST.getBlockEntityType(), RocketMastRenderer::new);
         }
         event.registerBlockEntityRenderer(
                 (BlockEntityType<SeismicStationMachine>) WFMachines.SEISMIC_STATION.getBlockEntityType(),

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "wfcore:block/machine/rocket_service_tower",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "wfcore:block/machine/rocket_service_tower"
+    },
+    "facing=south": {
+      "model": "wfcore:block/machine/rocket_service_tower",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "wfcore:block/machine/rocket_service_tower",
+      "y": 270
+    }
+  }
+}
