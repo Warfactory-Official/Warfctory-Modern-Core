@@ -29,7 +29,9 @@ public class RbmkRenderer implements BlockEntityRenderer<RbmkMachine> {
     /** Way of a drive, how far rods look out of their channel, blocks. */
     private static final float DRIVE = 0.8F, HEAD = 0.12F;
     /** Hinge line of a lid in its column, blocks; swing in radians. */
-    private static final float HINGE_Y = 4.23F, HINGE_Z = 0.45F, SWING = 95 * Mth.DEG_TO_RAD;
+    private static final float HINGE_Y = 4.13F, HINGE_Z = 0.43F, SWING = 95 * Mth.DEG_TO_RAD;
+    /** Half the width of an open channel, blocks. */
+    private static final float SHAFT = 0.355F;
     private static final float THICK = 1.25F, PRESSED = 0.05F;
 
     public RbmkRenderer(BlockEntityRendererProvider.Context context) {}
@@ -68,19 +70,11 @@ public class RbmkRenderer implements BlockEntityRenderer<RbmkMachine> {
 
     private static void cherenkov(VertexConsumer out, Matrix4f at) {
         for (float y = 0.75F; y <= 3.75F; y += 0.25F) {
-            slab(out, at, y, 0.31F, -0.13F, 0.13F);
-            slab(out, at, y, 0.13F, 0.13F, 0.31F);
-            slab(out, at, y, 0.13F, -0.31F, -0.13F);
+            out.addVertex(at, -SHAFT, y, -SHAFT).setColor(0.4F, 0.9F, 1, 0.1F);
+            out.addVertex(at, -SHAFT, y, SHAFT).setColor(0.4F, 0.9F, 1, 0.1F);
+            out.addVertex(at, SHAFT, y, SHAFT).setColor(0.4F, 0.9F, 1, 0.1F);
+            out.addVertex(at, SHAFT, y, -SHAFT).setColor(0.4F, 0.9F, 1, 0.1F);
         }
-    }
-
-    /** Part of an octagon: {@code wide} at the end nearer its middle. */
-    private static void slab(VertexConsumer out, Matrix4f at, float y, float wide, float from, float to) {
-        float low = to > 0.2F ? 0.31F : wide, high = from < -0.2F ? 0.31F : wide;
-        out.addVertex(at, -low, y, from).setColor(0.4F, 0.9F, 1, 0.1F);
-        out.addVertex(at, -high, y, to).setColor(0.4F, 0.9F, 1, 0.1F);
-        out.addVertex(at, high, y, to).setColor(0.4F, 0.9F, 1, 0.1F);
-        out.addVertex(at, low, y, from).setColor(0.4F, 0.9F, 1, 0.1F);
     }
 
     @Override
