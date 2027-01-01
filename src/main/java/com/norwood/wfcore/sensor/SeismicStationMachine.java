@@ -18,7 +18,7 @@ public class SeismicStationMachine extends SensorStationMachine {
     /** Along the front's clockwise, then up from the foot of the shaft, then front to back. */
     public static final String[][] SLICES = {
             { "       ", "       ", "       ", "       ", "       ", "       ",
-                    "BBBBBBB", "aaaAFaF", "aaaSFaF", "    FaF", "    FaF", "    FaF", "    AFA" },
+                    "BBBBBBB", "aaaAAAF", "aaaSAAF", "    FaF", "    FaF", "    FaF", "    AFA" },
             { "     P ", "     P ", "     P ", "     P ", "     P ", "     P ",
                     "BBBBBPB", "aaaaaaa", "aaaaaaa", "    aaa", "    aaa", "    aaa", "    AaA" },
             { "       ", "       ", "       ", "       ", "       ", "       ",

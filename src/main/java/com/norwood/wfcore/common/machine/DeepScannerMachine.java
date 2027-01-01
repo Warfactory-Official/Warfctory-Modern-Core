@@ -9,7 +9,7 @@ public class DeepScannerMachine extends RadarMachine {
 
     /** Front to back, then up, then along the front's clockwise. */
     public static final String[][] SLICES = {
-            { "BBBBBBB", "  KKK  ", "  KAK  ", "       ", "       ", "       ",
+            { "BBBBBBB", " DDKKK ", " DDAKK ", "       ", "       ", "       ",
                     "       ", "       ", "       ", "       ", "       " },
             { "BBBBBBB", " C   C ", " C   C ", " C   C ", " C   C ", " CCCCC ",
                     " C   C ", " C   C ", " C   C ", " CCCCC ", " DDDDD " },

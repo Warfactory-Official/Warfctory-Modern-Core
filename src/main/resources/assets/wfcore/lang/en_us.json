@@ -1244,7 +1244,7 @@
   "wfcore.sensor.sonar.contacts": "Contacts in the water",
   "wfcore.sensor.sonar.tooltip0": "Hears noisy things under water. The whole drum must be in water",
   "wfcore.sensor.sonar.tooltip1": "Listening gives you away to nobody and shows the direction, but only a rough distance",
-  "wfcore.sensor.sonar.tooltip2": "A redstone signal at the screen or a hatch makes it ping: finds swimmers and silent ships and measures distances, but other sonars hear it. Pinging takes 360 EU/t: use two MV energy hatches or one HV",
+  "wfcore.sensor.sonar.tooltip2": "A redstone signal at the controller or a hatch makes it ping: finds swimmers and silent ships and measures distances, but other sonars hear it. Pinging takes 360 EU/t: use two MV energy hatches or one HV",
   "wfcore.sensor.seismic.tooltip0": "Hears digging, underground movement and explosions",
   "wfcore.sensor.seismic.tooltip1": "Lowers a probe down a shaft of 7 Steel Pipe Casings",
   "wfcore.sensor.seismic.tooltip2": "Tells how far away a sound is, not where: link three stations to pin it down",

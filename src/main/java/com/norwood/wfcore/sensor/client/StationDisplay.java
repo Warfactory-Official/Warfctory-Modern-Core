@@ -16,7 +16,7 @@ import com.wf.wflib.ui.api.UiLayout;
 import com.wf.wflib.ui.api.Widget;
 import com.wf.wflib.ui.api.WidgetDef;
 
-/** 8 units = 1 px of the block. */
+/** 4 units = 1 px of the block. */
 abstract class StationDisplay<T extends SensorStationMachine> implements WidgetDef {
 
     static final int WIDTH = 112, HEIGHT = 96;

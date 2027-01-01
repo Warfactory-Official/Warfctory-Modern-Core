@@ -21,7 +21,7 @@ public class SeismicStationRenderer extends StationRenderer<SeismicStationMachin
     private static final float HUNG = 3.95F, TRAVEL = 5.6F, FOLDED = 0.5F;
 
     public SeismicStationRenderer(BlockEntityRendererProvider.Context context) {
-        super("seismic_station", SeismicDisplay.INSTANCE);
+        super("seismic_station", SeismicDisplay.INSTANCE, WallScreen.LEFT);
     }
 
     @Override

@@ -20,7 +20,6 @@ import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.NodeTable;
 import com.wf.gemrender.texture.Paint;
 import com.wf.gemrender.texture.VariantUv;
-import com.wf.wflib.ui.api.WorldScreens;
 
 import org.joml.Matrix4f;
 
@@ -29,15 +28,20 @@ abstract class StationRenderer<T extends SensorStationMachine> implements BlockE
 
     static final float QUARTER = (float) (Math.PI / 2);
     private static final int VIEW_DISTANCE = 128, DISPLAY_FPS = 10;
-    private static final float PX = 1 / 16F, PROUD = 0.004F, SCREEN_WIDTH = 14 * PX, SCREEN_HEIGHT = 12 * PX;
     private static final float BLINK = 30;
 
     private final MachineModel rig;
     private final StationDisplay<T> display;
+    private final int side;
 
     StationRenderer(String model, StationDisplay<T> display) {
+        this(model, display, WallScreen.RIGHT);
+    }
+
+    StationRenderer(String model, StationDisplay<T> display, int side) {
         rig = new MachineModel(WFCore.id("model/" + model + ".glb"));
         this.display = display;
+        this.side = side;
     }
 
     abstract void pose(T station, float partialTick, NodeTable nodes, Matrix4f[] palette);
@@ -78,10 +82,8 @@ abstract class StationRenderer<T extends SensorStationMachine> implements BlockE
                     model.paintReference(), null);
         }
         more(station, partialTick, new Matrix4f(pose.last().pose()).translate(0, -1, 0), lit);
-        pose.translate(0, 0.5F, -0.5F - PROUD);
-        pose.mulPose(Axis.YP.rotationDegrees(180));
-        WorldScreens.draw(pose, buffers, station, display.layout, subject -> subject == display.subject ? station : null, SCREEN_WIDTH,
-                SCREEN_HEIGHT, StationDisplay.WIDTH, DISPLAY_FPS);
+        WallScreen.draw(pose, buffers, station, side, lampLit(station, partialTick), LevelRenderer.getLightColor(station.getLevel(), pos.relative(front)),
+                display.layout, subject -> subject == display.subject ? station : null, StationDisplay.WIDTH, DISPLAY_FPS);
         pose.popPose();
     }
 

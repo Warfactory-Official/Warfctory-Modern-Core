@@ -14,6 +14,7 @@ import com.mojang.math.Axis;
 import com.norwood.wfcore.WFCore;
 import com.norwood.wfcore.client.render.gltf.MachineModel;
 import com.norwood.wfcore.common.machine.RadarMachine;
+import com.norwood.wfcore.sensor.client.WallScreen;
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
 import com.wf.gemrender.direct.DrawLook;
@@ -22,7 +23,6 @@ import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.NodeTable;
 import com.wf.gemrender.texture.Paint;
 import com.wf.gemrender.texture.VariantUv;
-import com.wf.wflib.ui.api.WorldScreens;
 
 import org.joml.Matrix4f;
 
@@ -31,7 +31,6 @@ public class RadarRenderer implements BlockEntityRenderer<RadarMachine> {
 
     private static final MachineModel MODEL = new MachineModel(WFCore.id("model/large_radar.glb"));
     private static final int VIEW_DISTANCE = 256, DISPLAY_FPS = 15, BLINK = 40;
-    private static final float PX = 1 / 16F, PROUD = 0.004F, SCREEN_WIDTH = 14 * PX, SCREEN_HEIGHT = 12 * PX;
     private static final float BEARING_Y = 37, AXIS_Z = 5, RELAY_Y = 20.9F;
     private static final float[][] RELAYS = { { -7, -2 }, { 7, -2 }, { 7, 12 } };
     private static final int TOP = 36;
@@ -81,10 +80,8 @@ public class RadarRenderer implements BlockEntityRenderer<RadarMachine> {
                     OverlayTexture.NO_OVERLAY, 0xFFFFFFFF, DirectPass.LEVEL, VariantUv.NONE, TextureSlots.NONE, DrawLook.BODY, Paint.NONE,
                     model.paintReference(), null);
         }
-        pose.translate(0, 0.5F, -0.5F - PROUD);
-        pose.mulPose(Axis.YP.rotationDegrees(180));
-        WorldScreens.draw(pose, buffers, radar, RadarDisplay.LAYOUT, subject -> subject == RadarDisplay.RADAR ? radar : null, SCREEN_WIDTH,
-                SCREEN_HEIGHT, RadarDisplay.WIDTH, DISPLAY_FPS);
+        WallScreen.draw(pose, buffers, radar, WallScreen.RIGHT, radar.isPowered(), LevelRenderer.getLightColor(radar.getLevel(), pos.relative(front)),
+                RadarDisplay.LAYOUT, subject -> subject == RadarDisplay.RADAR ? radar : null, RadarDisplay.WIDTH, DISPLAY_FPS);
         pose.popPose();
     }
 

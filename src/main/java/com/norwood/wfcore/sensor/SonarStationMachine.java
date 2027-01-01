@@ -16,7 +16,7 @@ public class SonarStationMachine extends ContactStationMachine {
 
     /** Front to back, then up, then along the front's clockwise. */
     public static final String[][] SLICES = {
-            { "BBBBBBB", "A KKK A", "F  S  F", "F     F",
+            { "BBBBBBB", "AAAKKKA", "FAAS  F", "F     F",
                     "F     F", "F     F", "F     F", "AFFFFFA" },
             { "BBBBBBB", "  AAA  ", "  www  ", "  www  ",
                     "  www  ", "  www  ", "  www  ", "F  F  F" },

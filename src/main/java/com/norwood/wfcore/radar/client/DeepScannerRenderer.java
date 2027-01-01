@@ -18,6 +18,7 @@ import com.mojang.math.Axis;
 import com.norwood.wfcore.WFCore;
 import com.norwood.wfcore.client.render.gltf.MachineModel;
 import com.norwood.wfcore.common.machine.DeepScannerMachine;
+import com.norwood.wfcore.sensor.client.WallScreen;
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
 import com.wf.gemrender.direct.DrawLook;
@@ -26,7 +27,6 @@ import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.NodeTable;
 import com.wf.gemrender.texture.Paint;
 import com.wf.gemrender.texture.VariantUv;
-import com.wf.wflib.ui.api.WorldScreens;
 
 import org.joml.Matrix4f;
 
@@ -35,7 +35,6 @@ public class DeepScannerRenderer implements BlockEntityRenderer<DeepScannerMachi
 
     private static final MachineModel MODEL = new MachineModel(WFCore.id("model/deep_scanner.glb"));
     private static final int VIEW_DISTANCE = 256, DISPLAY_FPS = 15;
-    private static final float PX = 1 / 16F, PROUD = 0.004F, SCREEN_WIDTH = 14 * PX, SCREEN_HEIGHT = 12 * PX;
     private static final int CENTRE = 3, TOP = 10, FLASH = 24, DUST = 36;
     private static final float REST = 0.36F, TRAVEL = 5.2F, EYE = 2.75F, DRUM_Y = 11.05F, DRUM_R = 0.7F;
 
@@ -79,10 +78,8 @@ public class DeepScannerRenderer implements BlockEntityRenderer<DeepScannerMachi
                     OverlayTexture.NO_OVERLAY, 0xFFFFFFFF, DirectPass.LEVEL, VariantUv.NONE, TextureSlots.NONE, DrawLook.BODY, Paint.NONE,
                     model.paintReference(), null);
         }
-        pose.translate(0, 0.5F, -0.5F - PROUD);
-        pose.mulPose(Axis.YP.rotationDegrees(180));
-        WorldScreens.draw(pose, buffers, scanner, DeepScannerDisplay.LAYOUT, subject -> subject == DeepScannerDisplay.SCANNER ? scanner : null, SCREEN_WIDTH,
-                SCREEN_HEIGHT, DeepScannerDisplay.WIDTH, DISPLAY_FPS);
+        WallScreen.draw(pose, buffers, scanner, WallScreen.RIGHT, scanner.isPowered(), LevelRenderer.getLightColor(scanner.getLevel(), pos.relative(front)),
+                DeepScannerDisplay.LAYOUT, subject -> subject == DeepScannerDisplay.SCANNER ? scanner : null, DeepScannerDisplay.WIDTH, DISPLAY_FPS);
         pose.popPose();
     }
 

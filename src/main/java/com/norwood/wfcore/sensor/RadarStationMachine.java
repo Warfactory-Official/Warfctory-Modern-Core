@@ -17,7 +17,7 @@ public class RadarStationMachine extends ContactStationMachine {
     public static final String[][] SLICES = {
             { "BBBBBBBBB", "         ", "         ", "         ", "AAAAAAAAA", "         ",
                     "         ", "         ", "         ", "         ", "         " },
-            { "BBBBBBBBB", " FKKKKKF ", " FKKSKKF ", " FGGGGGF ", "AAAAAAAAA", "         ",
+            { "BBBBBBBBB", " FAAKKKF ", " FAASKKF ", " FGGGGGF ", "AAAAAAAAA", "         ",
                     "         ", "         ", "         ", "         ", "         " },
             { "BBBBBBBBB", " K     K ", " K     K ", " G     G ", "AAAAAAAAA", "  F   F  ",
                     "  F   F  ", "  FFFFF  ", "  F   F  ", "  F   F  ", "  GGGGG  " },

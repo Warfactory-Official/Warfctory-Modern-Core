@@ -14,7 +14,7 @@ public class ThermalStationMachine extends ContactStationMachine {
 
     /** Front to back, then up, then along the front's clockwise. */
     public static final String[][] SLICES = {
-            { "BBBBB", "FKKKF", "FKSKF", "A   A", "     ", "     ", "     ",
+            { "BBBBB", "HHKKH", "HHSKH", "A   A", "     ", "     ", "     ",
                     "     ", "     ", "     ", "     ", "aaaaa", "aaaaa", "aaaaa" },
             { "BBBBB", "KHHHK", "KHHHK", " FFF ", " F F ", " F F ", " FFF ",
                     " F F ", " F F ", " F F ", " HHH ", "aaaaa", "aaaaa", "aaaaa" },
