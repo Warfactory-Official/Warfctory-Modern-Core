@@ -1,0 +1,5 @@
+{
+  "primitive_leaves": "gtceu:rubber_leaves",
+  "block_registry_name": "wfcore:dynamic_rubber_leaves",
+  "cell_kit": "dynamictrees:deciduous"
+}

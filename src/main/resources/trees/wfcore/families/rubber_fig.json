@@ -1,0 +1,9 @@
+{
+  "common_leaves": "wfcore:rubber_fig",
+  "common_species": "wfcore:rubber_fig",
+  "primitive_log": "wfcore:rubber_fig_log",
+  "primitive_stripped_log": "wfcore:stripped_rubber_fig_log",
+  "max_branch_radius": 24,
+  "max_signal_depth": 64,
+  "generate_surface_root": true
+}

@@ -1,0 +1,16 @@
+{
+  "values": [
+    {
+      "id": "wfcore:stripped_rubber_branch",
+      "required": false
+    },
+    {
+      "id": "wfcore:stripped_panama_rubber_branch",
+      "required": false
+    },
+    {
+      "id": "wfcore:stripped_rubber_fig_branch",
+      "required": false
+    }
+  ]
+}

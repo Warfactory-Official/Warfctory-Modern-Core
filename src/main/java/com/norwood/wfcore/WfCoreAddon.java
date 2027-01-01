@@ -1,6 +1,7 @@
 package com.norwood.wfcore;
 
 import net.minecraft.data.recipes.RecipeOutput;
+import net.minecraft.resources.ResourceLocation;
 
 import com.gregtechceu.gtceu.api.addon.GTAddon;
 import com.gregtechceu.gtceu.api.addon.IGTAddon;
@@ -15,6 +16,10 @@ import com.norwood.wfcore.common.data.WFVehicleAlloys;
 import com.norwood.wfcore.power.PowerContent;
 import com.norwood.wfcore.glyphid.GlyphidContent;
 import com.norwood.wfcore.reactor.ReactorContent;
+import com.norwood.wfcore.wood.PyrolyseCharcoal;
+import com.norwood.wfcore.wood.WoodRecipes;
+
+import java.util.function.Consumer;
 
 /** {@link GTAddon} value must equal the {@code @Mod} id: {@code AddonFinder} matches it to the mod file. */
 @SuppressWarnings("unused")
@@ -37,5 +42,11 @@ public class WfCoreAddon implements IGTAddon {
         GlyphidContent.addRecipes(provider);
         AirContent.addRecipes(provider);
         WFAcRecipes.addRecipes(provider);
+        WoodRecipes.addRecipes(provider);
+    }
+
+    @Override
+    public void removeRecipes(Consumer<ResourceLocation> consumer) {
+        PyrolyseCharcoal.removeRecipes(consumer);
     }
 }

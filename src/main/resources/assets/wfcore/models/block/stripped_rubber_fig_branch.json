@@ -1,0 +1,7 @@
+{
+  "loader": "dynamictrees:branch",
+  "textures": {
+    "bark": "wfcore:block/stripped_rubber_fig_log",
+    "rings": "wfcore:block/stripped_rubber_fig_log_top"
+  }
+}

@@ -9,6 +9,8 @@ import com.norwood.wfcore.rack.RackShelfEntity;
 import com.norwood.wfcore.power.PowerContent;
 import com.norwood.wfcore.glyphid.GlyphidContent;
 import com.norwood.wfcore.reactor.ReactorContent;
+import com.norwood.wfcore.wood.CharcoalBlocks;
+import com.norwood.wfcore.wood.RubberSpecies;
 
 import static com.norwood.wfcore.WFCore.WF_MACHINES;
 
@@ -33,5 +35,7 @@ public final class WFContent {
         PowerContent.init();
         GlyphidContent.init();
         AirContent.init();
+        RubberSpecies.init();
+        CharcoalBlocks.init();
     }
 }

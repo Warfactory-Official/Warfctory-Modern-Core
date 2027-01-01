@@ -1,0 +1,8 @@
+{
+  "common_leaves": "wfcore:rubber",
+  "common_species": "wfcore:rubber",
+  "primitive_log": "gtceu:rubber_log",
+  "primitive_stripped_log": "gtceu:stripped_rubber_log",
+  "max_branch_radius": 8,
+  "max_signal_depth": 64
+}

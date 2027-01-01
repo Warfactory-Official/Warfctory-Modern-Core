@@ -1,6 +1,8 @@
 {
   "values": [
     "wfcore:sandbags",
-    "wfcore:hesco_bastion"
+    "wfcore:hesco_bastion",
+    "wfcore:light_brittle_charcoal",
+    "wfcore:dense_brittle_charcoal"
   ]
 }

@@ -1,0 +1,13 @@
+{
+  "family": "wfcore:rubber",
+  "tapering": 0.2,
+  "signal_energy": 16.0,
+  "up_probability": 4,
+  "lowest_branch_height": 6,
+  "growth_rate": 0.9,
+  "leaves_properties": "wfcore:rubber",
+  "sapling_name": "dynamic_rubber_sapling",
+  "preferred_climate": "tropical",
+  "climate_tolerance": 0.5,
+  "primitive_sapling": "gtceu:rubber_sapling"
+}

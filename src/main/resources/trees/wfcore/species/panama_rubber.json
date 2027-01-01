@@ -1,0 +1,25 @@
+{
+  "family": "wfcore:panama_rubber",
+  "tapering": 0.18,
+  "signal_energy": 24.0,
+  "up_probability": 6,
+  "lowest_branch_height": 10,
+  "growth_rate": 1.0,
+  "max_branch_radius": 16,
+  "world_gen_leaf_map_height": 40,
+  "features": [
+    {
+      "name": "roots",
+      "properties": {
+        "min_trunk_radius": 7,
+        "scale_factor": 14
+      }
+    },
+    "bottom_flare"
+  ],
+  "leaves_properties": "wfcore:panama_rubber",
+  "sapling_name": "dynamic_panama_rubber_sapling",
+  "preferred_climate": "tropical",
+  "climate_tolerance": 0.5,
+  "primitive_sapling": "wfcore:panama_rubber_sapling"
+}

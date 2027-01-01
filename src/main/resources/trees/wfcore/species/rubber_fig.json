@@ -1,0 +1,25 @@
+{
+  "family": "wfcore:rubber_fig",
+  "tapering": 0.12,
+  "signal_energy": 16.0,
+  "up_probability": 1,
+  "lowest_branch_height": 2,
+  "growth_rate": 0.8,
+  "soil_longevity": 12,
+  "max_branch_radius": 24,
+  "features": [
+    {
+      "name": "roots",
+      "properties": {
+        "min_trunk_radius": 8,
+        "scale_factor": 24
+      }
+    },
+    "bottom_flare"
+  ],
+  "leaves_properties": "wfcore:rubber_fig",
+  "sapling_name": "dynamic_rubber_fig_sapling",
+  "preferred_climate": "tropical",
+  "climate_tolerance": 0.5,
+  "primitive_sapling": "wfcore:rubber_fig_sapling"
+}
