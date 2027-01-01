@@ -2,11 +2,13 @@ package com.norwood.wfcore.common.machine;
 
 import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.api.blockentity.BlockEntityCreationInfo;
+import com.gregtechceu.gtceu.api.machine.TickableSubscription;
 import com.gregtechceu.gtceu.api.machine.feature.IDataStickInteractable;
 import com.gregtechceu.gtceu.api.machine.multiblock.WorkableElectricMultiblockMachine;
 import com.gregtechceu.gtceu.api.machine.trait.notifiable.NotifiableItemStackHandler;
 
 import com.gregtechceu.gtceu.api.sync_system.annotations.SaveField;
+import com.gregtechceu.gtceu.api.sync_system.annotations.SyncToClient;
 
 import com.gregtechceu.gtceu.common.mui.GTByteBufAdapters;
 
@@ -19,6 +21,7 @@ import brachy.modularui.value.sync.PanelSyncManager;
 import brachy.modularui.widgets.layout.Flow;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -42,10 +45,13 @@ import com.wf.wflib.compat.api.WarforgeCompat;
 import com.wf.wflib.missile.api.MissileItem;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 
 import org.jetbrains.annotations.Nullable;
@@ -63,10 +69,23 @@ public class MissileFactoryMachine extends WorkableElectricMultiblockMachine imp
     // WFDataComponents.MISSILE_FACTORY_LINK component; 1.21 removed the free-form item NBT this used.
     /** Core storage slots; missiles stack to 16, so 4 slots = up to 64 stored missiles. */
     public static final int STORAGE_SLOTS = 4;
+    /** Ticks between two syncs of {@link #buildProgress}. */
+    public static final int PROGRESS_STEP = 10;
+    /** From the controller to where a missile stands: behind it, above it. */
+    private static final int PAD_BEHIND = 8, PAD_ABOVE = 2;
 
+    /** Factories loaded on this client. */
+    private static final Set<BlockPos> LOADED = Collections.newSetFromMap(new ConcurrentHashMap<>());
 
     @SaveField
     protected final NotifiableItemStackHandler missileStore;
+
+    /** Recipe progress for clients, every {@link #PROGRESS_STEP} ticks + every stop: GT does not sync its own. */
+    @SyncToClient
+    private int buildProgress;
+
+    @Nullable
+    private TickableSubscription progressSub;
 
     public MissileFactoryMachine(BlockEntityCreationInfo info) {
         super(info);
@@ -74,6 +93,68 @@ public class MissileFactoryMachine extends WorkableElectricMultiblockMachine imp
         // NOT exposed to the world — hoppers/pipes under the controller can't pull missiles out. Only a
         // linked launcher reaches in via direct storage access (extractMissile / getStackInSlot).
         this.missileStore = attachTrait(new NotifiableItemStackHandler(STORAGE_SLOTS, IO.OUT, IO.NONE));
+    }
+
+    //////////////////// build animation ////////////////////
+
+    public static Set<BlockPos> loadedOnClient() {
+        return Collections.unmodifiableSet(LOADED);
+    }
+
+    public int getBuildProgress() {
+        return buildProgress;
+    }
+
+    /** The block a missile under construction stands in, on the pedestal in the middle of the building. */
+    public BlockPos padPos() {
+        return getBlockPos().relative(getFrontFacing(), -PAD_BEHIND).above(PAD_ABOVE);
+    }
+
+    private void syncProgress() {
+        int progress = getRecipeLogic().getProgress();
+        if (progress != buildProgress && (progress < buildProgress || progress >= buildProgress + PROGRESS_STEP ||
+                !getRecipeLogic().isWorking())) {
+            setBuildProgress(progress);
+        }
+    }
+
+    private void setBuildProgress(int progress) {
+        buildProgress = progress;
+        syncDataHolder.markClientSyncFieldDirty("buildProgress");
+    }
+
+    @Override
+    public void formStructure(String substructureName) {
+        super.formStructure(substructureName);
+        if (!isRemote()) {
+            progressSub = subscribeServerTick(progressSub, this::syncProgress);
+        }
+    }
+
+    @Override
+    public void invalidateStructure(String substructureName) {
+        super.invalidateStructure(substructureName);
+        if (progressSub != null) {
+            progressSub.unsubscribe();
+            progressSub = null;
+        }
+        setBuildProgress(0);
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (isRemote()) {
+            LOADED.add(getBlockPos().immutable());
+        }
+    }
+
+    @Override
+    public void onUnload() {
+        super.onUnload();
+        if (isRemote()) {
+            LOADED.remove(getBlockPos());
+        }
     }
 
     //////////////////// core storage (read by linked launchers) ////////////////////

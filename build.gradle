@@ -378,6 +378,10 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     // Parity tests drive wflib's wfworld generator with wfcore's allocation systems.
     testImplementation("com.wf.wflib:wflib-neoforge-1.21.1:${wflib_version}-SNAPSHOT") { transitive = false }
+    // MissileBuildTest cuts wflib's airframes with combinedassault's cutter.
+    testImplementation("com.wf.combinedassault:combinedassault:${combinedassault_version}-SNAPSHOT") { transitive = false }
+    testImplementation("com.wf.gemrender:gemrender-1.21.1:[${gemrender_version}-SNAPSHOT,1)") { transitive = false }
+    testImplementation("dev.engine-room.flywheel:flywheel-neoforge-1.21.1:${flywheel_version}") { transitive = false }
 }
 
 neoForge.addModdingDependenciesTo(sourceSets.test)

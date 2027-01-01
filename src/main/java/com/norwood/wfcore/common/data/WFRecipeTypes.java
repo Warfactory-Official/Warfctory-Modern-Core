@@ -17,6 +17,7 @@ import com.gregtechceu.gtceu.common.mui.GTGuiTextures;
 import com.gregtechceu.gtceu.common.data.GTSoundEntries;
 
 
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -144,6 +145,15 @@ public class WFRecipeTypes {
         // No hardcoded missile-factory recipes: the Missile Factory ships empty and its recipes are authored
         // entirely in KubeJS on wfcore:missile_factory. The dev/test set lives in
         // run/kubejs/server_scripts/wfcore_missile_factory.js (copy into the modpack for prod).
+        // Dev runs only: something to watch the build animation with.
+        if (!FMLEnvironment.production) {
+            MISSILE_FACTORY.recipeBuilder(WFCore.id("dev_missile_he"))
+                    .inputItems(Items.IRON_INGOT, 16)
+                    .outputItems(WFMissiles.HE.asStack())
+                    .EUt(GTValues.VA[GTValues.LV])
+                    .duration(1200)
+                    .save(provider);
+        }
 
         if (RailStations.isLoaded()) {
             RailStations.addRecipes(provider);
