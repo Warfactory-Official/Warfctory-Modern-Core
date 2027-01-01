@@ -1,0 +1,40 @@
+{
+  "slot": "chest",
+  "model": "wfcore:models/suit/spacewalk.glb",
+  "durability": 60,
+  "occupies": [
+    "head",
+    "legs",
+    "feet"
+  ],
+  "protection": {
+    "sharp": {
+      "dr": 0.1
+    },
+    "impact": {
+      "dr": 0.1
+    },
+    "blast": {
+      "dr": 0.1
+    },
+    "thermal": {
+      "dr": 0.8,
+      "tier": 50
+    },
+    "radiation": {
+      "dr": 0.5,
+      "tier": 50
+    }
+  },
+  "weight": 40,
+  "features": {
+    "wfcore:space_suit": {
+      "air": 7200,
+      "thrusters": {
+        "speed": 6,
+        "thrust": 3,
+        "fuel": 180
+      }
+    }
+  }
+}

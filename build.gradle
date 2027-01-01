@@ -61,11 +61,11 @@ repositories {
     maven { name = 'JitPack'; url = 'https://jitpack.io'; content { includeGroupAndSubgroups 'com.github' } }
     maven { name = 'KosmX'; url = 'https://maven.kosmx.dev/'; content { includeGroup 'dev.kosmx.player-anim' } }
     // mavenLocal before remote snapshot: local publish wins at equal version.
-    mavenLocal { content { includeGroup 'com.wf.wflib'; includeGroup 'com.wf.combinedassault'; includeGroup 'com.wf.wfweight'; includeGroup 'com.flansmod.warforge' } }
+    mavenLocal { content { includeGroup 'com.wf.wflib'; includeGroup 'com.wf.combinedassault'; includeGroup 'com.wf.mineassault'; includeGroup 'com.wf.wfweight'; includeGroup 'com.flansmod.warforge' } }
     maven {
         name = 'Warfactory Snapshots'
         url = 'https://repo.warfactory.co/snapshots'
-        content { includeGroup 'com.wf.wflib'; includeGroup 'com.wf.ahf'; includeGroup 'com.wf.gemrender'; includeGroup 'com.wf.tessellate'; includeGroup 'com.wf.combinedassault'; includeGroup 'com.wf.wfweight'; includeGroup 'com.flansmod.warforge' }
+        content { includeGroup 'com.wf.wflib'; includeGroup 'com.wf.ahf'; includeGroup 'com.wf.gemrender'; includeGroup 'com.wf.tessellate'; includeGroup 'com.wf.combinedassault'; includeGroup 'com.wf.mineassault'; includeGroup 'com.wf.wfweight'; includeGroup 'com.flansmod.warforge' }
     }
     flatDir { dirs 'libs' }
     mavenCentral()
@@ -217,6 +217,10 @@ dependencies {
     compileOnly "com.wf.combinedassault:combinedassault:${combinedassault_version}-SNAPSHOT"
     localRuntime "com.wf.combinedassault:combinedassault:${combinedassault_version}-SNAPSHOT"
 
+    // Space suits = its armour. Slim: no guns.
+    compileOnly("com.wf.mineassault:mineassault:${mineassault_version}-SNAPSHOT:slim") { transitive = false }
+    localRuntime("com.wf.mineassault:mineassault:${mineassault_version}-SNAPSHOT:slim") { transitive = false }
+
     // Full jar, not -api: matches GemRender's compile classpath.
     compileOnly "dev.engine-room.flywheel:flywheel-neoforge-1.21.1:${flywheel_version}"
     localRuntime "dev.engine-room.flywheel:flywheel-neoforge-1.21.1:${flywheel_version}"
@@ -293,6 +297,7 @@ var generateModMetadata = tasks.register('generateModMetadata', ProcessResources
             loader_version_range   : loader_version_range,
             gtceu_version_range    : gtceu_version_range,
             wflib_version   : wflib_version,
+            mineassault_version    : mineassault_version,
             flywheel_version       : flywheel_version,
             mod_id                 : mod_id,
             mod_name               : mod_name,

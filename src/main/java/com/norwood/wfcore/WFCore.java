@@ -10,6 +10,7 @@ import com.wf.wflib.resistance.api.BlockResistances;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
@@ -54,6 +55,7 @@ import com.norwood.wfcore.common.sound.WFSounds;
 import com.norwood.wfcore.common.tool.BoltGunConversions;
 import com.norwood.wfcore.common.worldgen.DepositRetrofitHandler;
 import com.norwood.wfcore.common.worldgen.WFFeatures;
+import com.norwood.wfcore.integration.mineassault.SpaceSuitArmor;
 import com.norwood.wfcore.integration.wflib.world.WorldPlugins;
 import com.norwood.wfcore.common.worldgen.transplant.VeinBackfillCommand;
 import com.norwood.wfcore.common.worldgen.transplant.VeinBackfillRunner;
@@ -101,6 +103,9 @@ public class WFCore {
         WFSystems.require(MOD_ID, "wflib:mist");
         WFSystems.require(MOD_ID, "wflib:carry");
         WFSystems.require(MOD_ID, "wflib:world");
+        if (ModList.get().isLoaded("mineassault")) {
+            SpaceSuitArmor.install();
+        }
         WorldPlugins.install();
         GasProtection.install();
         WFLibContent.mines(WFCore.MOD_ID, "ap", "bounding", "claymore", "heat", "naval", "scatter_ap", "scatter_at", "dispenser_ap", "dispenser_at");

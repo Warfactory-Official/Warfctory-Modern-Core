@@ -1,0 +1,31 @@
+{
+  "slot": "chest",
+  "model": "wfcore:models/suit/cabin.glb",
+  "durability": 40,
+  "occupies": [
+    "head",
+    "legs",
+    "feet"
+  ],
+  "protection": {
+    "sharp": {
+      "dr": 0.05
+    },
+    "impact": {
+      "dr": 0.05
+    },
+    "blast": {
+      "dr": 0.05
+    },
+    "thermal": {
+      "dr": 0.3,
+      "tier": 10
+    }
+  },
+  "weight": 10,
+  "features": {
+    "wfcore:space_suit": {
+      "air": 600
+    }
+  }
+}

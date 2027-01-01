@@ -1,0 +1,10 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "description": "Warfactory space suits"
+  },
+  "mineassault": {
+    "id": "wfcore_suits",
+    "tab": "[MA] Space Suits"
+  }
+}
