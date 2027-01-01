@@ -18,6 +18,8 @@ import com.norwood.wfcore.client.render.gltf.MachineModel;
 import com.norwood.wfcore.common.data.WFItems;
 import com.norwood.wfcore.integration.combinedassault.VehicleGate;
 import com.norwood.wfcore.integration.combinedassault.client.PackagedVehicleRenderer;
+import com.norwood.wfcore.pressuretank.PressureTank;
+import com.norwood.wfcore.pressuretank.client.PressureTankRenderer;
 import com.wf.gemrender.direct.GemRenderItemRenderer;
 import com.wf.gemrender.direct.ItemAppearance;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
@@ -32,6 +34,19 @@ public final class WFClientExtensions {
     public static void registerClientExtensions(RegisterClientExtensionsEvent event) {
         event.registerItem(engine(WFClientEvents.ENGINE_MODEL, 1.42F), WFItems.VEHICLE_ENGINE_TRUCK.get());
         event.registerItem(engine(WFClientEvents.ENGINE_TANK_MODEL, 1.87F), WFItems.VEHICLE_ENGINE_TANK.get());
+        PressureTankRenderer.init();
+        event.registerItem(new IClientItemExtensions() {
+
+            private PressureTankRenderer renderer;
+
+            @Override
+            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                if (renderer == null) {
+                    renderer = new PressureTankRenderer();
+                }
+                return renderer;
+            }
+        }, PressureTank.ITEM.get());
         if (!VehicleGate.isLoaded()) {
             return;
         }

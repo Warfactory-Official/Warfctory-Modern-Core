@@ -1028,6 +1028,7 @@
   "item.wfcore.insulator_composite": "Composite Insulator",
   "item.wfcore.vehicle_engine_truck": "Truck Engine",
   "item.wfcore.vehicle_engine_tank": "Tank Power Pack",
+  "item.wfcore.pressure_tank": "%s Pressure Tank",
   "wfcore.powerline.tooltip.grounded": "Connects to GT cables and machines at its base",
   "wfcore.powerline.tooltip.relay": "Relay only: no ground connection",
   "wfcore.powerline.start": "Stringing %s from node %s: aim at a node on another pylon",
