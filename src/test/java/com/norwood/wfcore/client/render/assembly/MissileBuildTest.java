@@ -12,12 +12,16 @@ import com.wf.gemrender.gltf.PoseDriver;
 import com.wf.gemrender.rig.RigBuilder;
 import com.wf.gemrender.rig.RigGeometry;
 import dev.engine_room.flywheel.lib.material.SimpleMaterial;
+import com.norwood.wfcore.common.machine.MissileBuildingStructure;
 import net.minecraft.SharedConstants;
+import net.minecraft.core.Direction;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.util.Mth;
 import net.neoforged.fml.loading.LoadingModList;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -53,7 +57,7 @@ class MissileBuildTest {
     @ParameterizedTest
     @ValueSource(strings = {"missile_v2", "missile_strong", "missilebooster", "missileneon", "missile_atlas", "missile_stealth", "missilecarrier",
             "missile_huge", "missile_cluster", "missile_micro_emp", "missile_abm", "missile_atgm", "shahed_body"})
-    void goesTogetherFromTheTailUp(String id) throws IOException {
+    void goesTogetherInTheHall(String id) throws IOException {
         JsonObject json = JsonParser.parseString(new String(read("models/entity/missiles/" + id + ".json"), StandardCharsets.UTF_8)).getAsJsonObject();
         List<PoseDriver> folds = new ArrayList<>();
         GemRenderGltfModel model = model(json, folds);
@@ -72,12 +76,12 @@ class MissileBuildTest {
         for (int i = 0; i < n; i++) {
             areas[i] = shards.shards[i].area();
             for (Vector3f p : shards.touch.points[i]) {
-                wide = Math.max(wide, 2 * Math.max(Math.abs(p.x - cut.foot().x), Math.abs(p.z - cut.foot().z)));
+                wide = Math.max(wide, 2 * Math.max(Math.abs(p.x - cut.middle().x), Math.abs(p.z - cut.middle().z)));
             }
         }
         Arrays.sort(areas);
         int loose = loose(shards, plan);
-        System.out.printf("CUT %s: %.2f wide %.2f high | %d plates, %d rings, %d hinged | m2 %.3f..%.3f..%.3f | %d come loose%n", id, wide, cut.height(), n,
+        System.out.printf("CUT %s: %.2f wide %.2f long | %d plates, %d rings, %d hinged | m2 %.3f..%.3f..%.3f | %d come loose%n", id, wide, cut.length(), n,
                 plan.rings, folds.size(), areas[0], areas[n / 2], areas[n - 1], loose);
 
         Matrix4f at = new Matrix4f();
@@ -89,8 +93,52 @@ class MissileBuildTest {
                 assertTrue(plan.place(i, centre, whole + 1e-4F, at).equals(new Matrix4f().translation(centre), 1e-3F), "not in its place at " + whole);
             }
         }
+        for (float progress = 0.01F; progress <= 1; progress += 0.01F) {
+            clear(cut, progress);
+        }
         if (System.getProperty("missile.sheets") != null) {
             sheet(id, cut);
+        }
+    }
+
+    /** Nothing in a block of the hall, on its way or in its place. */
+    private static void clear(MissileBuild.Cut cut, float progress) {
+        Matrix4f place = new Matrix4f();
+        for (int i = 0; i < cut.shards().shards.length; i++) {
+            if (!inHall(cut, i, progress, place)) {
+                continue;
+            }
+            for (Vector3f point : cut.shards().touch.points[i]) {
+                Vector3f p = place.transformPosition(new Vector3f(point));
+                int column = (int) Math.floor(p.x), row = (int) Math.floor(p.y), slice = (int) Math.floor(p.z);
+                assertTrue(slice >= 0 && slice < MissileBuildingStructure.LENGTH, "out of the hall: " + p);
+                char block = row < 0 || row >= MissileBuildingStructure.HEIGHT || column < 0 || column >= MissileBuildingStructure.WIDTH ? '?' :
+                        MissileBuildingStructure.SLICES[slice][row].charAt(column);
+                assertTrue(block == MissileBuildingStructure.OPEN || block == MissileBuildingStructure.CRANE_PATH,
+                        "in '" + block + "' at " + p + ", progress " + progress);
+            }
+        }
+    }
+
+    /** {@code out}: a part's model coordinates -> hall coordinates; false = not there yet. */
+    private static boolean inHall(MissileBuild.Cut cut, int part, float progress, Matrix4f out) {
+        Vector3f centre = cut.shards().shards[part].centre(), middle = cut.middle();
+        Matrix4f place = cut.plan().place(part, centre, progress, new Matrix4f());
+        out.set(MissileLine.LYING).translate(-middle.x, -middle.y, -middle.z).mul(place).translate(-centre.x, -centre.y, -centre.z);
+        return place.determinant3x3() != 0;
+    }
+
+    @Test
+    void theNosePointsDownTheHall() {
+        for (Direction along : Direction.Plane.HORIZONTAL) {
+            Matrix4f at = MissileLine.hall(along).mul(MissileLine.LYING);
+            Vector3f nose = at.transformDirection(new Vector3f(0, 1, 0));
+            assertTrue(nose.equals(along.step(), 1e-4F), along + ": " + nose);
+            assertTrue(at.transformDirection(new Vector3f(0, 0, -1)).equals(new Vector3f(0, 1, 0), 1e-4F), "on its back");
+            // MissileFactoryMachine.cell
+            Direction side = along.getClockWise();
+            Vector3f cell = new Vector3f(along.step()).mul(7).add(new Vector3f(side.step()).mul(MissileBuildingStructure.WIDTH - 1 - 2)).add(0, 3, 0);
+            assertTrue(MissileLine.hall(along).transformPosition(new Vector3f(2.5F, 4, 7.5F)).equals(cell, 1e-4F), along + ": another cell");
         }
     }
 
@@ -117,34 +165,36 @@ class MissileBuildTest {
         return hi;
     }
 
+    /** The hall from its open side, a stage below the other. */
     private static void sheet(String id, MissileBuild.Cut cut) throws IOException {
-        float scale = 760 / (cut.height() + 1);
-        int cell = Math.max(190, (int) (scale * 4)), high = 800;
-        BufferedImage out = new BufferedImage(cell * STAGES.length, high, BufferedImage.TYPE_INT_RGB);
-        Matrix4f turn = new Matrix4f().rotateX(0.25F).rotateY(0.6F), place = new Matrix4f();
+        int scale = 40, wide = scale * (MissileBuildingStructure.LENGTH + 4), high = scale * (MissileBuildingStructure.HEIGHT + 2);
+        BufferedImage out = new BufferedImage(wide, high * STAGES.length, BufferedImage.TYPE_INT_RGB);
+        Matrix4f eye = new Matrix4f().rotateX(0.2F).rotateY(Mth.HALF_PI - 0.15F).translate(-MissileLine.MIDDLE.x, -MissileLine.MIDDLE.y, -MissileLine.MIDDLE.z);
         for (int s = 0; s < STAGES.length; s++) {
-            float[][] depth = new float[cell][high];
-            for (float[] column : depth) {
-                Arrays.fill(column, -Float.MAX_VALUE);
-            }
-            for (int i = 0; i < cut.shards().shards.length; i++) {
-                ShardCut.Shard shard = cut.shards().shards[i];
-                cut.plan().place(i, shard.centre(), STAGES[s], place);
-                if (place.determinant3x3() == 0) {
-                    continue;
-                }
-                place.translate(-shard.centre().x, -shard.centre().y, -shard.centre().z);
-                int colour = Color.HSBtoRGB(i * 0.381966F, 0.55F, cut.plan().there(i, STAGES[s]) ? 0.9F : 1);
-                for (Vector3f point : cut.shards().touch.points[i]) {
-                    Vector3f p = turn.transformPosition(place.transformPosition(new Vector3f(point)).sub(cut.foot()));
-                    int x = (int) (cell / 2F + p.x * scale), y = (int) (high - 40 - p.y * scale), r = (int) Math.max(2, scale * 0.05F);
-                    for (int px = Math.max(0, x - r); px <= Math.min(cell - 1, x + r); px++) {
-                        for (int py = Math.max(0, y - r); py <= Math.min(high - 1, y + r); py++) {
-                            if (p.z > depth[px][py]) {
-                                depth[px][py] = p.z;
-                                out.setRGB(s * cell + px, py, colour);
+            float[] depth = new float[wide * high];
+            Arrays.fill(depth, -Float.MAX_VALUE);
+            int top = s * high;
+            for (int z = 0; z < MissileBuildingStructure.LENGTH; z++) {
+                for (int y = 0; y < MissileBuildingStructure.HEIGHT; y++) {
+                    for (int x = 1; x < MissileBuildingStructure.WIDTH; x++) {
+                        char block = MissileBuildingStructure.SLICES[z][y].charAt(x);
+                        if (block != MissileBuildingStructure.OPEN && block != MissileBuildingStructure.CRANE_PATH) {
+                            int grey = 50 + 8 * ("FHPWCDBRS".indexOf(block));
+                            for (float a = 0; a < 1; a += 0.1F) {
+                                for (float b = 0; b < 1; b += 0.1F) {
+                                    dot(out, depth, top, high, scale, 3, eye.transformPosition(new Vector3f(x, y + a, z + b)), new Color(grey, grey, grey + 10).getRGB());
+                                    dot(out, depth, top, high, scale, 3, eye.transformPosition(new Vector3f(x + a, y + 1, z + b)), new Color(grey + 15, grey + 15, grey + 25).getRGB());
+                                }
                             }
                         }
+                    }
+                }
+            }
+            Matrix4f place = new Matrix4f();
+            for (int i = 0; i < cut.shards().shards.length; i++) {
+                if (inHall(cut, i, STAGES[s], place)) {
+                    for (Vector3f point : cut.shards().touch.points[i]) {
+                        dot(out, depth, top, high, scale, 2, eye.transformPosition(place.transformPosition(new Vector3f(point))), Color.HSBtoRGB(i * 0.381966F, 0.55F, 1));
                     }
                 }
             }
@@ -152,6 +202,18 @@ class MissileBuildTest {
         File dir = new File(System.getProperty("missile.sheets"));
         dir.mkdirs();
         ImageIO.write(out, "png", new File(dir, id + ".png"));
+    }
+
+    private static void dot(BufferedImage out, float[] depth, int top, int high, int scale, int r, Vector3f p, int colour) {
+        int wide = out.getWidth(), x = (int) (wide / 2F + p.x * scale), y = (int) (high / 2F - p.y * scale);
+        for (int px = Math.max(0, x - r); px <= Math.min(wide - 1, x + r); px++) {
+            for (int py = Math.max(0, y - r); py <= Math.min(high - 1, y + r); py++) {
+                if (p.z > depth[py * wide + px]) {
+                    depth[py * wide + px] = p.z;
+                    out.setRGB(px, top + py, colour);
+                }
+            }
+        }
     }
 
     /** As wflib's MissileRigs, whose loader needs a running client. */

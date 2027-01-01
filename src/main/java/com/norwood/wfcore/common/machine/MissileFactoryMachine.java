@@ -22,6 +22,7 @@ import brachy.modularui.widgets.layout.Flow;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -71,8 +72,6 @@ public class MissileFactoryMachine extends WorkableElectricMultiblockMachine imp
     public static final int STORAGE_SLOTS = 4;
     /** Ticks between two syncs of {@link #buildProgress}. */
     public static final int PROGRESS_STEP = 10;
-    /** From the controller to where a missile stands: behind it, above it. */
-    private static final int PAD_BEHIND = 8, PAD_ABOVE = 2;
 
     /** Factories loaded on this client. */
     private static final Set<BlockPos> LOADED = Collections.newSetFromMap(new ConcurrentHashMap<>());
@@ -105,9 +104,15 @@ public class MissileFactoryMachine extends WorkableElectricMultiblockMachine imp
         return buildProgress;
     }
 
-    /** The block a missile under construction stands in, on the pedestal in the middle of the building. */
-    public BlockPos padPos() {
-        return getBlockPos().relative(getFrontFacing(), -PAD_BEHIND).above(PAD_ABOVE);
+    /** Away from the controller's face, down the hall. */
+    public Direction along() {
+        return getFrontFacing().getOpposite();
+    }
+
+    /** As in {@link MissileBuildingStructure#SLICES}. */
+    public BlockPos cell(int slice, int row, int column) {
+        return getBlockPos().relative(along(), slice).above(row - 1)
+                .relative(along().getClockWise(), MissileBuildingStructure.WIDTH - 1 - column);
     }
 
     private void syncProgress() {

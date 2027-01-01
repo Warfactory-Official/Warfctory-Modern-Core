@@ -29,8 +29,8 @@ final class MissileBuild {
     static final String BODY = "body";
     private static final int REVERSE = 0xFF8C8C8C;
 
-    /** What a cut comes to; {@code foot}: the middle of its lowest point. */
-    record Cut(ShardCut shards, MissilePlan plan, Vector3f foot, float height) {}
+    /** What a cut comes to; {@code middle}: of its bounds; {@code length}: tail to nose. */
+    record Cut(ShardCut shards, MissilePlan plan, Vector3f middle, float length) {}
 
     private final ResourceLocation airframe;
     private @Nullable CompletableFuture<Cut> cutting;
@@ -89,21 +89,21 @@ final class MissileBuild {
                 hi.max(p);
             }
         }
-        Vector3f foot = new Vector3f((lo.x + hi.x) / 2, lo.y, (lo.z + hi.z) / 2);
+        Vector3f middle = lo.add(hi, new Vector3f()).div(2);
         boolean[] fitted = new boolean[shards.shards.length];
         for (int i = 0; i < fitted.length; i++) {
             fitted[i] = shards.joints[i] != body;
         }
         MissilePlan plan = new MissilePlan(Arrays.stream(shards.shards).map(ShardCut.Shard::centre).toArray(Vector3f[]::new),
-                fitted, foot);
-        return new Cut(shards, plan, foot, hi.y - lo.y);
+                fitted, middle, MissilePlan.CLEAR - (hi.x - lo.x) / 2);
+        return new Cut(shards, plan, middle, hi.y - lo.y);
     }
 
-    /** @param at pad -> pass space */
+    /** @param at airframe about its middle -> pass space */
     void draw(float progress, Matrix4f at, int light) {
         if (cloud != null) {
             cloud.draw((i, out) -> cut.plan.place(i, cut.shards.shards[i].centre(), progress, out),
-                    new Matrix4f(at).translate(-cut.foot.x, -cut.foot.y, -cut.foot.z), light, VariantUv.NONE, Paint.NONE);
+                    new Matrix4f(at).translate(-cut.middle.x, -cut.middle.y, -cut.middle.z), light, VariantUv.NONE, Paint.NONE);
         }
     }
 

@@ -1217,34 +1217,38 @@ public class WFMachines {
                 // MetaMachineBlock.appendHoverText already auto-adds that lang key, so passing it here too
                 // would print the line twice.
                 .rotationState(RotationState.NON_Y_AXIS)
+                .allowExtendedFacing(false)
+                .allowFlip(false)
                 .recipeType(WFRecipeTypes.MISSILE_FACTORY)
                 .recipeModifier(GTRecipeModifiers.OC_NON_PERFECT)
                 .appearanceBlock(() -> WFBlocks.REINFORCED_STAINLESS_CASING.get())
                 .pattern(definition -> {
                     var pattern = MultiblockPatternBuilder.start(
-                                RelativeDirection.RIGHT, RelativeDirection.UP, RelativeDirection.FRONT);
-                    for (String[] aisle : MissileBuildingStructure.AISLES) {
-                        pattern.slice(aisle);
+                                RelativeDirection.BACK, RelativeDirection.UP, RelativeDirection.RIGHT);
+                    for (String[] slice : MissileBuildingStructure.SLICES) {
+                        pattern.slice(slice);
                     }
                     // No EXPORT_ITEMS ability: finished missiles complete into the controller's internal
                     // core store (MissileFactoryMachine.missileStore) and can only leave via a linked
                     // Missile Launch Silo — a player can never hold one.
                     return pattern
-                            .where('S', controller(blocks(definition.getBlock())))
-                            .where('A', blocks(WFBlocks.GALVANIZED_STEEL_CASING.get()) // gtceu:solid_machine_casing x115
+                            .where(MissileBuildingStructure.CONTROLLER, controller(blocks(definition.getBlock())))
+                            .where(MissileBuildingStructure.APRON, blocks(WFBlocks.CONCRETE_BASE.get())
                                     .or(abilities(PartAbility.INPUT_ENERGY).setMinGlobalLimited(1)
                                             .setMaxGlobalLimited(2, 1))
                                     .or(abilities(PartAbility.IMPORT_ITEMS).setMinGlobalLimited(1, 1))
                                     .or(abilities(PartAbility.IMPORT_FLUIDS).setMaxGlobalLimited(2, 1))
                                     // Maintenance Hatch (required once maintenance is enabled in the GT config).
                                     .or(autoAbilities(true, false, false)))
-                            .where('B', blocks(WFBlocks.CONCRETE_BASE.get())) // x145
-                            .where('C', blocks(WFBlocks.GALVANIZED_STEEL_CASING.get())) // gtceu:atomic_casing x104
-                            .where('D', blocks(WFBlocks.REINFORCED_STAINLESS_CASING.get())) // gtceu:sturdy_machine_casing x327
-                            .where('E', frames(WFMaterials.GalvanizedSteel)) // wfcore:galvanized_steel_frame x133
-                            .where('F', frames(GTMaterials.BlackSteel)) // gtceu:black_steel_frame x36
-                            .where('G', blocks(GTBlocks.METAL_SHEETS.get(DyeColor.LIGHT_GRAY).get())) // x124
-                            .where(' ', any())
+                            .where(MissileBuildingStructure.FLOOR, blocks(WFBlocks.CONCRETE_BASE.get()))
+                            .where(MissileBuildingStructure.COLUMN, blocks(WFBlocks.REINFORCED_STAINLESS_CASING.get()))
+                            .where(MissileBuildingStructure.BEAM, blocks(WFBlocks.GALVANIZED_STEEL_CASING.get()))
+                            .where(MissileBuildingStructure.PLINTH, blocks(WFBlocks.GALVANIZED_STEEL_CASING.get()))
+                            .where(MissileBuildingStructure.WALL, blocks(WFBlocks.ALUMINIUM_SHEET_CASING.get()))
+                            .where(MissileBuildingStructure.ROOF, frames(WFMaterials.GalvanizedSteel))
+                            .where(MissileBuildingStructure.DECK, blocks(GTBlocks.CASING_GRATE.get()))
+                            .where(MissileBuildingStructure.CRANE_PATH, air())
+                            .where(MissileBuildingStructure.OPEN, any())
                             .build();
                 })
                 .workableCasingModel(WFCore.id("block/casings/reinforced_stainless_casing"),
