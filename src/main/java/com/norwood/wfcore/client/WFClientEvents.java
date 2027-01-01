@@ -12,6 +12,9 @@ import com.norwood.wfcore.integration.combinedassault.drone.DroneBasesClient;
 import com.norwood.wfcore.integration.combinedassault.drone.DroneScreenRenderer;
 import com.norwood.wfcore.integration.combinedassault.rail.RailStations;
 import com.norwood.wfcore.integration.combinedassault.rail.RailStationsClient;
+import com.norwood.wfcore.integration.combinedassault.rocket.hall.RocketHall;
+import com.norwood.wfcore.integration.combinedassault.rocket.hall.RocketHallMachine;
+import com.norwood.wfcore.integration.combinedassault.rocket.hall.RocketHallRenderer;
 import com.norwood.wfcore.common.rank.PlayerRankUtil;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.core.BlockPos;
@@ -156,6 +159,9 @@ public class WFClientEvents {
         event.registerBlockEntityRenderer(
                 (BlockEntityType<DeepScannerMachine>) WFMachines.SEISMIC_RADAR.getBlockEntityType(),
                 DeepScannerRenderer::new);
+        if (RocketHall.HALL != null) {
+            event.registerBlockEntityRenderer((BlockEntityType<RocketHallMachine>) RocketHall.HALL.getBlockEntityType(), RocketHallRenderer::new);
+        }
         event.registerBlockEntityRenderer(
                 (BlockEntityType<SeismicStationMachine>) WFMachines.SEISMIC_STATION.getBlockEntityType(),
                 SeismicStationRenderer::new);

@@ -37,6 +37,7 @@ import com.norwood.wfcore.power.heat.LargeBlastFurnaceMachine;
 import com.norwood.wfcore.power.heat.PrimitiveAlloyerMachine;
 import com.norwood.wfcore.integration.combinedassault.drone.DroneBases;
 import com.norwood.wfcore.integration.combinedassault.rail.RailStations;
+import com.norwood.wfcore.integration.combinedassault.rocket.hall.RocketHall;
 import com.norwood.wfcore.WFCore;
 import com.norwood.wfcore.gunworks.AmmoPressMachine;
 import com.norwood.wfcore.gunworks.GunTableMachine;
@@ -1290,6 +1291,7 @@ public class WFMachines {
         if (RailStations.isLoaded()) {
             RailStations.init();
             DroneBases.init();
+            RocketHall.init();
         }
     }
 
