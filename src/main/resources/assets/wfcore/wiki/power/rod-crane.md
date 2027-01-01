@@ -47,6 +47,8 @@ Runways (![](item:wfcore:crane_runway) Crane Runway):
 
 Right-click the console screen or the sticks with an empty hand. Sneak and right-click the controller for the plain machine window. A USB Stick shows the same console on a Control Screen.
 
+Lamps on the desk: green = moving, amber = works on its own, red = stopped, the screen says why.
+
 | on screen | meaning |
 |---|---|
 | rod map | the chosen reactor; red tint = out of reach; flashing = ordered |

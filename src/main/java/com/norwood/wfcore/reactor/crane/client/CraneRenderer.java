@@ -1,11 +1,13 @@
 package com.norwood.wfcore.reactor.crane.client;
 
 import java.util.List;
+import java.util.Set;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.norwood.wfcore.WFCore;
 import com.norwood.wfcore.client.render.gltf.MachineModel;
+import com.norwood.wfcore.client.render.gltf.MeshKit;
 import com.norwood.wfcore.reactor.client.ReactorModels;
 import com.norwood.wfcore.reactor.client.RodModels;
 import com.norwood.wfcore.reactor.crane.CraneMachine;
@@ -19,6 +21,7 @@ import com.wf.wflib.cam.api.client.FeedPass;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -38,12 +41,14 @@ public class CraneRenderer implements BlockEntityRenderer<CraneMachine> {
 
     private static final MachineModel TRUCK = model("truck"), STOP = model("stop"), GIRDER = model("girder"), GIRDER_END = model("girder_end"),
             TROLLEY = model("trolley"), MAST_A = model("mast_a"), MAST_B = model("mast_b"), MAST_C = model("mast_c"), GRAB = model("grab"),
-            JAW = model("jaw"), ROD = model("rod"), CONSOLE = model("console"), STICK = model("stick"), RACK = model("rack"), MONITOR = model("monitor");
+            JAW = model("jaw"), ROD = model("rod"), RACK = model("rack");
+    private static final MeshKit DESK = new MeshKit(WFCore.id("model/reactor/crane_console_kit.glb"));
     /** Above a runway block: its rail's foot and head, the bridge, the trolley's rail. */
     private static final float FOOT = 1, HEAD = 1.3125F, GIRDERS = 2.25F, TROLLEYS = 3.375F;
     /** Lengths of the mast's tubes that show, and of the outer one's model. */
     private static final float INNER = 3.4F, MIDDLE = 3.2F, OUTER = 3.5F, OVERLAP = 0.3F;
     private static final double READABLE = 10;
+    private static final Set<String> MOVING = Set.of("working", "by_hand"), RESTING = Set.of("idle", "waiting");
     /** The camera's monitor, from the middle of the console's floor; its glass from its own middle. */
     private static final float MONITOR_RIGHT = 2.45F, MONITOR_UP = 2.15F, MONITOR_AHEAD = 0.35F, MONITOR_TURN = -30,
             GLASS_WIDE = 1.625F, GLASS_HIGH = 1.21875F, GLASS_UP = 0.0625F, GLASS_OUT = 0.21F;
@@ -80,7 +85,22 @@ public class CraneRenderer implements BlockEntityRenderer<CraneMachine> {
         float turn = -crane.getFrontFacing().toYRot();
         Vec3 floor = crane.consoleFloor(), rack = crane.rack();
         int front = light(crane, floor.relative(crane.getFrontFacing(), 1).add(0, 1, 0)), above = light(crane, rack.add(0, 2.1, 0));
-        draw(CONSOLE, world, floor, turn, 1, front);
+        MeshKit.Parts desk = DESK.parts();
+        if (desk != null) console(crane, desk, world, floor, turn, front, buffers);
+        draw(RACK, world, rack, turn, 1, above);
+        for (int slot = 0; slot < 2 * CraneMachine.SIDE; slot++) {
+            rod(crane.rod(slot), world, crane.stand(slot), turn, above, buffers);
+        }
+    }
+
+    private static void console(CraneMachine crane, MeshKit.Parts desk, Matrix4f world, Vec3 floor, float turn, int light, MultiBufferSource buffers) {
+        Matrix4f stand = new Matrix4f(world).translate((float) floor.x, (float) floor.y, (float) floor.z).rotateY(turn * Mth.DEG_TO_RAD);
+        desk.draw(desk.part("console"), stand, light, 0xFFFFFFFF);
+        CompoundTag page = crane.page();
+        String state = page.getString("state");
+        if (MOVING.contains(state)) lamp(desk, "lamp_green", stand);
+        else if (!state.isEmpty() && !RESTING.contains(state)) lamp(desk, "lamp_red", stand);
+        if (page.getBoolean("auto")) lamp(desk, "lamp_amber", stand);
         Gantry gantry = crane.gantry();
         for (int i = 0; i < CraneMachine.STICKS.length; i++) {
             float sideways = 0, ahead = 0;
@@ -91,20 +111,18 @@ public class CraneRenderer implements BlockEntityRenderer<CraneMachine> {
             } else if (gantry != null) {
                 ahead = tilt(crane.drop(1) - crane.drop(0));
             }
-            Matrix4f pose = new Matrix4f(world).translate((float) floor.x, (float) floor.y, (float) floor.z).rotateY(turn * Mth.DEG_TO_RAD)
-                    .translate((float) CraneMachine.STICKS[i], (float) CraneMachine.DESK, (float) CraneMachine.STICK_AT).rotateZ(-sideways).rotateX(-ahead);
-            ReactorModels.draw(STICK, pose, front, 0xFFFFFFFF, (name, node) -> {});
+            Matrix4f pose = new Matrix4f(stand).translate((float) CraneMachine.STICKS[i], (float) CraneMachine.DESK, (float) CraneMachine.STICK_AT).rotateZ(-sideways).rotateX(-ahead);
+            desk.draw(desk.part("stick"), pose, light, 0xFFFFFFFF);
         }
-        Matrix4f monitor = new Matrix4f(world).translate((float) floor.x, (float) floor.y, (float) floor.z).rotateY(turn * Mth.DEG_TO_RAD)
-                .translate(MONITOR_RIGHT, MONITOR_UP, MONITOR_AHEAD).rotateY(MONITOR_TURN * Mth.DEG_TO_RAD);
-        ReactorModels.draw(MONITOR, monitor, front, 0xFFFFFFFF, (name, node) -> {});
+        Matrix4f monitor = new Matrix4f(stand).translate(MONITOR_RIGHT, MONITOR_UP, MONITOR_AHEAD).rotateY(MONITOR_TURN * Mth.DEG_TO_RAD);
+        desk.draw(desk.part("monitor"), monitor, light, 0xFFFFFFFF);
         if (gantry != null && watched(floor.relative(crane.viewerRight(), MONITOR_RIGHT).add(0, MONITOR_UP, 0))) {
             CraneCam.draw(crane, monitor.translate(0, GLASS_UP, GLASS_OUT), buffers, GLASS_WIDE, GLASS_HIGH);
         }
-        draw(RACK, world, rack, turn, 1, above);
-        for (int slot = 0; slot < 2 * CraneMachine.SIDE; slot++) {
-            rod(crane.rod(slot), world, crane.stand(slot), turn, above, buffers);
-        }
+    }
+
+    private static void lamp(MeshKit.Parts desk, String lamp, Matrix4f stand) {
+        desk.draw(desk.part(lamp), stand, LightTexture.FULL_BRIGHT, 0xFFFFFFFF);
     }
 
     private static void rod(Item item, Matrix4f world, Vec3 top, float turn, int light, MultiBufferSource buffers) {
