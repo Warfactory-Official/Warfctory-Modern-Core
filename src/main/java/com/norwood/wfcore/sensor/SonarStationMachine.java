@@ -36,7 +36,7 @@ public class SonarStationMachine extends ContactStationMachine {
     /** Ticks from one ping to the next. */
     public static final int PING = 40;
 
-    private static final double RANGE = 384, LOUDEST = 2, LINK = 96, MAST = 4;
+    private static final double LOUDEST = 2, MAST = 4;
     private static final int OWN_PING = 8;
     private static final int START = 1200, PING_DRAW = 12;
     /** Ticks of pinging in store before it starts. */
@@ -67,7 +67,7 @@ public class SonarStationMachine extends ContactStationMachine {
 
     @Override
     protected SensorSpec spec(long netId) {
-        SensorSpec listening = SensorSpec.sonarArray(netId, RANGE);
+        SensorSpec listening = SensorSpec.sonarArray(netId, SensorConfig.SONAR.sight().get());
         return isPinging() ? listening.withRadiating(true).withSweep(PING) : listening;
     }
 
@@ -83,7 +83,7 @@ public class SonarStationMachine extends ContactStationMachine {
 
     @Override
     protected double linkRange() {
-        return LINK;
+        return SensorConfig.SONAR.link().get();
     }
 
     @Override
@@ -98,7 +98,7 @@ public class SonarStationMachine extends ContactStationMachine {
 
     @Override
     protected double reach() {
-        return RANGE * LOUDEST;
+        return getRange() * LOUDEST;
     }
 
     /** Other sets of the net hear this one ping. */

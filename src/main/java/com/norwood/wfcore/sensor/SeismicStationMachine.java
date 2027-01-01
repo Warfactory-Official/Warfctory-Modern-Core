@@ -27,7 +27,7 @@ public class SeismicStationMachine extends SensorStationMachine {
     /** Place of the controller. */
     public static final int COLUMN = 3, LAYER = 8;
 
-    private static final double RANGE = 384, LINK = 96, MAST = 4;
+    private static final double MAST = 4;
     /** Of {@link #START}. */
     private static final int LOWERING = 300, GRIPPING = 40;
     private static final int START = 1200;
@@ -53,7 +53,7 @@ public class SeismicStationMachine extends SensorStationMachine {
 
     @Override
     protected SensorSpec spec(long netId) {
-        return SensorSpec.seismicArray(netId, RANGE);
+        return SensorSpec.seismicArray(netId, SensorConfig.SEISMIC.sight().get());
     }
 
     @Override
@@ -63,7 +63,7 @@ public class SeismicStationMachine extends SensorStationMachine {
 
     @Override
     protected double linkRange() {
-        return LINK;
+        return SensorConfig.SEISMIC.link().get();
     }
 
     @Override

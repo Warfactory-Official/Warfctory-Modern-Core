@@ -37,7 +37,7 @@ public class RadarStationMachine extends ContactStationMachine {
     /** Place of the controller. */
     public static final int COLUMN = 4, LAYER = 2;
 
-    private static final double RANGE = 512, MAST = 14, LINK = 128;
+    private static final double MAST = 14;
     private static final int START = 200, SWEEP = 20;
 
     private float turned, rate;
@@ -54,7 +54,7 @@ public class RadarStationMachine extends ContactStationMachine {
 
     @Override
     protected SensorSpec spec(long netId) {
-        return SensorSpec.surveillanceRadar(netId, RANGE).withMast(MAST).withSweep(SWEEP);
+        return SensorSpec.surveillanceRadar(netId, SensorConfig.RADAR.sight().get()).withMast(MAST).withSweep(SWEEP);
     }
 
     @Override
@@ -69,7 +69,7 @@ public class RadarStationMachine extends ContactStationMachine {
 
     @Override
     protected double linkRange() {
-        return LINK;
+        return SensorConfig.RADAR.link().get();
     }
 
     @Override
@@ -84,7 +84,7 @@ public class RadarStationMachine extends ContactStationMachine {
 
     @Override
     protected double reach() {
-        return RANGE;
+        return getRange();
     }
 
     @Override

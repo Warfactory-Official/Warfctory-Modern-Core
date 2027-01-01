@@ -211,10 +211,12 @@ public class SensorStationGameTest {
                     built.power(level);
                     if (level.getGameTime() % 10 == 0) {
                         ReconNet.contributePlots(level, net, List.of(plot(level, station, Band.RADAR, 300),
-                                plot(level, station, Band.RADAR, 700), plot(level, station, Band.THERMAL, -40)));
+                                plot(level, station, Band.RADAR, 1400), plot(level, station, Band.RADAR, 1900),
+                                plot(level, station, Band.THERMAL, -40)));
                     }
                     int[] contacts = station.getContacts();
-                    helper.assertValueEqual(contacts.length, 1, "contacts");
+                    helper.assertValueEqual(contacts.length, 2, "contacts");
+                    helper.assertTrue(Math.abs(RadarStationMachine.distance(contacts[1]) - 1400) < 12, "wrong distance far out");
                     helper.assertTrue(Math.abs(RadarStationMachine.bearing(contacts[0]) - 90) < 10, "not in the east");
                     helper.assertTrue(Math.abs(RadarStationMachine.distance(contacts[0]) - 300) < 12, "wrong distance");
                 })
@@ -236,7 +238,7 @@ public class SensorStationGameTest {
                     built.power(level);
                     if (level.getGameTime() % 10 == 0) {
                         ReconNet.contributePlots(level, net, List.of(plot(level, station, Band.THERMAL, 40),
-                                plot(level, station, Band.THERMAL, 200), plot(level, station, Band.RADAR, -40)));
+                                plot(level, station, Band.THERMAL, 700), plot(level, station, Band.RADAR, -40)));
                     }
                     int[] contacts = station.getContacts();
                     helper.assertValueEqual(contacts.length, 1, "contacts");

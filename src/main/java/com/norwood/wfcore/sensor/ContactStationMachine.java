@@ -54,16 +54,16 @@ public abstract class ContactStationMachine extends SensorStationMachine {
     }
 
     public static int distance(int contact) {
-        return contact >> 9 & 0x3FF;
+        return contact >> 9 & 0xFFF;
     }
 
     /** Degrees above the horizon. */
     public static int elevation(int contact) {
-        return (contact >> 19 & 0xFF) - 90;
+        return (contact >> 21 & 0xFF) - 90;
     }
 
     public static boolean friendly(int contact) {
-        return contact >> 27 != 0;
+        return contact >> 29 != 0;
     }
 
     private int pack(Track track, long now) {
@@ -72,8 +72,8 @@ public abstract class ContactStationMachine extends SensorStationMachine {
         double dy = track.predictedY(now) - pos.getY() - 0.5 - eyeHeight(), flat = Math.sqrt(dx * dx + dz * dz);
         int bearing = Math.floorMod((int) Math.round(Math.toDegrees(Math.atan2(dx, -dz))), 360);
         int elevation = (int) Math.round(Math.toDegrees(Math.atan2(dy, flat)));
-        int distance = Math.min(0x3FF, (int) Math.sqrt(flat * flat + dy * dy));
-        return bearing | distance << 9 | elevation + 90 << 19 | (track.iff() == IffState.FRIENDLY ? 1 << 27 : 0);
+        int distance = Math.min(0xFFF, (int) Math.sqrt(flat * flat + dy * dy));
+        return bearing | distance << 9 | elevation + 90 << 21 | (track.iff() == IffState.FRIENDLY ? 1 << 29 : 0);
     }
 
     @Override

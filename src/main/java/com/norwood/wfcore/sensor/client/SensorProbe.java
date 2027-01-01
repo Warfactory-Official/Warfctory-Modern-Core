@@ -19,6 +19,7 @@ import com.wf.wflib.probe.api.ProbeContext;
 import com.wf.wflib.probe.api.ProbeInfo;
 import com.wf.wflib.probe.api.ProbeNode;
 import com.wf.wflib.probe.api.ProbeProviders;
+import com.wf.wflib.recon.api.SeismicEvents;
 
 public final class SensorProbe {
 
@@ -51,7 +52,12 @@ public final class SensorProbe {
         } else if (status != Status.ONLINE) {
             info.text(Component.translatable(KEY + "help." + name, station.getDraw()), DIM);
         }
-        info.entry(Component.translatable(KEY + "range"), Component.translatable(KEY + "blocks", (int) station.getRange()));
+        if (station instanceof SeismicStationMachine) {
+            int tnt = (int) SeismicEvents.reachOf(SeismicEvents.TNT_ENERGY, station.getRange());
+            info.entry(Component.translatable(KEY + "hears_tnt"), Component.translatable(KEY + "up_to", tnt));
+        } else {
+            info.entry(Component.translatable(KEY + "range"), Component.translatable(KEY + "blocks", (int) station.getRange()));
+        }
         if (station.getHops() >= 0) {
             info.entry(Component.translatable(KEY + "link"), Component.translatable(KEY + "hops", station.getHops()));
         }

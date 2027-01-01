@@ -28,7 +28,7 @@ public class ThermalStationMachine extends ContactStationMachine {
     /** Place of the controller. */
     public static final int COLUMN = 2, LAYER = 2;
 
-    private static final double RANGE = 96, HOTTEST = 1.5, EYES = 10, LINK = 112;
+    private static final double HOTTEST = 1.5, EYES = 10;
     private static final int START = 300;
 
     private float yaw, pitch;
@@ -46,7 +46,7 @@ public class ThermalStationMachine extends ContactStationMachine {
 
     @Override
     protected SensorSpec spec(long netId) {
-        return SensorSpec.thermalImager(netId, RANGE).withMast(EYES);
+        return SensorSpec.thermalImager(netId, SensorConfig.THERMAL.sight().get()).withMast(EYES);
     }
 
     @Override
@@ -56,7 +56,7 @@ public class ThermalStationMachine extends ContactStationMachine {
 
     @Override
     protected double linkRange() {
-        return LINK;
+        return SensorConfig.THERMAL.link().get();
     }
 
     @Override
@@ -71,7 +71,7 @@ public class ThermalStationMachine extends ContactStationMachine {
 
     @Override
     protected double reach() {
-        return RANGE * HOTTEST;
+        return getRange() * HOTTEST;
     }
 
     @Override

@@ -72,6 +72,7 @@ import com.norwood.wfcore.radar.WFRadarScripts;
 import com.norwood.wfcore.bombcore.BombConfig;
 import com.norwood.wfcore.power.PowerContent;
 import com.norwood.wfcore.reactor.ReactorContent;
+import com.norwood.wfcore.sensor.SensorConfig;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -108,6 +109,7 @@ public class WFCore {
         container.registerConfig(ModConfig.Type.COMMON, WFCoreConfig.SPEC, "wfcore/wfcore.toml");
         container.registerConfig(ModConfig.Type.COMMON, RadarConfig.SPEC, "wfcore/radar.toml");
         container.registerConfig(ModConfig.Type.COMMON, BombConfig.SPEC, "wfcore/bombs.toml");
+        container.registerConfig(ModConfig.Type.SERVER, SensorConfig.SPEC, "wfcore/sensors.toml");
         container.registerConfig(ModConfig.Type.CLIENT, TitleConfig.SPEC, "wfcore/title-client.toml");
         modEventBus.addListener(this::onModConfig);
 
