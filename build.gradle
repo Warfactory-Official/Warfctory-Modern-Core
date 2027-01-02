@@ -257,6 +257,12 @@ dependencies {
     // @jar = shaded (toml); module runtime variant = -dev jar without it.
     localRuntime "com.wf.wfweight:wfweight-1.21.1-neoforge:${wfweight_version}-SNAPSHOT@jar"
 
+    // --- Map mod: the silo screen embeds its map ---------------------------------------------
+    // Not on servers: jar-in-jars lwjgl-ktx, which needs org.lwjgl => dies at launch.
+    if (!gradle.startParameter.taskNames.any { it.toLowerCase().contains('server') }) {
+        localRuntime "maven.modrinth:journeymap:${journeymap_version}"
+    }
+
     // --- Worldgen stack ----------------------------------------------------------------------
     // Datapack engines for wf_worldgen.
     localRuntime("maven.modrinth:lithostitched:${lithostitched_version}") { transitive = false }

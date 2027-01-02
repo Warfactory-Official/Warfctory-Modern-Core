@@ -1,6 +1,8 @@
 package com.norwood.wfcore.common.gui;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -27,9 +29,8 @@ import brachy.modularui.widget.ParentWidget;
 import brachy.modularui.widgets.ButtonWidget;
 import brachy.modularui.widgets.TextWidget;
 import brachy.modularui.widgets.textfield.TextFieldWidget;
+import com.norwood.wfcore.client.gui.MissileMap;
 import com.norwood.wfcore.common.machine.MissileLauncherMachine;
-import com.norwood.wfcore.integration.warforge.WarforgeIntegration;
-import com.norwood.wfcore.integration.warforge.gui.ChunkMapSection;
 
 import java.util.Locale;
 import java.util.function.Supplier;
@@ -38,14 +39,13 @@ import net.minecraft.ChatFormatting;
 /**
  * Launch-silo GUI on the ModularUI (brachy) fork. Left column: the missile on the pad (a pick-list of
  * all of them for a creative operator), X/Y/Z target fields (Y defaults to "auto" =
- * surface height at launch), the Launch button and a status line. Right side: the pannable chunk map
- * (WarForge's async map-tile textures) where clicking a chunk sets the target. The map degrades to a hint
- * text when WarForge isn't installed; typed coordinates always work.
+ * surface height at launch), the Launch button and a status line. Right side: {@link MissileMap}, the installed
+ * map mod's map with the missile's range, where a click sets the target; typed coordinates always work.
  */
 public final class MissileLauncherGui {
 
     // Root panel is invisible; content is grouped into separate MC_BACKGROUND panes (research-GUI style):
-    // a missiles pane, a targeting pane and a launch/status pane down the left, the chunk map on the right,
+    // a missiles pane, a targeting pane and a launch/status pane down the left, the map on the right,
     // with a GT-multiblock title tab attached over the top of the missiles pane.
     private static final int PANEL_W = 580;
     private static final int PANEL_H = 300;
@@ -90,10 +90,9 @@ public final class MissileLauncherGui {
     private static final int SETTING_VALUE_X = CONTENT_X + 64;
     private static final int SETTING_VALUE_W = CONTENT_W - 64;
 
-    // map pane (right column): its own "Map" title tab + hint line + drag-pannable chunk map, sized to fit
-    // the 9x9 chunk grid (180px) snugly instead of stretching to the left column's full height.
-    private static final int MAP_SIZE = 180;   // 9 chunks x 20px cells (ChunkMapSection's grid)
-    private static final int MAP_HINT_H = 11;  // the "Click to target, drag to pan" line above the map
+    // map pane (right column): its own "Map" title tab + range line + the map
+    private static final int MAP_SIZE = 180;
+    private static final int MAP_HINT_H = 11;  // the range line above the map
     private static final int MAP_PANE_X = PANE_X + LEFT_W + GAP;
     private static final int MAP_PANE_Y = MISS_Y; // tab overlaps the pane top, like the missiles pane
     private static final int MAP_PANE_W = MAP_SIZE + 2 * INSET;
@@ -122,6 +121,7 @@ public final class MissileLauncherGui {
     private static final int COLOR_FIELD_BG = 0xFF000000; // coordinate input fields: solid black
     // Vivid red so an armed silo clearly reads as ready-to-fire; blocked stays a neutral grey.
     private static final int COLOR_LAUNCH = 0xFFE01414;
+    private static final int COLOR_BEYOND = 0xFFB86A00; // armed, but the target is out of range
     private static final int COLOR_DISABLED = 0xFF3A3A40;
 
     // Terminal status readout colours (the GuiTerminal widget owns the box/prompt/cursor styling).
@@ -142,7 +142,7 @@ public final class MissileLauncherGui {
         // No item slots here, so the JEI/EMI overlay (search + item list) is just clutter over the map.
         GuiRecipeViewer.hideOverlay(settings);
 
-        // ---- coordinate sync values (also the conduit for map clicks; see ChunkMapSection) ----
+        // ---- coordinate sync values (also the conduit for map clicks; see MissileMap) ----
         // allowC2S is required for the client-set value to reach the server: without it SyncHandler
         // silently drops the packet (only WARN-logs), so launches would always use the stale server
         // coords. InteractionSyncHandler enables it in its constructor; value syncs must opt in.
@@ -201,17 +201,36 @@ public final class MissileLauncherGui {
         panel.child(buildStatusTerminal(mte, clientState));
         buildTelemetry(panel, mte);
 
-        // ---- chunk map (WarForge only; all com.flansmod.* stays inside ChunkMapSection) ----
-        if (WarforgeIntegration.isLoaded()) {
-            ChunkMapSection.attach(panel, mte, data, MAP_PANE_X + INSET, MAP_PANE_Y + INSET,
-                    MAP_PANE_W - 2 * INSET, MAP_PANE_H - 2 * INSET, xSync, ySync, zSync);
-        } else {
-            panel.child(new TextWidget<>(Text.lang("wfcore.gui.launcher.no_warforge"))
-                    .alignment(Alignment.Center).maxWidth(MAP_PANE_W - 2 * INSET)
-                    .pos(MAP_PANE_X + INSET, MAP_PANE_Y + INSET)
-                    .size(MAP_PANE_W - 2 * INSET, MAP_PANE_H - 2 * INSET).name("no_map"));
+        // ---- the map mod's map; client only, clicks travel through the coordinate syncs ----
+        panel.child(new TextWidget<>(Text.dynamic(() -> rangeText(mte))).alignment(Alignment.CenterLeft)
+                .pos(MAP_PANE_X + INSET, MAP_PANE_Y + INSET).size(MAP_SIZE, MAP_HINT_H - 2).name("range"));
+        if (data.isClient()) {
+            MissileMap.attach(panel, mte, MAP_PANE_X + INSET, MAP_PANE_Y + INSET + MAP_HINT_H, MAP_SIZE, MAP_SIZE,
+                    x -> xSync.setIntValue(x, true, true), z -> {
+                        zSync.setIntValue(z, true, true);
+                        ySync.setIntValue(MissileLauncherMachine.Y_AUTO, true, true);
+                    });
         }
         return panel;
+    }
+
+    /** Above the map: what the selected missile reaches, and how far its target is. */
+    private static Component rangeText(MissileLauncherMachine mte) {
+        double range = mte.missileRange();
+        if (Double.isNaN(range)) {
+            return Component.translatable("wfcore.gui.launcher.map_hint");
+        }
+        if (mte.intercepts() || !mte.hasTarget()) {
+            return Component.translatable("wfcore.gui.launcher.range", blocks(range));
+        }
+        BlockPos pad = mte.launchPadPos();
+        MutableComponent text = Component.translatable("wfcore.gui.launcher.range_target", blocks(range),
+                blocks(Math.hypot(mte.getTargetX() - pad.getX(), mte.getTargetZ() - pad.getZ())));
+        return mte.outOfRange() ? text.withStyle(ChatFormatting.DARK_RED) : text;
+    }
+
+    private static String blocks(double distance) {
+        return String.format(Locale.ROOT, "%,d", Math.round(distance));
     }
 
     //////////////////// panes + title tab (research-GUI-style separate sections) ////////////////////
@@ -377,7 +396,7 @@ public final class MissileLauncherGui {
         // Structure mirrors the map tiles: background + overlay only, no child/backgroundOverlay.
         button.background((ctx, bx, by, bw, bh, theme) -> {
             int face = shownState(clientState) == MissileLauncherMachine.LaunchState.READY
-                    ? COLOR_LAUNCH : COLOR_DISABLED;
+                    ? mte.outOfRange() ? COLOR_BEYOND : COLOR_LAUNCH : COLOR_DISABLED;
             GuiDraw.drawRect(ctx.getGraphics(), bx, by, bw, bh, face);
             // 1px border
             GuiDraw.drawRect(ctx.getGraphics(), bx, by, bw, 1, COLOR_BORDER);
@@ -411,7 +430,8 @@ public final class MissileLauncherGui {
                     .withStyle(ChatFormatting.RED);
             case COOLDOWN -> Component.translatable("wfcore.gui.launcher.status_cooldown",
                     (mte.getCooldown() + 19) / 20).withStyle(ChatFormatting.YELLOW);
-            case READY -> (mte.intercepts() ? Component.translatable("wfcore.gui.launcher.status_guarding", MissileLauncherMachine.GUARDED) :
+            case READY -> mte.outOfRange() ? Component.translatable("wfcore.gui.launcher.status_out_of_range", blocks(Math.ceil(mte.missingRange())))
+                    .withStyle(ChatFormatting.YELLOW) : (mte.intercepts() ? Component.translatable("wfcore.gui.launcher.status_guarding", MissileLauncherMachine.GUARDED) :
                     Component.translatable("wfcore.gui.launcher.status_ready"))
                     .withStyle(ChatFormatting.GREEN);
             case MAINTENANCE -> Component.translatable("wfcore.gui.launcher.status_maintenance")
@@ -434,14 +454,14 @@ public final class MissileLauncherGui {
      */
     private static IWidget buildStatusTerminal(MissileLauncherMachine mte, int[] clientState) {
         return GuiTerminal.build(LAUNCH_X, STATUS_Y, LAUNCH_W, STATUS_H,
-                () -> shownState(clientState).ordinal(),
+                () -> shownState(clientState).ordinal() * 2 + (mte.outOfRange() ? 1 : 0),
                 () -> statusText(mte, shownState(clientState)),
-                () -> terminalColor(shownState(clientState)));
+                () -> terminalColor(mte, shownState(clientState)));
     }
 
-    private static int terminalColor(MissileLauncherMachine.LaunchState state) {
+    private static int terminalColor(MissileLauncherMachine mte, MissileLauncherMachine.LaunchState state) {
         return switch (state) {
-            case READY -> TERM_READY;
+            case READY -> mte.outOfRange() ? TERM_WARN : TERM_READY;
             case NO_TARGET, COOLDOWN, NO_MISSILE, LOADING -> TERM_WARN;
             default -> TERM_ERROR; // UNFORMED / LOW_TIER / NO_ENERGY / MAINTENANCE
         };

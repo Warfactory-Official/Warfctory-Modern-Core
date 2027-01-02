@@ -37,7 +37,10 @@ import com.wf.combinedassault.rail.car.RailCar;
 import com.wf.combinedassault.rail.gametest.TrainGameTest;
 import com.wf.combinedassault.rail.map.Pose;
 import com.wf.combinedassault.rail.map.RailMap;
+import com.wf.wflib.missile.api.MissileData;
 import com.wf.wflib.missile.api.MissileEntity;
+import com.wf.wflib.missile.api.MissilePreset;
+import com.wf.wflib.missile.api.WFLibAPI;
 
 @GameTestHolder(WFCore.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -277,6 +280,38 @@ public class MissileLauncherGameTest {
                 .thenExecute(() -> car[0].discard())
                 .thenWaitUntil(() -> helper.assertTrue(rail.trains().of(car[0].getUUID()) == null, "left behind"))
                 .thenExecute(() -> helper.assertTrue(rail.remove(edge[0]), "track still held"))
+                .thenSucceed();
+    }
+
+    /** The circle on the silo's map against a real flight: an HE missile with a short tank, flown dry. */
+    @GameTest(template = "powerline_arena_wide", timeoutTicks = 1200, skyAccess = true, batch = "missile_range")
+    public static void missileRangeIsFlown(GameTestHelper helper) {
+        int fuel = 700;
+        ServerLevel level = helper.getLevel();
+        MissilePreset preset = WFMissiles.HE.get().preset();
+        Vec3 from = helper.absoluteVec(new Vec3(0, 40, 0));
+        MissileEntity missile = preset.builder(level, from.add(0, 0, -20_000)).fuel(preset.fuelType(), fuel).build();
+        missile.moveTo(from.x, from.y, from.z, 0, 0);
+        level.addFreshEntity(missile);
+        double want = MissileRange.of(fuel, preset.cruiseSpeed(), preset.altitudeParam(), from);
+        double[] flown = new double[1];
+        int[] left = {fuel};
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    MissileData data = WFLibAPI.getMissileData(level, missile.getUUID());
+                    // Between the world and the simulation: neither has it for a moment.
+                    if (data != null) {
+                        left[0] = data.fuel();
+                        flown[0] = Math.hypot(data.pos().x - from.x, data.pos().z - from.z);
+                    }
+                    helper.assertTrue(left[0] <= 1, left[0] + " fuel left at " + flown[0] + ", known: " + (data != null));
+                })
+                .thenExecute(() -> {
+                    missile.discard();
+                    WFCore.LOGGER.info("missile range: {} predicted, {} flown", want, flown[0]);
+                    // The ground it covers on its way up is not counted.
+                    helper.assertTrue(flown[0] >= want && flown[0] < want + preset.altitudeParam() - from.y, "flew " + flown[0] + ", predicted " + want);
+                })
                 .thenSucceed();
     }
 }

@@ -450,6 +450,36 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
         return !selectedMissileId.isEmpty() && isInterceptor(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.tryParse(selectedMissileId))));
     }
 
+    //////////////////// range ////////////////////
+
+    @Nullable
+    private MissilePreset selectedPreset() {
+        return !selectedMissileId.isEmpty() && BuiltInRegistries.ITEM.get(ResourceLocation.tryParse(selectedMissileId)) instanceof MissileItem missile ?
+                missile.preset() : null;
+    }
+
+    /** Blocks the selected missile flies under power, straight at its target; an interceptor: {@link #GUARDED}. NaN = none selected. Both sides. */
+    public double missileRange() {
+        MissilePreset preset = selectedPreset();
+        return preset == null ? Double.NaN : preset.isInterceptor() ? GUARDED : MissileRange.of(preset, muzzlePos());
+    }
+
+    /** Blocks the selected missile lacks to its target, along the chosen approach; 0 = gets there. Both sides. */
+    public double missingRange() {
+        MissilePreset preset = selectedPreset();
+        if (preset == null || preset.isInterceptor() || !hasTarget) {
+            return 0;
+        }
+        AttackDirection from = AttackDirection.byName(attackDirection);
+        Vec3 muzzle = muzzlePos();
+        return MissileRange.missing(preset, muzzle, new Vec3(targetX + 0.5, targetY == Y_AUTO ? muzzle.y : targetY, targetZ + 0.5),
+                from == AttackDirection.AUTO ? null : from.vector(), approachJoinCap);
+    }
+
+    public boolean outOfRange() {
+        return missingRange() > 0;
+    }
+
     //////////////////// targeting ////////////////////
 
     public int getTargetX() {
