@@ -9,12 +9,16 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 
 import com.norwood.wfcore.WFCore;
+import com.norwood.wfcore.sensor.GridStationMachine.Status;
+import com.norwood.wfcore.sensor.NetworkHubMachine;
+import com.norwood.wfcore.sensor.NetworkStationMachine;
 import com.norwood.wfcore.sensor.RadarStationMachine;
+import com.norwood.wfcore.sensor.RelayMastMachine;
 import com.norwood.wfcore.sensor.SeismicStationMachine;
-import com.norwood.wfcore.sensor.SensorStationMachine;
-import com.norwood.wfcore.sensor.SensorStationMachine.Status;
+import com.norwood.wfcore.sensor.GridStationMachine;
 import com.norwood.wfcore.sensor.SonarStationMachine;
 import com.norwood.wfcore.sensor.ThermalStationMachine;
+import com.wf.wflib.probe.api.ProbeAction;
 import com.wf.wflib.probe.api.ProbeContext;
 import com.wf.wflib.probe.api.ProbeInfo;
 import com.wf.wflib.probe.api.ProbeNode;
@@ -29,18 +33,18 @@ public final class SensorProbe {
     private SensorProbe() {}
 
     public static void register() {
-        ProbeProviders.addBlockNodes(WFCore.id("sensor_station"), be -> be instanceof SensorStationMachine station && station.isFormed(),
+        ProbeProviders.addBlockNodes(WFCore.id("sensor_station"), be -> be instanceof GridStationMachine station && station.isFormed(),
                 SensorProbe::nodes, ProbeProviders.CAPABILITY_PRIORITY);
     }
 
     private static void nodes(List<ProbeNode> out, ProbeContext ctx, BlockEntity be) {
-        SensorStationMachine station = (SensorStationMachine) be;
+        GridStationMachine station = (GridStationMachine) be;
         Direction front = station.getFrontFacing();
         Vec3 at = Vec3.atCenterOf(station.getBlockPos()).relative(front, 0.52);
         out.add(new ProbeNode("station", at, info -> readout(info, station)).colour(StationDisplay.tone(station.getStatus())));
     }
 
-    private static void readout(ProbeInfo info, SensorStationMachine station) {
+    private static void readout(ProbeInfo info, GridStationMachine station) {
         Status status = station.getStatus();
         int tone = StationDisplay.tone(status);
         info.title(station.getDefinition().asStack().getHoverName());
@@ -58,7 +62,20 @@ public final class SensorProbe {
         } else {
             info.entry(Component.translatable(KEY + "range"), Component.translatable(KEY + "blocks", (int) station.getRange()));
         }
+        if (station instanceof NetworkStationMachine net) {
+            info.entry(Component.translatable(KEY + "draw"), Component.translatable(KEY + "eu_t", net.getDraw()));
+            if (status == Status.ONLINE) {
+                info.entry(Component.translatable(KEY + "carried"), Component.literal(Integer.toString(net.getCarried())));
+            }
+        }
+        if (station instanceof RelayMastMachine mast) {
+            reach(info, (int) mast.getRange(), RelayMastMachine.STEP, "further");
+            reach(info, (int) mast.getRange(), -RelayMastMachine.STEP, "nearer");
+        }
         if (station.getHops() >= 0) {
+            info.entry(Component.translatable(KEY + "unattended"), Component.translatable(KEY + (station.isHolding() ? "unattended.yes" : "unattended.no")));
+        }
+        if (station.getHops() > 0 || station.getHops() == 0 && !(station instanceof NetworkHubMachine)) {
             info.entry(Component.translatable(KEY + "link"), Component.translatable(KEY + "hops", station.getHops()));
         }
         if (station instanceof SeismicStationMachine seismic && seismic.getHeardAt() > 0) {
@@ -73,5 +90,12 @@ public final class SensorProbe {
         if (station instanceof SonarStationMachine sonar && status == Status.ONLINE) {
             info.entry(Component.translatable(KEY + "sonar.contacts"), Component.literal(Integer.toString(sonar.getContacts().length)));
         }
+    }
+
+    private static void reach(ProbeInfo info, int now, int step, String key) {
+        int next = Math.clamp(now + step, RelayMastMachine.shortest(), RelayMastMachine.longest());
+        ProbeAction row = ProbeAction.of(RelayMastMachine.TUNE, next, Component.translatable(KEY + "relay." + key, Math.abs(step)));
+        info.action(next == now ? row.unavailable(Component.translatable(KEY + "relay.limit")) :
+                row.noted(Component.translatable(KEY + "eu_t", RelayMastMachine.draw(next))));
     }
 }

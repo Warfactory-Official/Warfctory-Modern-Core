@@ -57,6 +57,7 @@ public final class PowerLineNet {
 
     static void forget(ServerLevel level) {
         NETS.remove(level);
+        LineFeeds.forget(level);
     }
 
     public static void invalidate(ServerLevel level) {
@@ -112,6 +113,7 @@ public final class PowerLineNet {
                 if (amps == 0) continue;
 
                 amperesUsed += amps;
+                LineFeeds.note(level, in.cell(), path.cell);
                 long voltageTraveled = voltage;
                 for (Span span : path.spans) {
                     voltageTraveled -= span.loss;
@@ -143,7 +145,10 @@ public final class PowerLineNet {
                 if (want <= 0) continue;
                 long took = dest.acceptEnergy(path.face.getOpposite(), want, simulate);
                 if (took <= 0) continue;
-                if (!simulate) for (Span span : path.spans) span.state.acUse(level, took);
+                if (!simulate) {
+                    for (Span span : path.spans) span.state.acUse(level, took);
+                    LineFeeds.note(level, in.cell(), path.cell);
+                }
                 moved += took;
                 if (moved >= amount) break;
             }

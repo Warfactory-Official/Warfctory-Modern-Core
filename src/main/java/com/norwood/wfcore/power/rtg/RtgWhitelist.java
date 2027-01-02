@@ -14,7 +14,9 @@ public final class RtgWhitelist {
     private static final Set<ResourceLocation> ALLOWED = ConcurrentHashMap.newKeySet();
 
     static {
-        for (String id : new String[] { "wfcore:drill_rig", "gtceu:mv_fluid_drilling_rig", "gtceu:hv_fluid_drilling_rig" }) {
+        for (String id : new String[] { "wfcore:drill_rig", "wfcore:relay_mast", "wfcore:network_hub",
+                "wfcore:radar_station", "wfcore:thermal_station", "wfcore:seismic_station", "wfcore:sonar_station",
+                "gtceu:mv_fluid_drilling_rig", "gtceu:hv_fluid_drilling_rig" }) {
             ALLOWED.add(ResourceLocation.parse(id));
         }
     }

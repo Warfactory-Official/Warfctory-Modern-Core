@@ -2,7 +2,7 @@ package com.norwood.wfcore.sensor.client;
 
 import net.minecraft.util.Mth;
 
-import com.norwood.wfcore.sensor.SensorStationMachine.Status;
+import com.norwood.wfcore.sensor.GridStationMachine.Status;
 import com.norwood.wfcore.sensor.ThermalStationMachine;
 import com.wf.gemrender.ui.Canvas;
 

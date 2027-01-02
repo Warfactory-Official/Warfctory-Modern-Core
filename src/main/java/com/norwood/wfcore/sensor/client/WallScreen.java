@@ -22,23 +22,28 @@ import com.wf.wflib.ui.api.WorldScreens;
 
 import org.joml.Matrix4f;
 
-/** Framed screen over the 2x2 blocks beside a controller, the lower row one below it. Places as in tools/wall_screen_model.py. */
+/** Framed screen over the 2x2 or 3x2 blocks beside a controller, the lower row one below it. Places as in tools/wall_screen_model.py. */
 public final class WallScreen {
 
     /** Side of the controller as the viewer sees it. */
     public static final int RIGHT = -1, LEFT = 1;
 
     private static final MachineModel FRAME = new MachineModel(WFCore.id("model/wall_screen.glb"));
-    private static final float ASIDE = 1.5F, WIDTH = 28 / 16F, HEIGHT = 24 / 16F, MIDDLE = 18 / 16F, PROUD = 0.02F;
+    private static final MachineModel WIDE_FRAME = new MachineModel(WFCore.id("model/wall_screen_wide.glb"));
+    private static final float BORDER = 2 / 16F, HEIGHT = 24 / 16F, MIDDLE = 18 / 16F, PROUD = 0.02F;
 
     private WallScreen() {}
 
-    /** @param pose middle of the controller's foot, its front toward -Z */
+    /**
+     * @param pose  middle of the controller's foot, its front toward -Z
+     * @param units width of {@code layout}; more than {@link StationDisplay#WIDTH} = 3 blocks wide
+     */
     public static void draw(PoseStack pose, MultiBufferSource buffers, BlockEntity machine, int side, boolean lit, int light, UiLayout layout,
                             UiContext context, int units, int fps) {
         pose.pushPose();
-        pose.translate(side * ASIDE, -1, -0.5F);
-        GemRenderGltfModel model = FRAME.model();
+        int blocks = units > StationDisplay.WIDTH ? 3 : 2;
+        pose.translate(side * (0.5F + blocks / 2F), -1, -0.5F);
+        GemRenderGltfModel model = (blocks == 3 ? WIDE_FRAME : FRAME).model();
         if (model != null) {
             Matrix4f[] palette = model.newPalette();
             NodeTable nodes = model.layout().nodeTable();
@@ -53,7 +58,7 @@ public final class WallScreen {
         }
         pose.translate(0, MIDDLE, -PROUD);
         pose.mulPose(Axis.YP.rotationDegrees(180));
-        WorldScreens.draw(pose, buffers, machine, layout, context, WIDTH, HEIGHT, units, fps);
+        WorldScreens.draw(pose, buffers, machine, layout, context, blocks - 2 * BORDER, HEIGHT, units, fps);
         pose.popPose();
     }
 }

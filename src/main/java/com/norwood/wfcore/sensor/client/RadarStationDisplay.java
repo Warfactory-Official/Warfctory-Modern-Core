@@ -2,8 +2,8 @@ package com.norwood.wfcore.sensor.client;
 
 import net.minecraft.util.Mth;
 
+import com.norwood.wfcore.sensor.GridStationMachine.Status;
 import com.norwood.wfcore.sensor.RadarStationMachine;
-import com.norwood.wfcore.sensor.SensorStationMachine.Status;
 import com.wf.gemrender.ui.Canvas;
 
 /** From above, north up. */

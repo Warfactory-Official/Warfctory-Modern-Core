@@ -72,7 +72,7 @@ public class PowerLineGameTest {
         return c;
     }
 
-    private static void link(PylonBlockEntity a, PylonBlockEntity b, String wire) {
+    public static void link(PylonBlockEntity a, PylonBlockEntity b, String wire) {
         link(a, 0, b, 0, wire);
     }
 

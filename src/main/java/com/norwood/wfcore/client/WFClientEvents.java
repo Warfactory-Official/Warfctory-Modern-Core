@@ -63,9 +63,12 @@ import com.norwood.wfcore.radar.client.DeepScannerRenderer;
 import com.norwood.wfcore.radar.client.RadarRenderer;
 import com.norwood.wfcore.sensor.SeismicStationMachine;
 import com.norwood.wfcore.sensor.SonarStationMachine;
+import com.norwood.wfcore.sensor.NetworkHubMachine;
 import com.norwood.wfcore.sensor.RadarStationMachine;
+import com.norwood.wfcore.sensor.RelayMastMachine;
 import com.norwood.wfcore.sensor.ThermalStationMachine;
 import com.norwood.wfcore.sensor.client.SeismicStationRenderer;
+import com.norwood.wfcore.sensor.client.NetworkStationRenderer;
 import com.norwood.wfcore.sensor.client.RadarStationRenderer;
 import com.norwood.wfcore.reactor.RodControls;
 import com.norwood.wfcore.reactor.ScramControls;
@@ -168,6 +171,12 @@ public class WFClientEvents {
         event.registerBlockEntityRenderer(
                 (BlockEntityType<RadarStationMachine>) WFMachines.RADAR_STATION.getBlockEntityType(),
                 RadarStationRenderer::new);
+        event.registerBlockEntityRenderer(
+                (BlockEntityType<RelayMastMachine>) WFMachines.RELAY_MAST.getBlockEntityType(),
+                NetworkStationRenderer::relay);
+        event.registerBlockEntityRenderer(
+                (BlockEntityType<NetworkHubMachine>) WFMachines.NETWORK_HUB.getBlockEntityType(),
+                NetworkStationRenderer::hub);
         event.registerBlockEntityRenderer(
                 (BlockEntityType<BasicMillMachine>) WFMachines.BASIC_MILL.getBlockEntityType(),
                 BasicMillRenderer::new);

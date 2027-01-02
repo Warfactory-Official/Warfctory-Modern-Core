@@ -11,7 +11,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.norwood.wfcore.WFCore;
 import com.norwood.wfcore.client.render.gltf.MachineModel;
-import com.norwood.wfcore.sensor.SensorStationMachine;
+import com.norwood.wfcore.sensor.GridStationMachine;
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
 import com.wf.gemrender.direct.DrawLook;
@@ -24,7 +24,7 @@ import com.wf.gemrender.texture.VariantUv;
 import org.joml.Matrix4f;
 
 /** Model space: origin = foot of the block under the controller, front -Z. */
-abstract class StationRenderer<T extends SensorStationMachine> implements BlockEntityRenderer<T> {
+abstract class StationRenderer<T extends GridStationMachine> implements BlockEntityRenderer<T> {
 
     static final float QUARTER = (float) (Math.PI / 2);
     private static final int VIEW_DISTANCE = 128, DISPLAY_FPS = 10;
@@ -48,7 +48,7 @@ abstract class StationRenderer<T extends SensorStationMachine> implements BlockE
 
     void more(T station, float partialTick, Matrix4f at, int light) {}
 
-    static boolean lampLit(SensorStationMachine station, float partialTick) {
+    static boolean lampLit(GridStationMachine station, float partialTick) {
         long now = station.getLevel().getGameTime();
         return switch (station.getStatus()) {
             case ONLINE -> (now + partialTick) % BLINK > 3;
@@ -83,7 +83,7 @@ abstract class StationRenderer<T extends SensorStationMachine> implements BlockE
         }
         more(station, partialTick, new Matrix4f(pose.last().pose()).translate(0, -1, 0), lit);
         WallScreen.draw(pose, buffers, station, side, lampLit(station, partialTick), LevelRenderer.getLightColor(station.getLevel(), pos.relative(front)),
-                display.layout, subject -> subject == display.subject ? station : null, StationDisplay.WIDTH, DISPLAY_FPS);
+                display.layout, subject -> subject == display.subject ? station : null, display.wide, DISPLAY_FPS);
         pose.popPose();
     }
 

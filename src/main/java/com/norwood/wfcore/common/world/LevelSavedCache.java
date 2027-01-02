@@ -86,6 +86,7 @@ public final class LevelSavedCache<T extends SavedData> {
         com.norwood.wfcore.common.pipenet.ac.net.LevelACPipeNet.getOrCreate(level);
         com.norwood.wfcore.power.steam_main.LevelSteamNet.getOrCreate(level);
         com.norwood.wfcore.power.storage.SubstationWearData.get(level);
+        com.norwood.wfcore.sensor.StationChunks.get(level);
         if (level.dimension() == Level.OVERWORLD) {
             com.norwood.wfcore.radar.data.RadarScanData.get(level);
             com.norwood.wfcore.power.PlacementQuirk.prime(level);

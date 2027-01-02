@@ -3,7 +3,7 @@ package com.norwood.wfcore.sensor.client;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.world.phys.AABB;
 
-import com.norwood.wfcore.sensor.SensorStationMachine.Status;
+import com.norwood.wfcore.sensor.GridStationMachine.Status;
 import com.norwood.wfcore.sensor.SonarStationMachine;
 import com.wf.gemrender.gltf.NodeTable;
 

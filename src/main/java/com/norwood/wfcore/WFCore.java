@@ -16,6 +16,7 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
+import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
 
@@ -76,6 +77,7 @@ import com.norwood.wfcore.bombcore.BombConfig;
 import com.norwood.wfcore.power.PowerContent;
 import com.norwood.wfcore.reactor.ReactorContent;
 import com.norwood.wfcore.sensor.SensorConfig;
+import com.norwood.wfcore.sensor.StationChunks;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -116,6 +118,7 @@ public class WFCore {
         container.registerConfig(ModConfig.Type.CLIENT, TitleConfig.SPEC, "wfcore/title-client.toml");
         modEventBus.addListener(this::onModConfig);
 
+        modEventBus.addListener(RegisterTicketControllersEvent.class, event -> event.register(StationChunks.TICKETS));
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(this::loadComplete);
         modEventBus.addListener(this::onGatherData);

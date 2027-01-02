@@ -155,6 +155,10 @@ def sonar_station(rest):
     yield "still", {"wave": None, "lit": None, "dim": None}
 
 
+def network(rest):
+    yield "still", {"lit": None}
+
+
 def clips(*runs):
     def poses(rest):
         for clip, shares in runs:
@@ -222,6 +226,7 @@ def server_rack(rest):
 MACHINES = {
     "deep_scanner": ("seismic_radar", 1, deep_scanner), "large_radar": ("radar", 1, large_radar), "radar_station": ("radar_station", 1, radar_station),
     "thermal_station": ("thermal_station", 1, thermal_station), "seismic_station": ("seismic_station", 1, seismic_station), "sonar_station": ("sonar_station", 1, sonar_station),
+    "relay_mast": ("relay_mast", 1, network), "network_hub": ("network_hub", 1, network),
     "drill_rig": ("drill_rig", -.5, clips(("work_loop", (0, .17, .4)))), "drone_port": ("drone_port", 0, clips(("idle", (1,)), ("work", (.5, 1)))),
     "construction_depot": ("construction_depot", 0, clips(("idle_loop", (0,)), ("work_loop", (.15, .4, .5)))),
     "research_lab": ("research_unit", 0, clips(("idle_loop", (0,)), ("work_loop", (.05, .3, .6)))), "server_rack": ("server_rack", 0, server_rack),

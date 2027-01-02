@@ -52,7 +52,10 @@ import com.norwood.wfcore.rack.ServerRackMachine;
 import com.norwood.wfcore.sensor.SeismicStationMachine;
 import com.norwood.wfcore.sensor.SensorStationMachine;
 import com.norwood.wfcore.sensor.SonarStationMachine;
+import com.norwood.wfcore.sensor.GridStationMachine;
+import com.norwood.wfcore.sensor.NetworkHubMachine;
 import com.norwood.wfcore.sensor.RadarStationMachine;
+import com.norwood.wfcore.sensor.RelayMastMachine;
 import com.norwood.wfcore.sensor.ThermalStationMachine;
 import com.norwood.wfcore.common.machine.crafting.CraftingStationMachine;
 import com.norwood.wfcore.integration.warforge.WarforgeIntegration;
@@ -90,6 +93,8 @@ public class WFMachines {
     public static MachineEntry<MultiblockMachineDefinition> THERMAL_STATION;
     public static MachineEntry<MultiblockMachineDefinition> SONAR_STATION;
     public static MachineEntry<MultiblockMachineDefinition> RADAR_STATION;
+    public static MachineEntry<MultiblockMachineDefinition> RELAY_MAST;
+    public static MachineEntry<MultiblockMachineDefinition> NETWORK_HUB;
     public static MachineEntry<MachineDefinition> MONITOR;
     public static MachineEntry<MultiblockMachineDefinition> BASIC_MILL;
     public static MachineEntry<MultiblockMachineDefinition> MAGAZINE_PACKER;
@@ -342,6 +347,10 @@ public class WFMachines {
                 SonarStationMachine.SLICES, () -> WFBlocks.ALUMINIUM_SHEET_CASING.get(), "block/casings/aluminium_sheet_casing");
         RADAR_STATION = sensorStation("radar", "Radar Station", RadarStationMachine::new,
                 RadarStationMachine.SLICES, () -> WFBlocks.ALUMINIUM_SHEET_CASING.get(), "block/casings/aluminium_sheet_casing");
+        RELAY_MAST = gridStation("relay_mast", "relay", "Relay Mast", RelayMastMachine::new, RelayMastMachine.SLICES,
+                () -> WFBlocks.ALUMINIUM_SHEET_CASING.get(), "block/casings/aluminium_sheet_casing", false);
+        NETWORK_HUB = gridStation("network_hub", "hub", "Network Hub", NetworkHubMachine::new, NetworkHubMachine.SLICES,
+                () -> WFBlocks.ALUMINIUM_SHEET_CASING.get(), "block/casings/aluminium_sheet_casing", true);
 
         MONITOR = WF_MACHINES.machine("monitor", MonitorMachine::new)
                 .langValue("Machine Monitor")
@@ -1341,8 +1350,16 @@ public class WFMachines {
                                                                                                             String[][] slices,
                                                                                                             Supplier<? extends Block> housing,
                                                                                                             String housingTexture) {
+        return gridStation(kind + "_station", kind, lang, factory, slices, housing, housingTexture, true);
+    }
+
+    private static <T extends GridStationMachine> MachineEntry<MultiblockMachineDefinition> gridStation(String id, String kind, String lang,
+                                                                                                          MachineInstanceFactory<T> factory,
+                                                                                                          String[][] slices,
+                                                                                                          Supplier<? extends Block> housing,
+                                                                                                          String housingTexture, boolean upkeep) {
         String tooltip = "wfcore.sensor." + kind + ".tooltip";
-        return WF_MACHINES.multiblock(kind + "_station", factory)
+        return WF_MACHINES.multiblock(id, factory)
                 .langValue(lang)
                 .hasBER(false)
                 .appearanceBlock(housing)
@@ -1356,6 +1373,8 @@ public class WFMachines {
                     for (String[] slice : slices) {
                         pattern.slice(slice);
                     }
+                    var inputs = blocks(housing.get())
+                            .or(abilities(PartAbility.INPUT_ENERGY).setMinGlobalLimited(1).setMaxGlobalLimited(2, 1));
                     return pattern
                             .where('S', controller(blocks(definition.getBlock())))
                             .where('B', blocks(WFBlocks.CONCRETE_BASE.get()))
@@ -1365,16 +1384,16 @@ public class WFMachines {
                             .where('C', blocks(WFBlocks.CONDENSED_CABLES.get()))
                             .where('G', blocks(WFBlocks.GALVANIZED_STEEL_CASING.get()))
                             .where('H', blocks(housing.get()))
-                            .where('K', blocks(housing.get())
-                                    .or(abilities(PartAbility.INPUT_ENERGY).setMinGlobalLimited(1).setMaxGlobalLimited(2, 1))
-                                    .or(autoAbilities(true, false, false)))
+                            .where('K', upkeep ? inputs.or(autoAbilities(true, false, false)) : inputs)
+                            .where('V', blocks(GTBlocks.CASING_LAMINATED_GLASS.get()))
+                            .where('N', blocks(WFBlocks.BOLTABLE_CASING_BOLTED.get()))
                             .where('T', blocks(GTBlocks.CASING_STEEL_SOLID.get()))
                             .where('a', air())
                             .where('w', air().or(blocks(Blocks.WATER)))
                             .where(' ', any())
                             .build();
                 })
-                .workableCasingModel(WFCore.id(housingTexture), WFCore.id("block/multiblock/" + kind + "_station"))
+                .workableCasingModel(WFCore.id(housingTexture), WFCore.id("block/multiblock/" + id))
                 .register();
     }
 }

@@ -6,6 +6,7 @@ import com.norwood.wfcore.pipeline.Pipelines;
 import com.norwood.wfcore.powerline.PowerLines;
 import com.norwood.wfcore.rack.RackProbe;
 import com.norwood.wfcore.rack.RackShelfEntity;
+import com.norwood.wfcore.sensor.RelayMastMachine;
 import com.norwood.wfcore.power.PowerContent;
 import com.norwood.wfcore.glyphid.GlyphidContent;
 import com.norwood.wfcore.reactor.ReactorContent;
@@ -29,6 +30,7 @@ public final class WFContent {
         WFMolds.init();
         PowerLines.init();
         RackProbe.registerCommon();
+        RelayMastMachine.registerControls();
         RackShelfEntity.register();
         Pipelines.init();
         ReactorContent.init();
