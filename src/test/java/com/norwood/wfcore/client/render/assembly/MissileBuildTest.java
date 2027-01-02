@@ -99,6 +99,7 @@ class MissileBuildTest {
         }
         arms(cut);
         rests(cut);
+        bears(id, json, cut);
         for (float progress = 0.01F; progress <= 1; progress += 0.01F) {
             clear(cut, progress);
         }
@@ -297,6 +298,50 @@ class MissileBuildTest {
         }
         System.out.println("STANDS " + out);
         assertTrue(!plan.stands.isEmpty(), "no stand");
+        assertEquals(0, worst, out.toString());
+    }
+
+    /** All of its surface, not only the points its parts are known by: clear of the stands but for the pads under it. */
+    private static void bears(String id, JsonObject json, MissileBuild.Cut cut) throws IOException {
+        List<float[]> meshes = obj(json.get(json.has("flight_model") && !json.has("hinges") ? "flight_model" : "model").getAsString()).values().stream().map(RigGeometry::positions).toList();
+        Vector3f lo = new Vector3f(Float.MAX_VALUE), hi = new Vector3f(-Float.MAX_VALUE);
+        for (float[] mesh : meshes) {
+            for (int i = 0; i < mesh.length; i += 3) {
+                lo.min(new Vector3f(mesh[i], mesh[i + 1], mesh[i + 2]));
+                hi.max(new Vector3f(mesh[i], mesh[i + 1], mesh[i + 2]));
+            }
+        }
+        Vector3f middle = lo.add(hi).div(2);
+        Matrix4f lying = new Matrix4f().translation(cut.top().x, MissileBuild.HEIGHT, MissileBuildingStructure.LENGTH / 2F).rotateX(Mth.HALF_PI)
+                .translate(-middle.x, -middle.y, -middle.z);
+        StringBuilder out = new StringBuilder();
+        int worst = 0;
+        for (MissileStand stand : cut.plan().stands) {
+            int in = 0, on = 0;
+            float deep = 0;
+            for (float[] mesh : meshes) {
+                for (int i = 0; i < mesh.length; i += 9) {
+                    Vector3f a = lying.transformPosition(new Vector3f(mesh[i], mesh[i + 1], mesh[i + 2]));
+                    Vector3f b = lying.transformPosition(new Vector3f(mesh[i + 3], mesh[i + 4], mesh[i + 5])).sub(a);
+                    Vector3f c = lying.transformPosition(new Vector3f(mesh[i + 6], mesh[i + 7], mesh[i + 8])).sub(a);
+                    int n = 1 + (int) (Math.max(b.length(), Math.max(c.length(), b.distance(c))) / 0.04F);
+                    for (int u = 0; u <= n; u++) {
+                        for (int v = 0; v <= n - u; v++) {
+                            Vector3f p = new Vector3f(a).fma((float) u / n, b).fma((float) v / n, c);
+                            on += stand.solid(p.x, p.y, p.z, 0.03F) ? 1 : 0;
+                            for (float room = -0.04F; stand.solid(p.x, p.y, p.z, room) && room > -0.2F; room -= 0.02F) {
+                                in += room == -0.04F ? 1 : 0;
+                                deep = Math.max(deep, -room);
+                            }
+                        }
+                    }
+                }
+            }
+            worst = Math.max(worst, in);
+            out.append(String.format("| z %.2f: %d on it, %d in, %.2f deep ", stand.z(), on, in, deep));
+            assertTrue(on > 0, "touches nothing: " + out);
+        }
+        System.out.println("MESH " + id + " " + out);
         assertEquals(0, worst, out.toString());
     }
 

@@ -30,6 +30,8 @@ record MissileStand(boolean tall, float x, float z, float size, float saddle, fl
     private static final float APART = 1.1F;
     /** Share of a missile's length wanted between them. */
     private static final float SPAN = 0.42F;
+    /** What a stand out of its place costs, by the share of the length; TAIL: the first parts to come would hang in the air. */
+    private static final float TAIL = 8, MADE_WAY = 6, OFF = 2;
 
     /** Without a missile. */
     static List<MissileStand> waiting() {
@@ -115,7 +117,7 @@ record MissileStand(boolean tall, float x, float z, float size, float saddle, fl
             float least = Float.MAX_VALUE;
             for (int i = 0; i < all.size(); i++) {
                 MissileStand stand = all.get(i);
-                float at = (stand.z - tail) / length, cost = costs.get(i) + (share > each ? 6 : 2) * Math.abs(at - share);
+                float at = (stand.z - tail) / length, cost = costs.get(i) + (share < 0.5F && at > share ? TAIL : share > each ? MADE_WAY : OFF) * Math.abs(at - share);
                 // It would tip over.
                 if (share < 0.5F && at > 0.45F || share > 0.5F && at < 0.55F) {
                     cost += 1000;

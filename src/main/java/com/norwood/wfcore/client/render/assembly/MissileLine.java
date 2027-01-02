@@ -12,7 +12,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -53,9 +52,7 @@ final class MissileLine {
     private int rolling;
     /** The build is over and its missile on the stands. */
     private boolean whole;
-    /** Ticks into the hand-off, run on between two messages; -1 = none. */
-    private float handing = -1, handed = -1;
-    private @Nullable Object heard;
+    private final HandOffClock handing = new HandOffClock(MissileFactoryMachine.PROGRESS_STEP, MissileFactoryMachine.HAND_OFF);
     /** Of the missile being handed off. */
     private @Nullable Vector3f top;
     private Vector3f to = new Vector3f();
@@ -125,17 +122,10 @@ final class MissileLine {
     }
 
     private void handOff(MissileFactoryMachine machine) {
-        int tick = machine.handOffTick();
-        if (machine.handOffMessage() != heard) {
-            heard = machine.handOffMessage();
-            // A message is late, never early.
-            handing = tick < 0 || handing < 0 || Math.abs(tick - handing) > MissileFactoryMachine.PROGRESS_STEP ? tick : handing;
-            handed = handing;
-        } else if (handing >= 0) {
-            handed = handing;
-            handing = Mth.clamp(handing + (machine.handOffBack() ? -1 : 1), 0, MissileFactoryMachine.HAND_OFF);
+        handing.tick(machine.handOffMessage(), machine.handOffTick(), machine.handOffBack());
+        if (machine.handOffTick() >= 0) {
+            to = machine.handOffTo().toVector3f();
         }
-        to = machine.handOffTo().toVector3f();
     }
 
     private static @Nullable ResourceLocation airframe(String missile) {
@@ -156,9 +146,9 @@ final class MissileLine {
             shown = whole ? 1 : clock.at(partial);
             top = build.top() == null ? top : build.top();
         }
-        MissileHoist hoist = handing < 0 || top == null ? MissileHoist.parked() : MissileHoist.at(Mth.lerp(partial, handed, handing), top, to);
+        MissileHoist hoist = !handing.running() || top == null ? MissileHoist.parked() : MissileHoist.at(handing.at(partial), top, to);
         // From then on it is the transporter's.
-        if (build != null && (handing < MissileFactoryMachine.SET_DOWN || !whole)) {
+        if (build != null && (!whole || !handing.running() || handing.at(partial) < MissileFactoryMachine.SET_DOWN)) {
             build.draw(shown, whole ? new Matrix4f(at).translate(hoist.load()) : at, light);
         }
         float there = 1 - MissileCrane.away(rolling - partial, ROLLING);
