@@ -9,6 +9,7 @@ import com.gregtechceu.gtceu.utils.ExtendedUseOnContext;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.api.machine.TickableSubscription;
 import com.gregtechceu.gtceu.api.machine.feature.IDataStickInteractable;
+import com.gregtechceu.gtceu.api.machine.trait.notifiable.NotifiableItemStackHandler;
 import com.gregtechceu.gtceu.common.machine.multiblock.part.MaintenanceHatchPartMachine;
 import com.gregtechceu.gtceu.api.machine.multiblock.part.MultiblockPartMachine;
 import com.gregtechceu.gtceu.api.machine.multiblock.MultiblockControllerMachine;
@@ -41,6 +42,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 import brachy.modularui.factory.BlockEntityUIFactory;
+import com.norwood.wfcore.bombcore.BombLedger;
+import com.norwood.wfcore.common.data.WFMissiles;
+import com.norwood.wfcore.integration.combinedassault.rail.RailStations;
+import com.norwood.wfcore.integration.combinedassault.rail.SiloBerths;
 import com.norwood.wfcore.common.data.WFDataComponents;
 import com.wf.wflib.missile.api.MissileEntity;
 import com.wf.wflib.missile.api.MissileData;
@@ -221,8 +226,29 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
     @Nullable
     private CompoundTag parsedFrom;
 
+    /** The missile lifted off a transporter: in the crane, then on the pad. One at most, nothing outside reaches it. */
+    @SaveField
+    protected final NotifiableItemStackHandler silo;
+
+    /** Ticks the pad stays empty before the crane looks for the next missile; ticks between two looks. */
+    private static final int REST = 40, LOOK = 20;
+    /** Most ticks between two syncs of {@link #loading}. */
+    public static final int LOADING_STEP = 10;
+    private static final String ID = "id", TICK = "tick", BACK = "back", WAIT = "wait", X = "x", Y = "y", Z = "z", HEADING = "heading";
+
+    /** For clients: what the crane does, and the missile on the pad. */
+    @SyncToClient
+    private CompoundTag loading = new CompoundTag();
+    /** Time of {@link SiloLift}, -1 = the crane is at rest. */
+    private int lifting = -1;
+    private boolean liftBack;
+    private int rested;
+    private String waiting = "";
+    private SiloBerths.@Nullable Load load;
+
     public MissileLauncherMachine(BlockEntityCreationInfo info) {
         super(info);
+        this.silo = attachTrait(new NotifiableItemStackHandler(1, IO.NONE, IO.NONE));
     }
 
     /** Interceptors are point-defense rounds, not strike weapons; everything else launches. */
@@ -299,6 +325,9 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
         this.voltageTier = -1;
         setDisplayState(LaunchState.UNFORMED);
         if (!isRemote()) {
+            // What the crane held stands on the pad.
+            restCrane();
+            tellLoading();
             deregisterMissileListener();
         }
     }
@@ -310,6 +339,7 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
             return;
         }
         if (isFormed() && energyContainer == null) refreshStructureCapabilities();
+        tickLoading();
         if (cooldown > 0) {
             setCooldown(cooldown - 1);
             if (maintenance != null) {
@@ -538,6 +568,142 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
         return out;
     }
 
+    //////////////////// loading off a missile transporter ////////////////////
+
+    /** The missile lifted off a transporter, or EMPTY. Server. */
+    public ItemStack getSiloMissile() {
+        return silo.getStackInSlot(0);
+    }
+
+    /** Every server tick while formed. */
+    private void tickLoading() {
+        if (!isFormed() || !RailStations.isLoaded() || !(getLevel() instanceof ServerLevel level)) {
+            return;
+        }
+        if (lifting < 0) {
+            boolean free = getSiloMissile().isEmpty() && cooldown <= 0;
+            rested = free ? rested + 1 : 0;
+            if (!free) {
+                waiting = "";
+            } else if (rested >= REST && rested % LOOK == 0) {
+                SiloBerths.Found found = SiloBerths.find(level, this);
+                waiting = found.why() == null ? "" : found.why();
+                load = found.load();
+                liftBack = false;
+                lifting = load == null ? -1 : 0;
+            }
+        } else {
+            if (lifting < SiloLift.TAKE && !liftBack) {
+                liftBack = !SiloBerths.stays(level, load);
+            }
+            lifting += liftBack ? -1 : 1;
+            if (lifting == SiloLift.TAKE && !liftBack) {
+                silo.storage.setStackInSlot(0, SiloBerths.take(level, load));
+                siloChanged();
+            }
+            if (lifting < 0 || lifting > SiloLift.END) {
+                restCrane();
+            }
+        }
+        tellLoading();
+    }
+
+    private void restCrane() {
+        lifting = -1;
+        liftBack = false;
+        rested = 0;
+        load = null;
+        waiting = "";
+    }
+
+    private void siloChanged() {
+        reportSmallNukes();
+        rebuildAvailability();
+    }
+
+    private void tellLoading() {
+        CompoundTag tag = new CompoundTag();
+        ItemStack round = getSiloMissile().isEmpty() && load != null ? load.round() : getSiloMissile();
+        if (!round.isEmpty()) {
+            tag.putString(ID, BuiltInRegistries.ITEM.getKey(round.getItem()).toString());
+        }
+        if (!waiting.isEmpty()) {
+            tag.putString(WAIT, waiting);
+        }
+        if (lifting >= 0 && load != null) {
+            Vec3 from = load.at().subtract(Vec3.atBottomCenterOf(launchPadPos()));
+            tag.putDouble(X, from.x);
+            tag.putDouble(Y, from.y);
+            tag.putDouble(Z, from.z);
+            tag.putFloat(HEADING, load.heading());
+            tag.putBoolean(BACK, liftBack);
+            // At once where it turns round or the missile changes hands.
+            boolean now = lifting % LOADING_STEP == 0 || lifting == SiloLift.TAKE || !loading.contains(TICK) || loading.getBoolean(BACK) != liftBack;
+            tag.putInt(TICK, now ? lifting : loading.getInt(TICK));
+        }
+        if (!tag.equals(loading)) {
+            loading = tag;
+            syncDataHolder.markClientSyncFieldDirty("loading");
+        }
+    }
+
+    /** The missile on the pad or the one the crane is after, or EMPTY. Both sides. */
+    public ItemStack getLoadingStack() {
+        ResourceLocation id = ResourceLocation.tryParse(loading.getString(ID));
+        return !loading.getString(ID).isEmpty() && BuiltInRegistries.ITEM.get(id) instanceof MissileItem item ? new ItemStack(item) : ItemStack.EMPTY;
+    }
+
+    /** Time of {@link SiloLift} when this was sent, -1 = the crane is at rest. Both sides. */
+    public int loadingTick() {
+        return loading.contains(TICK) ? loading.getInt(TICK) : -1;
+    }
+
+    /** The transporter left: the crane goes back without it. */
+    public boolean loadingBack() {
+        return loading.getBoolean(BACK);
+    }
+
+    /** Middle of the missile on its transporter, as in {@link SiloLift}. */
+    public Vec3 loadingFrom() {
+        return new Vec3(loading.getDouble(X), loading.getDouble(Y), loading.getDouble(Z));
+    }
+
+    public float loadingHeading() {
+        return loading.getFloat(HEADING);
+    }
+
+    /** Key of what the crane waits for; empty = nothing. Both sides. */
+    public String loadingWait() {
+        return loading.getString(WAIT);
+    }
+
+    /** Changes with every message. */
+    public Object loadingMessage() {
+        return loading;
+    }
+
+    /** Direction of the boom at rest, as in {@link SiloLift}: away from the controller. */
+    public float craneHome() {
+        Direction back = getFrontFacing().getOpposite();
+        return SiloLift.angle(back.getStepX(), back.getStepZ());
+    }
+
+    /** One on the pad counts as held, like one in a factory. */
+    private void reportSmallNukes() {
+        if (getLevel() instanceof ServerLevel level) {
+            BombLedger.get(level).stock(GlobalPos.of(level.dimension(), getBlockPos()), MissileFactoryMachine.nukeHolder(this),
+                    WFMissiles.MININUKE.isIn(getSiloMissile()) ? 1 : 0);
+        }
+    }
+
+    @Override
+    public void onMachineDestroyed() {
+        super.onMachineDestroyed();
+        if (getLevel() instanceof ServerLevel level) {
+            BombLedger.get(level).stock(GlobalPos.of(level.dimension(), getBlockPos()), MissileFactoryMachine.nukeHolder(this), 0);
+        }
+    }
+
     //////////////////// availability (missiles stored across linked factories) ////////////////////
 
     /** Server: rebuild the synced snapshot; also auto-selects when the current pick vanished. */
@@ -553,6 +719,9 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
                     merged.put(BuiltInRegistries.ITEM.getKey(item).toString(), 1);
                 }
             }
+        } else if (!getSiloMissile().isEmpty()) {
+            // The pad is taken: nothing else gets into the silo.
+            merged.put(BuiltInRegistries.ITEM.getKey(getSiloMissile().getItem()).toString(), 1);
         } else {
             List<MissileFactoryMachine> factories = resolveFactories();
             for (MissileFactoryMachine factory : factories) {
@@ -635,6 +804,14 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
             ItemStack stack = new ItemStack(item);
             return isLaunchableMissile(stack) ? stack : ItemStack.EMPTY;
         }
+        if (!getSiloMissile().isEmpty()) {
+            if (!siloHolds(selectedMissileId)) {
+                return ItemStack.EMPTY;
+            }
+            ItemStack taken = silo.storage.extractItem(0, 1, false);
+            siloChanged();
+            return taken;
+        }
         for (MissileFactoryMachine factory : resolveFactories()) {
             ItemStack taken = factory.extractMissile(selectedMissileId);
             if (!taken.isEmpty()) {
@@ -705,6 +882,7 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
     }
 
     private LaunchState computeLaunchState(boolean creativeAccess) {
+        if (lifting >= 0) return LaunchState.LOADING;
         if (creativeAccess) {
             if (selectedMissileId.isEmpty() || !getAvailableMissiles().containsKey(selectedMissileId)) {
                 return LaunchState.NO_MISSILE;
@@ -725,8 +903,13 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
         return LaunchState.READY;
     }
 
+    private boolean siloHolds(String missileId) {
+        return BuiltInRegistries.ITEM.getKey(getSiloMissile().getItem()).toString().equals(missileId);
+    }
+
     private boolean selectedMissileAvailableInFactories() {
         if (selectedMissileId.isEmpty()) return false;
+        if (!getSiloMissile().isEmpty()) return siloHolds(selectedMissileId);
         for (MissileFactoryMachine factory : resolveFactories()) {
             if (factory.storedMissiles().getOrDefault(selectedMissileId, 0) > 0) return true;
         }
@@ -1088,7 +1271,9 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
         COOLDOWN,
         READY,
         MAINTENANCE,
-        NO_TARGET
+        NO_TARGET,
+        /** The crane is over the mouth. */
+        LOADING
     }
 
     public enum AttackDirection {
@@ -1179,9 +1364,9 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
 
     @Override
     public AABB getRenderBounds() {
-        // The missile model stands on the pad and, mid-launch, streaks up to the spawn height (~20 blocks up)
-        // plus its own length; inflate generously so it isn't frustum-culled while rising.
-        return new AABB(getBlockPos()).inflate(32);
+        // The crane's boom and a missile on it reach out round the silo and well over its rim.
+        float around = SiloLift.REACH + 12;
+        return new AABB(launchPadPos()).inflate(around, 0, around).expandTowards(0, 2 * SiloLift.RIM, 0).expandTowards(0, -8, 0);
     }
 
     public void registerMissileListener() {

@@ -8,6 +8,9 @@ final class HandOffClock {
     /** Share of its lateness caught up a tick, and the most it moves in one. */
     private static final float CATCH_UP = 0.1F, FASTEST = 2;
 
+    /** No game time. */
+    static final long NEVER = -1;
+
     private final int step, end;
     private Object heard;
     /** The factory's time by now; runs on between two messages. */
@@ -49,6 +52,11 @@ final class HandOffClock {
         }
         synced = now;
         this.back = back;
+    }
+
+    /** Ticks to make up for since game time {@code last}, {@code most} at most; -1 = too long ago, or time went back: start anew. */
+    static int due(long last, long now, int most) {
+        return last == NEVER || now < last || now - last > most ? -1 : (int) (now - last);
     }
 
     boolean running() {

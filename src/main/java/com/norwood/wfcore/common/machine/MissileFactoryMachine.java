@@ -2,6 +2,7 @@ package com.norwood.wfcore.common.machine;
 
 import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.api.blockentity.BlockEntityCreationInfo;
+import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.api.machine.TickableSubscription;
 import com.gregtechceu.gtceu.api.machine.feature.IDataStickInteractable;
 import com.gregtechceu.gtceu.api.machine.multiblock.WorkableElectricMultiblockMachine;
@@ -65,7 +66,7 @@ import org.jetbrains.annotations.Nullable;
  * Missile factory controller. Finished missiles are far too large for a player to carry, so recipes
  * complete into {@link #missileStore}; with CombinedAssault the first one in it lies on the hall's stands until the
  * crane has put it on a missile transporter in the track lane ({@link #tickHandOff}), and nothing is built meanwhile.
- * TODO silos do not unload transporters yet, so they still draw from here. The store is a controller-owned {@code IO.OUT} handler with no export bus, GUI
+ * Silos unload transporters ({@link MissileLauncherMachine#tickLoading}) but may still draw from here as well. The store is a controller-owned {@code IO.OUT} handler with no export bus, GUI
  * slot or player-reachable capability (the vehicle factory's {@code vehicleOutput} pattern) — and only a
  * linked Missile Launch Silo can draw them out ({@link #extractMissile}). Shift right-click with a GT Data
  * Stick copies this factory's position onto the stick; using that stick on a silo links the two.
@@ -437,10 +438,14 @@ public class MissileFactoryMachine extends WorkableElectricMultiblockMachine imp
         }
     }
 
-    /** Claiming faction, else the owner's faction, else the owner. */
     private UUID nukeHolder() {
-        UUID faction = WarforgeCompat.factionClaiming(getLevel(), getBlockPos());
-        UUID owner = getOwnerUUID() == null ? new UUID(0, 0) : getOwnerUUID();
+        return nukeHolder(this);
+    }
+
+    /** Claiming faction, else the owner's faction, else the owner. */
+    static UUID nukeHolder(MetaMachine machine) {
+        UUID faction = WarforgeCompat.factionClaiming(machine.getLevel(), machine.getBlockPos());
+        UUID owner = machine.getOwnerUUID() == null ? new UUID(0, 0) : machine.getOwnerUUID();
         if (faction == null) {
             faction = WarforgeCompat.factionOfPlayer(owner);
         }

@@ -82,7 +82,7 @@ public final class MissileBerths {
         ((RailCar) level.getEntity(berth.car)).setItem(berth.slot, round);
     }
 
-    private static boolean carries(RailCar car) {
+    static boolean carries(RailCar car) {
         return car.getPartUnits().stream().anyMatch(MissileHolderUnit.class::isInstance);
     }
 
@@ -93,11 +93,16 @@ public final class MissileBerths {
 
     /** {@code slot}: of the car's hold, holder after holder. */
     private static @Nullable Vec3 station(RailCar car, int slot) {
+        MissileHolderUnit.StationPose pose = pose(car, slot);
+        return pose == null ? null : pose.origin();
+    }
+
+    /** {@code slot}: as for {@link #station}. */
+    static MissileHolderUnit.@Nullable StationPose pose(RailCar car, int slot) {
         for (PartUnit<?> part : car.getPartUnits()) {
             if (part instanceof MissileHolderUnit holder) {
                 if (slot < holder.getCapacity()) {
-                    MissileHolderUnit.StationPose pose = holder.station(slot);
-                    return pose == null ? null : pose.origin();
+                    return holder.station(slot);
                 }
                 slot -= holder.getCapacity();
             }

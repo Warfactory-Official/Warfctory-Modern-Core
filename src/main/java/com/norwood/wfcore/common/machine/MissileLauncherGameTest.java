@@ -1,0 +1,171 @@
+package com.norwood.wfcore.common.machine;
+
+import com.gregtechceu.gtceu.api.GTValues;
+import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
+import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
+import com.gregtechceu.gtceu.common.data.GTBlocks;
+import com.gregtechceu.gtceu.common.data.GTMachines;
+import com.gregtechceu.gtceu.common.data.GTMaterials;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import com.norwood.wfcore.WFCore;
+import com.norwood.wfcore.common.data.WFBlocks;
+import com.norwood.wfcore.common.data.WFMachines;
+import com.norwood.wfcore.common.data.WFMaterials;
+import com.norwood.wfcore.common.data.WFMissiles;
+import com.wf.combinedassault.rail.RailLevel;
+import com.wf.combinedassault.rail.car.RailCar;
+import com.wf.combinedassault.rail.gametest.TrainGameTest;
+import com.wf.combinedassault.rail.map.Pose;
+import com.wf.combinedassault.rail.map.RailMap;
+
+@GameTestHolder(WFCore.MOD_ID)
+@PrefixGameTestTemplate(false)
+public class MissileLauncherGameTest {
+
+    /** The silo's front is north, the track behind it, {@link #TRACK} from its axis. */
+    private static final BlockPos CONTROLLER = new BlockPos(30, 2, 0);
+    private static final Direction FRONT = Direction.NORTH;
+    private static final int TRACK = 7;
+    private static final String HE = "wfcore:missile_he";
+
+    private static BlockState facing(Block block, Direction front) {
+        BlockState state = block.defaultBlockState();
+        return state.hasProperty(BlockStateProperties.FACING) ? state.setValue(BlockStateProperties.FACING, front) :
+                state.setValue(BlockStateProperties.HORIZONTAL_FACING, front);
+    }
+
+    private static MissileLauncherMachine build(ServerLevel level, BlockPos controller) {
+        level.setBlockAndUpdate(controller, facing(WFMachines.MISSILE_LAUNCHER.getBlock(), FRONT));
+        MissileLauncherMachine silo = (MissileLauncherMachine) level.getBlockEntity(controller);
+        BlockPos pad = silo.launchPadPos();
+        String[][] aisles = MissileLauncherStructure.AISLES;
+        // Symmetric but for the controller: either way round along the aisles.
+        for (int a = 0; a < aisles.length; a++) {
+            for (int y = 0; y < aisles[a].length; y++) {
+                for (int c = 0; c < aisles[a][y].length(); c++) {
+                    BlockState state = switch (aisles[a][y].charAt(c)) {
+                        case 'A' -> a == 0 && y == 0 && c == 3 ? facing(GTMachines.ENERGY_INPUT_HATCH[GTValues.EV].getBlock(), Direction.WEST) :
+                                a == 0 && y == 0 && c == 4 ? facing(GTMachines.AUTO_MAINTENANCE_HATCH.getBlock(), Direction.WEST) :
+                                        WFBlocks.REINFORCED_STAINLESS_CASING.getDefaultState();
+                        case 'B' -> WFBlocks.CONCRETE_BASE.getDefaultState();
+                        case 'C' -> ChemicalHelper.getBlock(TagPrefix.frameGt, WFMaterials.GalvanizedSteel).defaultBlockState();
+                        case 'D' -> WFBlocks.GALVANIZED_STEEL_CASING.getDefaultState();
+                        case 'E' -> WFBlocks.REINFORCED_STAINLESS_CASING.getDefaultState();
+                        case 'F' -> GTBlocks.FIREBOX_STEEL.getDefaultState();
+                        case 'G' -> ChemicalHelper.getBlock(TagPrefix.frameGt, GTMaterials.BlackSteel).defaultBlockState();
+                        default -> null;
+                    };
+                    if (state != null) {
+                        level.setBlockAndUpdate(pad.offset(a - 4, y, 0).relative(FRONT, c - 4), state);
+                    }
+                }
+            }
+        }
+        return silo;
+    }
+
+    private static Vec3 track(MissileLauncherMachine silo, double along) {
+        return Vec3.atBottomCenterOf(silo.launchPadPos()).add(along, 0, 0).add(Vec3.atLowerCornerOf(FRONT.getNormal()).scale(-TRACK));
+    }
+
+    private static int lay(GameTestHelper helper, MissileLauncherMachine silo) {
+        Vec3 from = track(silo, -20), to = track(silo, 20);
+        RailLevel rail = RailLevel.get(helper.getLevel());
+        var refusal = rail.lay(RailMap.toPoint(new Pose(from.x, from.y, from.z, 0, 0), to.x, to.y, to.z).orElseThrow());
+        helper.assertTrue(refusal == null, "not laid: " + refusal);
+        return rail.map().nearest(from.x, from.y, from.z, 2).edge();
+    }
+
+    private static RailCar transporter(GameTestHelper helper, MissileLauncherMachine silo, int missiles) {
+        RailCar car = TrainGameTest.car(helper, "rail_transporter", track(silo, 0).add(0, 0.5, 0), Direction.EAST.toYRot());
+        ItemStack round = WFMissiles.HE.asStack();
+        for (int slot = 0; slot < car.getContainerSize() && missiles > 0; slot++) {
+            if (car.canPlaceItem(slot, round)) {
+                car.setItem(slot, round.copy());
+                missiles--;
+            }
+        }
+        helper.assertTrue(missiles == 0, "no room for " + missiles);
+        return car;
+    }
+
+    private static int aboard(RailCar car) {
+        int count = 0;
+        for (int slot = 0; slot < car.getContainerSize(); slot++) {
+            count += car.getItem(slot).isEmpty() ? 0 : 1;
+        }
+        return count;
+    }
+
+    /** Also the way to see the crane: {@code /test run crane_loads_the_silo}. */
+    @GameTest(template = "powerline_arena_wide", timeoutTicks = 2000, skyAccess = true)
+    public static void craneLoadsTheSilo(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RailLevel rail = RailLevel.get(level);
+        MissileLauncherMachine silo = build(level, helper.absolutePos(CONTROLLER));
+        RailCar[] car = new RailCar[1];
+        int[] edge = new int[1];
+        BlockPos[] litter = new BlockPos[1];
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(silo.isFormed(), "not formed"))
+                .thenExecute(() -> {
+                    edge[0] = lay(helper, silo);
+                    litter[0] = BlockPos.containing(track(silo, 0)).above(12);
+                    // Over either cradle.
+                    for (int x = -8; x <= 8; x++) {
+                        level.setBlockAndUpdate(litter[0].east(x), Blocks.STONE.defaultBlockState());
+                    }
+                    car[0] = transporter(helper, silo, 2);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(silo.loadingWait().equals("blocked"), "waits for '" + silo.loadingWait() + "'"))
+                .thenExecute(() -> {
+                    for (int x = -8; x <= 8; x++) {
+                        level.removeBlock(litter[0].east(x), false);
+                    }
+                })
+                .thenWaitUntil(() -> helper.assertTrue(silo.loadingTick() >= 50, "at " + silo.loadingTick() + ", waits for '" + silo.loadingWait() + "'"))
+                .thenExecute(() -> {
+                    helper.assertTrue(silo.getSiloMissile().isEmpty() && aboard(car[0]) == 2, "taken before the crane is there");
+                    helper.assertTrue(silo.computeLaunchState() == MissileLauncherMachine.LaunchState.LOADING, "launches through the crane");
+                    car[0].discard();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(silo.loadingBack(), "goes on without a car"))
+                .thenWaitUntil(() -> helper.assertTrue(silo.loadingTick() < 0, "at " + silo.loadingTick()))
+                .thenWaitUntil(() -> helper.assertTrue(rail.trains().of(car[0].getUUID()) == null, "left behind"))
+                .thenExecute(() -> {
+                    helper.assertTrue(silo.getSiloMissile().isEmpty(), "a missile out of nothing");
+                    car[0] = transporter(helper, silo, 2);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(silo.loadingTick() >= SiloLift.TAKE + 5, "at " + silo.loadingTick() + ", waits for '" + silo.loadingWait() + "'"))
+                .thenExecute(() -> helper.assertTrue(silo.getSiloMissile().is(WFMissiles.HE.get()) && aboard(car[0]) == 1, "not handed over"))
+                .thenWaitUntil(() -> helper.assertTrue(silo.loadingTick() < 0, "at " + silo.loadingTick()))
+                .thenExecute(() -> {
+                    helper.assertTrue(silo.getAvailableMissiles().size() == 1 && silo.getSelectedMissileId().equals(HE), "offers " + silo.getAvailableMissiles());
+                    helper.assertTrue(silo.computeLaunchState() != MissileLauncherMachine.LaunchState.LOADING, "still loading");
+                })
+                .thenIdle(100)
+                .thenExecute(() -> {
+                    helper.assertTrue(aboard(car[0]) == 1 && silo.loadingTick() < 0, "loads onto a missile");
+                    helper.assertTrue(silo.extractSelected(false).is(WFMissiles.HE.get()) && silo.getSiloMissile().isEmpty(), "nothing to launch");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(aboard(car[0]) == 0 && silo.getSiloMissile().is(WFMissiles.HE.get()), "no second missile"))
+                .thenExecute(() -> car[0].discard())
+                .thenWaitUntil(() -> helper.assertTrue(rail.trains().of(car[0].getUUID()) == null, "left behind"))
+                .thenExecute(() -> helper.assertTrue(rail.remove(edge[0]), "track still held"))
+                .thenSucceed();
+    }
+}

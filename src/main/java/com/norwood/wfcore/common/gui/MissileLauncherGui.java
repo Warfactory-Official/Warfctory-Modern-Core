@@ -414,7 +414,8 @@ public final class MissileLauncherGui {
                     .withStyle(ChatFormatting.RED);
             case LOW_TIER -> Component.translatable("wfcore.gui.launcher.status_low_tier")
                     .withStyle(ChatFormatting.RED);
-            case NO_MISSILE -> Component.translatable("wfcore.gui.launcher.status_no_missile")
+            case NO_MISSILE -> Component.translatable(mte.loadingWait().isEmpty() ? "wfcore.gui.launcher.status_no_missile" :
+                    "wfcore.gui.launcher.wait." + mte.loadingWait())
                     .withStyle(ChatFormatting.YELLOW);
             case NO_ENERGY -> Component.translatable("wfcore.gui.launcher.status_no_energy")
                     .withStyle(ChatFormatting.RED);
@@ -426,6 +427,8 @@ public final class MissileLauncherGui {
                     .withStyle(ChatFormatting.RED);
             case NO_TARGET -> Component.translatable("wfcore.gui.launcher.status_no_target")
                     .withStyle(ChatFormatting.YELLOW);
+            case LOADING -> Component.translatable(mte.loadingBack() ? "wfcore.gui.launcher.status_loading_back" :
+                    "wfcore.gui.launcher.status_loading").withStyle(ChatFormatting.YELLOW);
         };
     }
 
@@ -448,7 +451,7 @@ public final class MissileLauncherGui {
     private static int terminalColor(MissileLauncherMachine.LaunchState state) {
         return switch (state) {
             case READY -> TERM_READY;
-            case NO_TARGET, COOLDOWN, NO_MISSILE -> TERM_WARN;
+            case NO_TARGET, COOLDOWN, NO_MISSILE, LOADING -> TERM_WARN;
             default -> TERM_ERROR; // UNFORMED / LOW_TIER / NO_ENERGY / MAINTENANCE
         };
     }

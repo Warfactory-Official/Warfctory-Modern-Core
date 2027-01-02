@@ -82,4 +82,16 @@ class HandOffClockTest {
         clock.tick(new Object(), 0, false);
         assertEquals(0, clock.at(0), "the next one begins in the last");
     }
+
+    /** A clock seen for the first time once counted up from the smallest long: the game froze. */
+    @Test
+    void neverCatchesUpForLong() {
+        for (long now : new long[]{0, 1, 24000, Long.MAX_VALUE}) {
+            assertEquals(-1, HandOffClock.due(HandOffClock.NEVER, now, 40));
+        }
+        assertEquals(0, HandOffClock.due(100, 100, 40));
+        assertEquals(3, HandOffClock.due(100, 103, 40));
+        assertEquals(-1, HandOffClock.due(100, 141, 40));
+        assertEquals(-1, HandOffClock.due(100, 99, 40));
+    }
 }
