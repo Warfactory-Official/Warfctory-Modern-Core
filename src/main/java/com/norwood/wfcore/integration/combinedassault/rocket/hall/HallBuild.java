@@ -298,10 +298,10 @@ final class HallBuild {
 
     private static String booster(String slot) {
         return HallProgram.BOOSTER + switch (slot) {
-            case "booster_ur" -> 0;
-            case "booster_ul" -> 1;
-            case "booster_ll" -> 2;
-            case "booster_lr" -> 3;
+            case "booster_ur" -> 3;
+            case "booster_ul" -> 0;
+            case "booster_ll" -> 1;
+            case "booster_lr" -> 2;
             default -> throw new IllegalArgumentException(slot);
         };
     }
