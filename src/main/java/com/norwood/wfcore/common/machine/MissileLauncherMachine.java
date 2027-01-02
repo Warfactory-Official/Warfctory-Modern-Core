@@ -46,12 +46,16 @@ import com.norwood.wfcore.bombcore.BombLedger;
 import com.norwood.wfcore.common.data.WFMissiles;
 import com.norwood.wfcore.integration.combinedassault.rail.RailStations;
 import com.norwood.wfcore.integration.combinedassault.rail.SiloBerths;
+import com.wf.wflib.missile.api.InterceptBattery;
+import com.wf.wflib.missile.api.InterceptTarget;
 import com.wf.wflib.missile.api.MissileEntity;
 import com.wf.wflib.missile.api.MissileData;
 import com.wf.wflib.missile.api.WFTelemetry;
 import com.wf.wflib.missile.api.WFTelemetryEvent;
 import com.wf.wflib.missile.api.WFLibAPI;
 import com.wf.wflib.compat.api.WarforgeCompat;
+import com.wf.wflib.recon.api.ReconNet;
+import com.wf.wflib.recon.api.ReconOwners;
 import com.wf.wflib.missile.api.AttackProfile;
 import com.wf.wflib.missile.api.MissileItem;
 import com.wf.wflib.missile.api.MissilePreset;
@@ -78,6 +82,7 @@ import com.norwood.wfcore.common.gui.MissileLauncherGui;
  * Missile launch silo controller. It launches the one missile on its pad: lowered in by the crane off a missile transporter
  * ({@link #tickLoading}) or, if no train carries it, put in by a player ({@link #loadByHand}). The operator dials in target
  * coordinates (typed, or picked off the chunk map when WarForge is present), and Launch consumes it for an EU cost.
+ * An interceptor needs no coordinates: ready on the pad it goes at hostile missiles by itself ({@link Guard}).
  * The GUI is a ModularUI 3 screen built by this machine's own {@code buildUI}, opened from {@link #onUse}
  * like the research unit's.
  */
@@ -232,14 +237,29 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
     private String waiting = "";
     private SiloBerths.@Nullable Load load;
 
+    /** Blocks round the mouth an interceptor on the pad guards: a Patriot's. */
+    public static final int GUARDED = 384;
+    private static final InterceptBattery.Settings GUARD = new InterceptBattery.Settings(GUARDED, true, 2, 1, 0, LAUNCH_COOLDOWN);
+
+    /** What the interceptor being launched goes at; null = the nearest hostile. */
+    @Nullable
+    @SaveField
+    protected UUID pendingLock;
+    /** While an interceptor is ready on the pad. */
+    @Nullable
+    private InterceptBattery battery;
+
     public MissileLauncherMachine(BlockEntityCreationInfo info) {
         super(info);
         this.silo = attachTrait(new NotifiableItemStackHandler(1, IO.NONE, IO.NONE));
     }
 
-    /** Interceptors are point-defense rounds, not strike weapons; everything else launches. */
     public static boolean isLaunchableMissile(ItemStack stack) {
-        return stack.getItem() instanceof MissileItem missile && !missile.preset().isInterceptor();
+        return stack.getItem() instanceof MissileItem;
+    }
+
+    public static boolean isInterceptor(ItemStack stack) {
+        return stack.getItem() instanceof MissileItem missile && missile.preset().isInterceptor();
     }
 
     //////////////////// structure lifecycle ////////////////////
@@ -265,6 +285,7 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
         }
         creativeOverride = false;
         creativeOperatorId = null;
+        standDown();
     }
 
     @Override
@@ -314,6 +335,7 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
             // What the crane held stands on the pad.
             restCrane();
             tellLoading();
+            standDown();
             deregisterMissileListener();
         }
     }
@@ -342,12 +364,90 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
                 setLaunchedMissileId("");
             }
         }
+        tickGuard();
         if (++availabilityTimer >= AVAILABILITY_INTERVAL) {
             availabilityTimer = 0;
             rebuildAvailability();
             refreshTelemetry();
         }
         setDisplayState(computeLaunchState());
+    }
+
+    //////////////////// interceptors ////////////////////
+
+    /** Every server tick. */
+    private void tickGuard() {
+        if (!isInterceptor(getSiloMissile()) || computeLaunchState(false) != LaunchState.READY || !(getLevel() instanceof ServerLevel level)) {
+            standDown();
+            return;
+        }
+        if (battery == null) {
+            // By position the silo listens itself.
+            battery = new InterceptBattery(new Guard(), getBlockPos().asLong(), controlId());
+        }
+        battery.tick(level, GUARD);
+    }
+
+    private void standDown() {
+        if (battery != null && getLevel() instanceof ServerLevel level) {
+            battery.release(level);
+        }
+        battery = null;
+    }
+
+    private final class Guard implements InterceptBattery.Mount {
+
+        @Override
+        public Vec3 muzzle() {
+            return muzzlePos();
+        }
+
+        @Override
+        public UUID controlId() {
+            return MissileLauncherMachine.this.controlId();
+        }
+
+        @Override
+        public @Nullable UUID team() {
+            return WarforgeCompat.factionClaiming(getLevel(), getBlockPos());
+        }
+
+        @Override
+        public long netId() {
+            return ReconNet.netId(ReconOwners.owningAt((ServerLevel) getLevel(), getBlockPos()));
+        }
+
+        @Override
+        public double interceptorSpeed() {
+            return getSiloMissile().getItem() instanceof MissileItem missile ? missile.preset().cruiseSpeed() : Double.NaN;
+        }
+
+        /** Straight up the shaft. */
+        @Override
+        public boolean lay(Vec3 aimPoint) {
+            return true;
+        }
+
+        @Override
+        public boolean fire(InterceptTarget target) {
+            ItemStack taken = extractSelected(false);
+            if (!isInterceptor(taken)) {
+                return false;
+            }
+            drainEnergy(false);
+            launch(taken, target.interceptEntity().getUUID());
+            return true;
+        }
+
+        @Override
+        public boolean valid() {
+            return listenerValid();
+        }
+    }
+
+    /** The selected missile is an interceptor. Both sides. */
+    public boolean intercepts() {
+        return !selectedMissileId.isEmpty() && isInterceptor(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.tryParse(selectedMissileId))));
     }
 
     //////////////////// targeting ////////////////////
@@ -791,7 +891,7 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
             if (selectedMissileId.isEmpty() || !getAvailableMissiles().containsKey(selectedMissileId)) {
                 return LaunchState.NO_MISSILE;
             }
-            if (!hasTarget) return LaunchState.NO_TARGET;
+            if (!hasTarget && !intercepts()) return LaunchState.NO_TARGET;
             if (cooldown > 0) return LaunchState.COOLDOWN;
             return LaunchState.READY;
         }
@@ -801,7 +901,7 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
         if (!siloHolds(selectedMissileId)) {
             return LaunchState.NO_MISSILE;
         }
-        if (!hasTarget) return LaunchState.NO_TARGET;
+        if (!hasTarget && !intercepts()) return LaunchState.NO_TARGET;
         if (cooldown > 0) return LaunchState.COOLDOWN;
         if (!drainEnergy(true)) return LaunchState.NO_ENERGY;
         return LaunchState.READY;
@@ -839,6 +939,12 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
             return;
         }
         if (!creativeAccess) drainEnergy(false);
+        launch(taken, null);
+    }
+
+    /** {@code lock}: for an interceptor, see {@link #pendingLock}. */
+    private void launch(ItemStack taken, @Nullable UUID lock) {
+        pendingLock = lock;
         setLaunchedMissileId(BuiltInRegistries.ITEM.getKey(taken.getItem()).toString());
         pendingTargetX = targetX;
         pendingTargetY = targetY;
@@ -860,6 +966,14 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
                 instanceof MissileItem missileItem)) {
             return;
         }
+        if (missileItem.preset().isInterceptor()) {
+            MissileEntity interceptor = missileItem.preset().build(serverLevel, muzzlePos());
+            if (pendingLock != null) {
+                interceptor.interceptor().setLock(pendingLock);
+            }
+            release(serverLevel, interceptor);
+            return;
+        }
         int y = pendingTargetY == Y_AUTO
                 ? serverLevel.getHeight(Heightmap.Types.WORLD_SURFACE, pendingTargetX, pendingTargetZ)
                 : pendingTargetY;
@@ -872,15 +986,19 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
         builder.approachJoinCap(Math.max(MIN_APPROACH_JOIN_CAP,
                 Math.min(MAX_APPROACH_JOIN_CAP, pendingApproachJoinCap)));
         MissileEntity missile = builder.build();
-        missile.setControlId(controlId());
-        // Own the missile for the WarForge faction claiming the silo's chunk, so friendly interceptor
-        // batteries don't engage it. wflib' own compat no-ops safely without WarForge installed.
-        missile.setTeamId(WarforgeCompat.factionClaiming(serverLevel, getBlockPos()));
         AttackDirection direction = AttackDirection.byName(pendingAttackDirection);
         if (direction != AttackDirection.AUTO) {
             missile.flight().setAttackApproachDir(direction.vector());
         }
+        release(serverLevel, missile);
+    }
 
+    /** Out of the silo's mouth. */
+    private void release(ServerLevel serverLevel, MissileEntity missile) {
+        missile.setControlId(controlId());
+        // Own the missile for the WarForge faction claiming the silo's chunk, so friendly interceptor
+        // batteries don't engage it. wflib' own compat no-ops safely without WarForge installed.
+        missile.setTeamId(WarforgeCompat.factionClaiming(serverLevel, getBlockPos()));
         Vec3 muzzle = muzzlePos();
         missile.moveTo(muzzle.x, muzzle.y, muzzle.z, 0.0f, 0.0f);
         if (serverLevel.addFreshEntity(missile)) {

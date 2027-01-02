@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -36,6 +37,7 @@ import com.wf.combinedassault.rail.car.RailCar;
 import com.wf.combinedassault.rail.gametest.TrainGameTest;
 import com.wf.combinedassault.rail.map.Pose;
 import com.wf.combinedassault.rail.map.RailMap;
+import com.wf.wflib.missile.api.MissileEntity;
 
 @GameTestHolder(WFCore.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -96,8 +98,11 @@ public class MissileLauncherGameTest {
     }
 
     private static RailCar transporter(GameTestHelper helper, MissileLauncherMachine silo, int missiles) {
+        return transporter(helper, silo, missiles, WFMissiles.HE.asStack());
+    }
+
+    private static RailCar transporter(GameTestHelper helper, MissileLauncherMachine silo, int missiles, ItemStack round) {
         RailCar car = TrainGameTest.car(helper, "rail_transporter", track(silo, 0).add(0, 0.5, 0), Direction.EAST.toYRot());
-        ItemStack round = WFMissiles.HE.asStack();
         for (int slot = 0; slot < car.getContainerSize() && missiles > 0; slot++) {
             if (car.canPlaceItem(slot, round)) {
                 car.setItem(slot, round.copy());
@@ -148,6 +153,72 @@ public class MissileLauncherGameTest {
                     helper.assertTrue(silo.extractSelected(false).is(WFMissiles.ATGM.get()) && silo.getSiloMissile().isEmpty(), "nothing to launch");
                     helper.assertTrue(silo.extractSelected(false).isEmpty(), "a missile out of nothing");
                 })
+                .thenSucceed();
+    }
+
+    private static MissileEntity interceptor(ServerLevel level, MissileLauncherMachine silo) {
+        return level.getEntitiesOfClass(MissileEntity.class, new AABB(silo.launchPadPos()).inflate(200),
+                m -> m.interceptor().isActive() && silo.controlId().equals(m.getControlId())).stream().findFirst().orElse(null);
+    }
+
+    /** One goes at a hostile missile by itself, one at the press of the button. Alone: others' missiles are hostile too. */
+    @GameTest(template = "powerline_arena_wide", timeoutTicks = 2400, skyAccess = true, batch = "silo_interceptors")
+    public static void siloLaunchesInterceptors(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RailLevel rail = RailLevel.get(level);
+        MissileLauncherMachine silo = build(level, helper.absolutePos(CONTROLLER));
+        Vec3 hold = Vec3.atBottomCenterOf(silo.launchPadPos()).add(30, 90, 0);
+        RailCar[] car = new RailCar[1];
+        int[] edge = new int[1];
+        MissileEntity[] flying = new MissileEntity[2];
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(silo.isFormed() && silo.energyContainer != null, "not formed"))
+                .thenExecute(() -> {
+                    edge[0] = lay(helper, silo);
+                    car[0] = transporter(helper, silo, 2, WFMissiles.INTERCEPTOR.asStack());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(silo.getSiloMissile().is(WFMissiles.INTERCEPTOR.get()) && silo.loadingTick() < 0,
+                        "at " + silo.loadingTick() + ", waits for '" + silo.loadingWait() + "'"))
+                .thenExecute(() -> {
+                    helper.assertTrue(silo.computeLaunchState() == MissileLauncherMachine.LaunchState.NO_ENERGY, "without power: " + silo.computeLaunchState());
+                    silo.energyContainer.addEnergy(MissileLauncherMachine.EU_PER_LAUNCH);
+                })
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    helper.assertTrue(silo.computeLaunchState() == MissileLauncherMachine.LaunchState.READY, "wants a target: " + silo.computeLaunchState());
+                    helper.assertTrue(interceptor(level, silo) == null && !silo.getSiloMissile().isEmpty(), "fired at nothing");
+                    flying[0] = WFMissiles.HE.get().preset().build(level, hold.add(0, 200, 0));
+                    flying[0].moveTo(hold.x, hold.y, hold.z, 0, 0);
+                    level.addFreshEntity(flying[0]);
+                })
+                .thenWaitUntil(() -> {
+                    flying[0].moveTo(hold.x, hold.y, hold.z, 0, 0);
+                    flying[0].setDeltaMovement(Vec3.ZERO);
+                    flying[1] = interceptor(level, silo);
+                    helper.assertTrue(flying[1] != null, "no interceptor, " + silo.computeLaunchState());
+                })
+                .thenExecute(() -> {
+                    helper.assertTrue(flying[0].getUUID().equals(flying[1].interceptor().lockTarget()), "goes at something else");
+                    helper.assertTrue(silo.getSiloMissile().isEmpty(), "still on the pad");
+                    helper.assertTrue(silo.energyContainer.getEnergyStored() < MissileLauncherMachine.EU_PER_LAUNCH, "for free");
+                    silo.energyContainer.addEnergy(MissileLauncherMachine.EU_PER_LAUNCH);
+                    flying[0].discard();
+                    flying[1].discard();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(silo.computeLaunchState() == MissileLauncherMachine.LaunchState.READY, "second: " + silo.computeLaunchState()))
+                .thenExecute(() -> silo.requestLaunch(helper.makeMockPlayer(GameType.SURVIVAL)))
+                .thenWaitUntil(() -> {
+                    flying[1] = interceptor(level, silo);
+                    helper.assertTrue(flying[1] != null, "not launched by hand, " + silo.computeLaunchState());
+                })
+                .thenExecute(() -> {
+                    helper.assertTrue(flying[1].interceptor().lockTarget() == null, "locked on something gone");
+                    helper.assertTrue(silo.getSiloMissile().isEmpty(), "pad not cleared");
+                    flying[1].discard();
+                    car[0].discard();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(rail.trains().of(car[0].getUUID()) == null, "left behind"))
+                .thenExecute(() -> helper.assertTrue(rail.remove(edge[0]), "track still held"))
                 .thenSucceed();
     }
 

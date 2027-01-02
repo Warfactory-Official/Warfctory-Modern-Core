@@ -411,7 +411,8 @@ public final class MissileLauncherGui {
                     .withStyle(ChatFormatting.RED);
             case COOLDOWN -> Component.translatable("wfcore.gui.launcher.status_cooldown",
                     (mte.getCooldown() + 19) / 20).withStyle(ChatFormatting.YELLOW);
-            case READY -> Component.translatable("wfcore.gui.launcher.status_ready")
+            case READY -> (mte.intercepts() ? Component.translatable("wfcore.gui.launcher.status_guarding", MissileLauncherMachine.GUARDED) :
+                    Component.translatable("wfcore.gui.launcher.status_ready"))
                     .withStyle(ChatFormatting.GREEN);
             case MAINTENANCE -> Component.translatable("wfcore.gui.launcher.status_maintenance")
                     .withStyle(ChatFormatting.RED);
