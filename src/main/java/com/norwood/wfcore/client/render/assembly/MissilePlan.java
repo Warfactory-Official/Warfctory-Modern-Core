@@ -60,6 +60,8 @@ final class MissilePlan {
     private static final float SHOWN = 0.1F, FETCH = 0.34F, GRIP = 0.38F, OVER = 0.74F, SEATED = 0.85F, LOOSE = 0.9F;
     /** A load goes on straight from this far. */
     private static final float OFF = 0.6F;
+    /** Share of a round by which a load is between the posts. */
+    private static final float BESIDE = 0.79F;
     /** Tools go past wings at this height; share of a round by which a load is up there. */
     private static final float ROUND_WING = 4, RAISED = 0.54F;
     /** Half an airframe's width from which on it is worked on from above only, in halves instead of quarters. */
@@ -98,9 +100,65 @@ final class MissilePlan {
         /** Size on the cart; below the grip, across the arm. */
         float small, depth, half;
         float from, span;
+        /** Of one that comes from the side or below; else null. */
+        Vector3f @Nullable [] skin;
+
+        /** How much of it and of the arm's tool goes through the stands from {@link #OFF} on. */
+        int fouls(List<MissileStand> stands, Way way) {
+            int fouls = 0;
+            float x = Mth.cos(angle), y = Mth.sin(angle), past = way.past;
+            Vector3f from = way.from(this);
+            for (MissileStand stand : stands) {
+                for (int i = 0; i <= 15; i++) {
+                    // In, and straight out again.
+                    float off = i > 10 ? OFF * (i - 10) / 5 : in(i, past), z = i > 10 ? 0 : along(i, past);
+                    float dx = off * (i > 10 ? x : from.x), dy = off * (i > 10 ? y : from.y);
+                    for (float arm = 0.15F; arm < TOOL + 0.5F; arm += 0.1F) {
+                        fouls += stand.solid(grip.x + dx + arm * x, grip.y + dy + arm * y, grip.z + z, arm < TOOL ? NEAR : THICK) ? 5 : 0;
+                    }
+                }
+                for (Vector3f p : skin) {
+                    if (p.z + past < stand.z() - 0.6F || p.z > stand.z() + 0.6F) {
+                        continue;
+                    }
+                    for (int i = 0; i < 10; i++) {
+                        float off = in(i, past);
+                        fouls += stand.solid(p.x + off * from.x, p.y + off * from.y, p.z + along(i, past), -0.03F) ? 1 : 0;
+                    }
+                }
+            }
+            return fouls;
+        }
+
+        private static float in(int step, float past) {
+            return past == 0 ? OFF * (10 - step) / 10F : Math.max(0, OFF * (5 - step) / 5F);
+        }
+
+        private static float along(int step, float past) {
+            return step < 5 ? past : past * (10 - step) / 5F;
+        }
+    }
+
+    /**
+     * Into its place from the last {@link #OFF}.
+     *
+     * @param past how far up the hall a load is when it goes between a stand's posts, 0 = straight in
+     * @param over the posts and down a pad's slope, instead of as the tool points
+     */
+    private record Way(float past, boolean over) {
+
+        private static final List<Way> ALL = List.of(new Way(0, false), new Way(0, true), new Way(0.3F, false), new Way(0.5F, false),
+                new Way(0.7F, false), new Way(0.9F, false), new Way(1.2F, false), new Way(1.5F, false), new Way(0.3F, true), new Way(0.6F, true));
+
+        /** Where from, one block long. */
+        private Vector3f from(Load load) {
+            float angle = over ? mirrored(load.side, MissileStand.LEAN) : load.angle;
+            return new Vector3f(Mth.cos(angle), Mth.sin(angle), 0);
+        }
     }
 
     final int rings;
+    List<MissileStand> stands = List.of();
     private final Load[] of;
     private final boolean wide;
     private final List<List<Key>> arms = List.of(new ArrayList<>(), new ArrayList<>());
@@ -165,7 +223,32 @@ final class MissilePlan {
             last.getLast()[load.side] = load;
         }
 
+        List<Vector3f> bare = new ArrayList<>();
+        for (int i = 0; i < skin.length; i++) {
+            if (!fitted[i]) {
+                bare.addAll(Arrays.asList(skin[i]));
+            }
+        }
+        List<Load> low = Arrays.stream(of).distinct().filter(load -> !wide && Mth.sin(load.angle) < 0.5F).toList();
+        for (Load load : low) {
+            load.skin = load.parts.stream().flatMap(i -> Arrays.stream(skin[i])).toArray(Vector3f[]::new);
+        }
         Map<Long, List<Load>> built = built(skin);
+        for (Load load : low) {
+            hold(load, skin, built);
+        }
+        stands = MissileStand.under(bare, axis, wide, stand -> {
+            double trouble = 0;
+            for (Load load : low) {
+                int least = Integer.MAX_VALUE;
+                for (Way way : Way.ALL) {
+                    least = Math.min(least, load.fouls(List.of(stand), way));
+                }
+                trouble += 0.3 * least;
+            }
+            return trouble;
+        });
+
         Key[] rest = {rest(0), rest(1)};
         for (int side = 0; side < 2; side++) {
             arms.get(side).add(rest[side]);
@@ -223,7 +306,13 @@ final class MissilePlan {
             }
             z = z / n + AHEAD;
             bridge.add(new float[]{from, bridge.getLast()[1]});
-            bridge.add(new float[]{from + FETCH * span, z});
+            Way way = way(round);
+            float past = way.past;
+            bridge.add(new float[]{from + FETCH * span, z + past});
+            if (past > 0) {
+                bridge.add(new float[]{from + BESIDE * span, z + past});
+                bridge.add(new float[]{from + SEATED * span, z});
+            }
             for (int side = 0; side < 2; side++) {
                 List<Key> keys = arms.get(side);
                 Load load = round[side];
@@ -238,7 +327,8 @@ final class MissilePlan {
                 Vector3f seat = new Vector3f(load.grip).sub(0, 0, z);
                 Vector3f over = new Vector3f(Mth.cos(load.angle), Mth.sin(load.angle), 0).mul(OFF).add(seat);
                 Key fetch = new Key(from + FETCH * span, cart, Mth.HALF_PI, null);
-                Key above = new Key(from + OVER * span, over, load.angle, null);
+                Key above = new Key(from + OVER * span, load.skin == null ? over : way.from(load).mul(OFF).add(seat), load.angle, null);
+                Key away = new Key(from + span, over, load.angle, null);
                 Key put = new Key(from + SEATED * span, seat, load.angle, null);
                 // Round a wing, not through it.
                 Key out = new Key(0, new Vector3f(cart.x, Math.max(cart.y, ROUND_WING), cart.z), Mth.HALF_PI, null);
@@ -249,10 +339,38 @@ final class MissilePlan {
                 if (wide) {
                     keys.add(out.until(from + RAISED * span));
                 }
-                keys.addAll(List.of(above, put, put.until(from + LOOSE * span), above.until(from + span)));
+                if (way.over) {
+                    // Down to the posts, not up past them.
+                    Vector3f high = new Vector3f(above.at).lerp(cart, 0.3F);
+                    high.y = Math.max(high.y, above.at.y + 0.2F);
+                    keys.add(new Key(from + Mth.lerp(0.7F, GRIP, OVER) * span, high, Mth.lerp(0.7F, Mth.HALF_PI, load.angle), null));
+                }
+                if (past > 0) {
+                    keys.add(above);
+                    keys.addAll(List.of(put.until(from + BESIDE * span), put, put.until(from + LOOSE * span), away));
+                    continue;
+                }
+                keys.addAll(List.of(above, put, put.until(from + LOOSE * span), away));
             }
             from += span;
         }
+    }
+
+    /** The way on which both loads of a round get past the stands. */
+    private Way way(Load[] round) {
+        int least = Integer.MAX_VALUE;
+        Way best = null;
+        for (Way way : Way.ALL) {
+            int fouls = 0;
+            for (Load load : round) {
+                fouls += load == null || load.skin == null ? 0 : load.fouls(stands, way);
+            }
+            if (fouls < least) {
+                least = fouls;
+                best = way;
+            }
+        }
+        return best;
     }
 
     private void hold(Load load, Vector3f[][] skin, Map<Long, List<Load>> built) {
@@ -275,6 +393,7 @@ final class MissilePlan {
                 }
             }
         }
+        load.depth = load.half = 0;
         for (int part : load.parts) {
             for (Vector3f p : skin[part]) {
                 Vector3f off = new Vector3f(p).sub(load.grip);
@@ -286,8 +405,14 @@ final class MissilePlan {
     }
 
     /** Nothing but the load itself where the tool comes from. */
-    private static boolean free(Load load, Vector3f grip, Vector3f normal, Map<Long, List<Load>> built) {
-        for (float off = 0.15F; off < TOOL + 0.2F; off += 0.1F) {
+    private boolean free(Load load, Vector3f grip, Vector3f normal, Map<Long, List<Load>> built) {
+        for (float off = 0.15F; off < TOOL + OFF; off += 0.1F) {
+            if (stand(grip.x + off * normal.x, grip.y + off * normal.y, grip.z, THICK)) {
+                return false;
+            }
+            if (off > TOOL + 0.2F) {
+                continue;
+            }
             for (Load other : built.getOrDefault(voxel(grip.x + off * normal.x, grip.y + off * normal.y, grip.z), List.of())) {
                 if (other != load) {
                     return false;
@@ -295,6 +420,15 @@ final class MissilePlan {
             }
         }
         return true;
+    }
+
+    private boolean stand(float x, float y, float z, float room) {
+        for (MissileStand stand : stands) {
+            if (stand.solid(x, y, z, room)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static long voxel(float x, float y, float z) {
@@ -399,7 +533,7 @@ final class MissilePlan {
             } else {
                 elbow.lerp(wrist, (i - 16) / 16F, p);
             }
-            boolean hit = solid(p.x - THICK, p.y) || solid(p.x + THICK, p.y) || solid(p.x, p.y - THICK) || solid(p.x, p.y + THICK);
+            boolean hit = solid(p.x - THICK, p.y) || solid(p.x + THICK, p.y) || solid(p.x, p.y - THICK) || solid(p.x, p.y + THICK) || stand(p.x, p.y, p.z + z, THICK);
             for (Load load : built.getOrDefault(voxel(p.x, p.y, p.z + z), List.of())) {
                 hit |= load != own && load.from + SEATED * load.span <= key.time;
             }

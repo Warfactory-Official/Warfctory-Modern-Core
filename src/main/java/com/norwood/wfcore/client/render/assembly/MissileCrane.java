@@ -2,6 +2,8 @@ package com.norwood.wfcore.client.render.assembly;
 
 import net.minecraft.util.Mth;
 
+import com.norwood.wfcore.WFCore;
+import com.norwood.wfcore.client.render.gltf.MachineModel;
 import com.norwood.wfcore.common.machine.MissileBuildingStructure;
 import com.wf.combinedassault.render.gem.AircraftAssembly;
 import com.wf.combinedassault.render.gem.VehicleAssembly.Work;
@@ -9,7 +11,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-/** The missile hall's overhead crane. CA present only. */
+/** The missile hall's overhead crane and its stands. CA present only. */
 final class MissileCrane {
 
     private static final float HALF = MissileBuildingStructure.LENGTH / 2F;
@@ -22,7 +24,13 @@ final class MissileCrane {
     /** TODO prototype: the gripper only. */
     private static final float[] GRIPPER = new float[2];
 
+    private static final MachineModel TALL = stand("nose"), LOW = stand("booster");
+
     private MissileCrane() {}
+
+    private static MachineModel stand(String name) {
+        return new MachineModel(WFCore.id("model/hall_stand_" + name + ".glb"));
+    }
 
     /** Class load declares the models. */
     static void init() {}
@@ -61,6 +69,19 @@ final class MissileCrane {
             float x = MissilePlan.CART_X[side], y = MissilePlan.CART_FLOOR[side];
             AssemblyRig.draw(MACHINERY.cart(), hall, light, (name, m) -> m.translation(x, y, bridge.cart() + FLOOR.z).scale(MissilePlan.CART));
         }
+    }
+
+    /** @param hall hall coordinates -> pass space */
+    static void draw(Matrix4f hall, MissileStand stand, int light) {
+        AssemblyRig.draw(stand.tall() ? TALL : LOW, hall, light, (name, m) -> {
+            m.translation(stand.x(), MissileStand.FLOOR, stand.z()).scale(stand.size());
+            switch (name) {
+                case "saddle" -> m.translate(0, stand.saddle(), 0);
+                case "pad_l" -> m.translate(-stand.spread(), stand.saddle() + MissileStand.PAD, 0).rotateZ(MissileStand.LEAN - stand.lean());
+                case "pad_r" -> m.translate(stand.spread(), stand.saddle() + MissileStand.PAD, 0).rotateZ(stand.lean() - MissileStand.LEAN);
+                default -> {}
+            }
+        });
     }
 
     /** 1 .. 0 over {@code left} ticks of {@code of}. */

@@ -21,12 +21,16 @@ import com.wf.wflib.missile.api.MissileItem;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
+import java.util.List;
+
 /** One factory's crane and the missile it is building. Client thread. CA present only. */
 final class MissileLine {
 
     private static final int[] LIT = {5, 15, 25};
     /** Ticks the crane takes home from a build that was called off. */
     private static final int HOMING = 50;
+    /** Ticks the stands take to their places. */
+    private static final int ROLLING = 30;
 
     final AABB bounds;
     private final BlockPos controller;
@@ -39,6 +43,9 @@ final class MissileLine {
     /** The crane as the last build left it. */
     private AircraftAssembly.Bridge left = MissileCrane.at(null, 0);
     private int homing;
+    /** Where the stands were, and are going. */
+    private List<MissileStand> stood = MissileStand.waiting(), standing = stood;
+    private int rolling;
 
     MissileLine(MissileFactoryMachine machine) {
         controller = machine.getBlockPos();
@@ -61,6 +68,7 @@ final class MissileLine {
         }
         light = LightTexture.pack(block, sky);
         homing = Math.max(0, homing - 1);
+        rolling = Math.max(0, rolling - 1);
         RecipeLogic logic = machine.getRecipeLogic();
         GTRecipe recipe = logic.isIdle() ? null : logic.getLastUnrolledRecipe();
         ResourceLocation making = airframe(recipe);
@@ -76,6 +84,13 @@ final class MissileLine {
         }
         if (build != null) {
             build.ready(Util.backgroundExecutor());
+            MissilePlan plan = build.plan();
+            if (plan != null && plan.stands != standing) {
+                stood = standing;
+                standing = plan.stands;
+                // Nothing lies on them yet.
+                rolling = recipe != null && clock.at(1) * recipe.duration < ROLLING / 2F ? ROLLING : 0;
+            }
         }
     }
 
@@ -92,6 +107,11 @@ final class MissileLine {
         if (build != null) {
             shown = clock.at(partial);
             build.draw(shown, at, light);
+        }
+        float there = 1 - MissileCrane.away(rolling - partial, ROLLING);
+        for (int i = 0; i < standing.size(); i++) {
+            MissileStand stand = standing.get(i);
+            MissileCrane.draw(at, rolling == 0 || i >= stood.size() ? stand : stood.get(i).to(stand, there), light);
         }
         AircraftAssembly.Bridge crane = MissileCrane.at(build == null ? null : build.plan(), shown);
         MissileCrane.draw(at, homing == 0 ? crane : crane.to(left, MissileCrane.away(homing - partial, HOMING)), light);

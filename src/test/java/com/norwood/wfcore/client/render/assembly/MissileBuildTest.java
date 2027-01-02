@@ -97,6 +97,7 @@ class MissileBuildTest {
             }
         }
         arms(cut);
+        rests(cut);
         for (float progress = 0.01F; progress <= 1; progress += 0.01F) {
             clear(cut, progress);
         }
@@ -142,7 +143,7 @@ class MissileBuildTest {
                 skin.merge(voxel(cut.lying().transformPosition(new Vector3f(p))), i, (a, b) -> plan.there(a, arrival(plan, part)) ? a : part);
             }
         }
-        int hall = 0, missile = 0, steps = 2000;
+        int hall = 0, missile = 0, posts = 0, steps = 2000;
         float far = 0, fast = 0;
         String where = "";
         MissilePlan.Crane before = plan.crane(0);
@@ -162,6 +163,12 @@ class MissileBuildTest {
                         hall++;
                         where = "hall: arm " + side + " at " + progress + " " + p + "; " + tool;
                     }
+                    for (MissileStand stand : plan.stands) {
+                        if (stand.solid(p.x, p.y, p.z, 0.08F)) {
+                            posts++;
+                            where = "stand: arm " + side + " at " + progress + " " + p + "; " + tool;
+                        }
+                    }
                     Integer hit = skin.get(voxel(p));
                     if (hit != null && !held.contains(hit) && plan.there(hit, progress)) {
                         missile++;
@@ -171,15 +178,60 @@ class MissileBuildTest {
             }
             before = crane;
         }
-        System.out.printf("ARMS reach %.2f of %.2f, %.2f blocks a tick; samples in the hall %d, in the missile %d; %s%n", far, MissilePlan.REACH, fast, hall, missile, where);
+        System.out.printf("ARMS reach %.2f of %.2f, %.2f blocks a tick; samples in the hall %d, in the missile %d, in the stands %d; %s%n", far, MissilePlan.REACH, fast, hall, missile, posts, where);
         assertTrue(far <= MissilePlan.REACH, "out of reach: " + far);
-        assertEquals(0, hall + missile, where);
+        assertEquals(0, hall + missile + posts, where);
         for (int side = 0; side < 2; side++) {
             MissilePlan.Tool rest = MissilePlan.resting(side);
             for (float end : new float[]{0, 1}) {
                 assertTrue(plan.crane(end).arms()[side].at().equals(rest.at(), 1e-3F) && plan.crane(end).arms()[side].shoulder().equals(rest.shoulder(), 1e-3F), "not at rest at " + end);
             }
         }
+    }
+
+    /** On its stands, and through them neither when whole nor on the way. */
+    private static void rests(MissileBuild.Cut cut) {
+        MissilePlan plan = cut.plan();
+        StringBuilder out = new StringBuilder();
+        int worst = 0;
+        Matrix4f place = new Matrix4f();
+        for (MissileStand stand : plan.stands) {
+            float gap = Float.MAX_VALUE, first = 1;
+            int whole = 0, way = 0;
+            String where = "";
+            for (int step = 1; step <= 400; step++) {
+                float progress = step / 400F;
+                int in = 0;
+                for (int i = 0; i < cut.shards().shards.length; i++) {
+                    if (!inHall(cut, i, progress, place)) {
+                        continue;
+                    }
+                    for (Vector3f point : cut.shards().touch.points[i]) {
+                        Vector3f p = place.transformPosition(new Vector3f(point));
+                        boolean hit = stand.solid(p.x, p.y, p.z, -0.04F);
+                        in += hit ? 1 : 0;
+                        if (hit && !plan.there(i, progress)) {
+                            where = progress + " " + p;
+                        }
+                        if (plan.there(i, progress) && Math.abs(stand.gap(p)) < 0.03F) {
+                            first = Math.min(first, progress);
+                        }
+                        if (step == 400 && stand.gap(p) < Math.abs(gap)) {
+                            gap = stand.gap(p);
+                        }
+                    }
+                }
+                whole = in;
+                way = Math.max(way, in);
+            }
+            worst = Math.max(worst, way);
+            out.append(String.format("| %s z %.2f size %.2f saddle %.2f spread %.2f gap %.3f from %.2f in %d, on the way %d %s ", stand.tall() ? "tall" : "low", stand.z(),
+                    stand.size(), stand.saddle(), stand.spread(), gap, first, whole, way, where));
+            assertTrue(Math.abs(gap) < 0.04F, "not on its stand: " + out);
+        }
+        System.out.println("STANDS " + out);
+        assertTrue(!plan.stands.isEmpty(), "no stand");
+        assertEquals(0, worst, out.toString());
     }
 
     private static long voxel(Vector3f p) {
@@ -254,6 +306,17 @@ class MissileBuildTest {
                 for (int k = 0; k < 4; k++) {
                     for (float f = 0; f < 1; f += 0.01F) {
                         dot(out, depth, top, high, scale, k == 3 ? 3 : 6, eye.transformPosition(new Vector3f(joints[k]).lerp(joints[k + 1], f)), k == 0 ? 0xA0A0A0 : 0xFFB000);
+                    }
+                }
+            }
+            for (MissileStand stand : cut.plan().stands) {
+                for (float x = -1; x <= 1; x += 0.04F) {
+                    for (float y = 1; y < 3; y += 0.04F) {
+                        for (float z = -0.5F; z <= 0.5F; z += 0.04F) {
+                            if (stand.solid(stand.x() + x, y, stand.z() + z, 0)) {
+                                dot(out, depth, top, high, scale, 1, eye.transformPosition(new Vector3f(stand.x() + x, y, stand.z() + z)), 0xC07010);
+                            }
+                        }
                     }
                 }
             }
