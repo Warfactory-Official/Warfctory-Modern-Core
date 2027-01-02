@@ -75,6 +75,8 @@
     "VisGraphMixin",
     "EntityCullingMaskMixin",
     "VoxyMaskMixin",
+    "SurroundCloudsPlanetMixin",
+    "SurroundFogPlanetMixin",
     "VoxyPlanetMixin",
     "PlayerTabRankMixin",
     "ScreenPanoramaMixin",
