@@ -13,7 +13,6 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 
 import brachy.modularui.api.drawable.Text;
 import brachy.modularui.api.widget.Interactable;
-import brachy.modularui.screen.ModularPanel;
 import brachy.modularui.screen.viewport.GuiContext;
 import brachy.modularui.utils.Alignment;
 import brachy.modularui.widget.ParentWidget;
@@ -88,11 +87,11 @@ public final class MissileMap extends ParentWidget<MissileMap> implements Intera
     }
 
     /** Client only. Without a map mod: a hint. */
-    public static void attach(ModularPanel<?> panel, MissileLauncherMachine silo, int x, int y, int w, int h, IntConsumer pickX, IntConsumer pickZ) {
+    public static void attach(ParentWidget<?> page, MissileLauncherMachine silo, int x, int y, int w, int h, IntConsumer pickX, IntConsumer pickZ) {
         if (WFMaps.hasFullscreen()) {
-            panel.child(new MissileMap(silo, pickX, pickZ).pos(x, y).size(w, h));
+            page.child(new MissileMap(silo, pickX, pickZ).pos(x, y).size(w, h));
         } else {
-            panel.child(new TextWidget<>(Text.lang("wfcore.gui.launcher.no_map")).alignment(Alignment.Center).maxWidth(w).pos(x, y).size(w, h).name("no_map"));
+            page.child(new TextWidget<>(Text.lang("wfcore.gui.launcher.no_map")).alignment(Alignment.Center).maxWidth(w).pos(x, y).size(w, h).name("no_map"));
         }
     }
 

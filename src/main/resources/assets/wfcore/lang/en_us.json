@@ -861,6 +861,7 @@
   "wfcore.gui.launcher.event_impacted": "Target impact detected",
   "wfcore.gui.launcher.event_detonated": "Warhead detonated",
   "wfcore.gui.launcher.map_tab": "Map",
+  "wfcore.gui.launcher.telemetry_tab": "Telemetry",
   "wfcore.gui.launcher.map_hint": "Click to target, drag to pan",
   "wfcore.gui.launcher.range": "Range %s",
   "wfcore.gui.launcher.range_target": "Range %s, target at %s",
