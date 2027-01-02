@@ -27,6 +27,14 @@ record AircraftHall(AircraftAssembly.Shop shop, float floor, MachineModel rails,
     static final AircraftHall HELICOPTER = hall(5.2F, 6.9F, 4, 4, 1, 2.4F, 0, 1.3F, "heli", AssemblyRig.TITANIUM.cart(), AssemblyRig.TITANIUM, 1);
     static final AircraftHall LIGHT = hall(3, 5, 5.7F, 4.8F, 1, 2.2F, 0, 1.3F, "light", AssemblyRig.STEEL.cart(), AssemblyRig.STEEL, 0.55F);
 
+    /** {@link #LIGHT}'s arms on {@link #HELICOPTER}'s bridge. */
+    static AircraftHall light(float rails, float half) {
+        AircraftAssembly.Shop of = LIGHT.shop, wide = HELICOPTER.shop;
+        return new AircraftHall(new AircraftAssembly.Shop(new Vector3f(wide.lo().x, of.lo().y, -half), new Vector3f(wide.hi().x, rails, half), -half, half,
+                of.bridges(), of.mouth(), of.reach(), of.tool(), of.hang(), of.hook(), false), LIGHT.floor, HELICOPTER.rails, HELICOPTER.bridge, LIGHT.cart, LIGHT.kit,
+                LIGHT.size);
+    }
+
     private static final float FOOT = 0.5F;
     /** Share of the drop the inner tube takes. */
     private static final float RAM = 0.5F;
@@ -46,17 +54,40 @@ record AircraftHall(AircraftAssembly.Shop shop, float floor, MachineModel rails,
     }
 
     void bridge(Matrix4f pose, AircraftAssembly.Bridge of, float[] wheel, int light) {
-        float top = shop.hi().y, hook = Math.min(of.hook().y, top - AssemblyRig.HOOK_TOP);
+        girder(pose, of.z(), light);
+        hoist(pose, of.z(), of.hook(), light);
+        arms(pose, of, wheel, light);
+        for (float rail : new float[]{shop.hi().x, shop.lo().x}) {
+            AssemblyRig.draw(cart, pose, light, (name, m) -> m.translation(rail, floor, of.cart()));
+        }
+    }
+
+    void girder(Matrix4f pose, float z, int light) {
+        AssemblyRig.draw(bridge, pose, light, (name, m) -> {
+            if (name.equals("bridge")) {
+                m.translation(0, shop.hi().y, z);
+            } else {
+                m.scaling(0);
+            }
+        });
+    }
+
+    /** @param at the magnet's face */
+    void hoist(Matrix4f pose, float z, Vector3f at, int light) {
+        float top = shop.hi().y, hook = Math.min(at.y, top - AssemblyRig.HOOK_TOP);
         AssemblyRig.draw(bridge, pose, light, (name, m) -> {
             switch (name) {
-                case "bridge" -> m.translation(0, top, of.z());
-                case "trolley" -> m.translation(of.hook().x, top, of.z());
-                case "cable" -> m.translation(of.hook().x, hook + MAGNET, of.z())
+                case "trolley" -> m.translation(at.x, top, z);
+                case "cable" -> m.translation(at.x, hook + MAGNET, z)
                         .scale(1, top - TROLLEY - hook - MAGNET, 1);
-                case "magnet" -> m.translation(of.hook().x, hook, of.z());
+                case "magnet" -> m.translation(at.x, hook, z);
                 default -> m.scaling(0);
             }
         });
+    }
+
+    void arms(Matrix4f pose, AircraftAssembly.Bridge of, float[] wheel, int light) {
+        float top = shop.hi().y;
         for (int side = 0; side < 2; side++) {
             AircraftAssembly.Arm arm = of.arms()[side];
             float x = arm.shoulder().x, plate = arm.shoulder().y + AssemblyRig.SHOULDER * size, drop = Math.max(0, top - PLATE - plate);
@@ -69,8 +100,6 @@ record AircraftHall(AircraftAssembly.Shop shop, float floor, MachineModel rails,
                 }
             });
             arm(pose, arm, wheel[side], light);
-            float rail = side == 0 ? shop.hi().x : shop.lo().x;
-            AssemblyRig.draw(cart, pose, light, (name, m) -> m.translation(rail, floor, of.cart()));
         }
     }
 

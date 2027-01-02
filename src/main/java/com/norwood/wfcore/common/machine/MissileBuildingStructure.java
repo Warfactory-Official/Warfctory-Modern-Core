@@ -1,95 +1,62 @@
 package com.norwood.wfcore.common.machine;
 
+import java.util.Arrays;
+
 /**
- * <p>
- * Converted from {@code missile_building_multi.litematic} via {@code litematic2gtmb.py}
- * (controller marker: oak planks, facing south; round-trip verified by the script).
- * <p>
- * Symbol legend (predicate mapping in {@code WFMachines}):
- * <ul>
- * <li>S = controller</li>
- * <li>A = Solid Machine Casing (steel) - hosts the hatches</li>
- * <li>B = Industrial Steam Casing (GCYM)</li>
- * <li>C = Atomic Casing (GCYM)</li>
- * <li>D = HSSE Sturdy Machine Casing</li>
- * <li>E = Galvanized Steel frame</li>
- * <li>F = Black Steel frame</li>
- * <li>G = Light Gray Metal Sheet</li>
- * </ul>
- * AISLES: 17 chars (FRONT) x 19 strings (UP) x 17 aisles (RIGHT); first string = bottom layer.
+ * Missile assembly hall: the Rocket Assembly Hall at half its size. Bays between portal frames, a wall on the
+ * controller's side, the other side and both ends open. A track lane runs along the open side.
  */
 public final class MissileBuildingStructure {
 
+    public static final int BAYS = 6, BAY = 5;
+    public static final int LENGTH = BAYS * BAY + 1, HEIGHT = 8, WIDTH = 14;
+
+    /** Columns and slices of the lane, ends excluded, and its height above the floor; the middle of a track in it. */
+    public static final int LANE = 2, LANE_END = 7, LANE_FROM = 3, LANE_TO = 28, LANE_TOP = 6;
+    public static final double TRACK = (LANE + LANE_END) / 2.0;
+
+    /** Chars of {@link #SLICES}; {@link #CRANE_PATH} is kept clear, {@link #OPEN} is not checked. */
+    public static final char OPEN = ' ', CRANE_PATH = '#', FLOOR = 'F', APRON = 'H', COLUMN = 'C', BEAM = 'B', PLINTH = 'P', WALL = 'W',
+            ROOF = 'R', DECK = 'D', CONTROLLER = 'S';
+
+    private static final int DECK_ROW = 2, RUNWAY_ROW = 5;
+
+    /** {@code [slice, away from the controller's face][row, from the floor][column, towards the wall]}. */
+    public static final String[][] SLICES = new String[LENGTH][];
+
+    static {
+        for (int z = 0; z < LENGTH; z++) {
+            SLICES[z] = slice(z);
+        }
+    }
+
     private MissileBuildingStructure() {}
 
-    public static final String[][] AISLES = {
-            { "      AAAAA      ", "                 ", "                 ", "                 ", "                 ",
-                    "                 ", "                 ", "                 ", "                 ", "                 ",
-                    "                 ", "                 ", "                 ", "                 ", "                 ",
-                    "                 ", "                 ", "                 ", "                 " },
-            { "    AAAAAAAAA    ", "      CDDDC      ", "      CDDDC      ", "      CDDDC      ", "      CDDDC      ",
-                    "      C   C      ", "      CDDDC      ", "      CDDDC      ", "      CDDDC      ", "      E   E      ",
-                    "      E   E      ", "      E   E      ", "                 ", "                 ", "                 ",
-                    "                 ", "                 ", "                 ", "                 " },
-            { "   AAABBBBBAAA   ", "    DDE   EDD    ", "    DDE   EDD    ", "    DDE   EDD    ", "    DDE   EDD    ",
-                    "      GGGGG      ", "    DDE   EDD    ", "    DDE   EDD    ", "    DDE   EDD    ", "      GGGGG      ",
-                    "      GGGGG      ", "      E   E      ", "                 ", "                 ", "                 ",
-                    "                 ", "                 ", "                 ", "                 " },
-            { "  AABBBBBBBBBAA  ", "   D         D   ", "   D         D   ", "   D         D   ", "   D         D   ",
-                    "    GG     GG    ", "   D         D   ", "   D         D   ", "   D         D   ", "    GG     GG    ",
-                    "    GG     GG    ", "      DDDDD      ", "                 ", "                 ", "                 ",
-                    "                 ", "                 ", "                 ", "                 " },
-            { " AABBBBBBBBBBBAA ", "  D           D  ", "  D           D  ", "  D           D  ", "  D           D  ",
-                    "   G         G   ", "  D           D  ", "  D           D  ", "  D           D  ", "   G         G   ",
-                    "   G         G   ", "    DDDDDDDDD    ", "                 ", "                 ", "                 ",
-                    "                 ", "                 ", "                 ", "                 " },
-            { " AABBBBBBBBBBBAA ", "  D           D  ", "  D           D  ", "  D           D  ", "  D           D  ",
-                    "   G         G   ", "  D           D  ", "  D           D  ", "  D           D  ", "   G         G   ",
-                    "   G         G   ", "    DDDDDDDDD    ", "       GGG       ", "        E        ", "        E        ",
-                    "        E        ", "        E        ", "       EEE       ", "       AAA       " },
-            { "AABBBBBBBBBBBBBAA", " CE   AAAAA   EC ", " CE     F     EC ", " CE     F     EC ", " CE     F     EC ",
-                    " CG    FFF    GC ", " CE     F     EC ", " CE     F     EC ", " CE     F     EC ", " EG           GE ",
-                    " EG           GE ", " EEDDDD   DDDDEE ", "      GCCCG      ", "       DCD       ", "       DCD       ",
-                    "       DCD       ", "       DCD       ", "      ECCCE      ", "      AEEEA      " },
-            { "AABBBBBBBBBBBBBAA", " D    ABBBA      ", " D               ", " D               ", " D             D ",
-                    "  G   F   F   G  ", " D             D ", " D             D ", " D             D ", "  G           G  ",
-                    "  G           G  ", "   DDD     DDD   ", "     GC   CG     ", "      D   D      ", "      D   D      ",
-                    "      D   D      ", "      D   D      ", "     EC   CE     ", "     AE   EA     " },
-            { "AABBBBBBBBBBBBBAS", " D    ABEBA      ", " D    F   F      ", " D    F   F      ", " D    F   F    D ",
-                    "  G   F   F   G  ", " D    F   F    D ", " D    F   F    D ", " D    F   F    D ", "  G           G  ",
-                    "  G           G  ", "   DDD     DDD   ", "     GC   CG     ", "     EC   CE     ", "     EC   CE     ",
-                    "     EC   CE     ", "     EC   CE     ", "     EC   CE     ", "     AE   EA     " },
-            { "AABBBBBBBBBBBBBAA", " D    ABBBA      ", " D               ", " D               ", " D             D ",
-                    "  G   F   F   G  ", " D             D ", " D             D ", " D             D ", "  G           G  ",
-                    "  G           G  ", "   DDD     DDD   ", "     GC   CG     ", "      D   D      ", "      D   D      ",
-                    "      D   D      ", "      D   D      ", "     EC   CE     ", "     AE   EA     " },
-            { "AABBBBBBBBBBBBBAA", " CE   AAAAA   EC ", " CE     F     EC ", " CE     F     EC ", " CE     F     EC ",
-                    " CG    FFF    GC ", " CE     F     EC ", " CE     F     EC ", " CE     F     EC ", " EG           GE ",
-                    " EG           GE ", " EEDDDD   DDDDEE ", "      GCCCG      ", "       DCD       ", "       DCD       ",
-                    "       DCD       ", "       DCD       ", "      ECCCE      ", "      AEEEA      " },
-            { " AABBBBBBBBBBBAA ", "  D           D  ", "  D           D  ", "  D           D  ", "  D           D  ",
-                    "   G         G   ", "  D           D  ", "  D           D  ", "  D           D  ", "   G         G   ",
-                    "   G         G   ", "    DDDDDDDDD    ", "       GGG       ", "        E        ", "        E        ",
-                    "        E        ", "        E        ", "       EEE       ", "       AAA       " },
-            { " AABBBBBBBBBBBAA ", "  D           D  ", "  D           D  ", "  D           D  ", "  D           D  ",
-                    "   G         G   ", "  D           D  ", "  D           D  ", "  D           D  ", "   G         G   ",
-                    "   G         G   ", "    DDDDDDDDD    ", "                 ", "                 ", "                 ",
-                    "                 ", "                 ", "                 ", "                 " },
-            { "  AABBBBBBBBBAA  ", "   D         D   ", "   D         D   ", "   D         D   ", "   D         D   ",
-                    "    GG     GG    ", "   D         D   ", "   D         D   ", "   D         D   ", "    GG     GG    ",
-                    "    GG     GG    ", "      DDDDD      ", "                 ", "                 ", "                 ",
-                    "                 ", "                 ", "                 ", "                 " },
-            { "   AAABBBBBAAA   ", "    DDE   EDD    ", "    DDE   EDD    ", "    DDE   EDD    ", "    DDE   EDD    ",
-                    "      GGGGG      ", "    DDE   EDD    ", "    DDE   EDD    ", "    DDE   EDD    ", "      GGGGG      ",
-                    "      GGGGG      ", "      E   E      ", "                 ", "                 ", "                 ",
-                    "                 ", "                 ", "                 ", "                 " },
-            { "    AAAAAAAAA    ", "      CDDDC      ", "      CDDDC      ", "      CDDDC      ", "      CDDDC      ",
-                    "      C   C      ", "      CDDDC      ", "      CDDDC      ", "      CDDDC      ", "      E   E      ",
-                    "      E   E      ", "      E   E      ", "                 ", "                 ", "                 ",
-                    "                 ", "                 ", "                 ", "                 " },
-            { "      AAAAA      ", "                 ", "                 ", "                 ", "                 ",
-                    "                 ", "                 ", "                 ", "                 ", "                 ",
-                    "                 ", "                 ", "                 ", "                 ", "                 ",
-                    "                 ", "                 ", "                 ", "                 " },
-    };
+    private static String[] slice(int z) {
+        boolean frame = z % BAY == 0;
+        char[][] rows = new char[HEIGHT][WIDTH];
+        for (char[] row : rows) {
+            Arrays.fill(row, OPEN);
+        }
+        Arrays.fill(rows[0], z == 0 ? APRON : FLOOR);
+        for (int y = RUNWAY_ROW; y < HEIGHT - 1; y++) {
+            Arrays.fill(rows[y], 1, WIDTH - 1, CRANE_PATH);
+        }
+        for (int y = 1; y < HEIGHT - 1; y++) {
+            rows[y][WIDTH - 1] = frame ? COLUMN : y < DECK_ROW ? PLINTH : WALL;
+            if (frame) {
+                rows[y][0] = COLUMN;
+            }
+        }
+        if (frame) {
+            Arrays.fill(rows[HEIGHT - 1], ROOF);
+        }
+        rows[HEIGHT - 1][0] = rows[HEIGHT - 1][WIDTH - 1] = BEAM;
+        rows[DECK_ROW][WIDTH - 2] = DECK;
+        rows[RUNWAY_ROW][1] = rows[RUNWAY_ROW][WIDTH - 2] = BEAM;
+        if (z == 0) {
+            rows[1][WIDTH - 1] = CONTROLLER;
+        }
+        return Arrays.stream(rows).map(String::new).toArray(String[]::new);
+    }
 }

@@ -37,7 +37,7 @@ import org.jetbrains.annotations.Nullable;
  * server tick then resolves that item and, when {@link #getSpawnPos()} is clear, spawns the vehicle
  * via the subclass {@link #deploy}. If the area is obstructed the finished vehicle is held and retried.
  */
-public abstract class AbstractVehicleFactoryMachine extends WorkableElectricMultiblockMachine {
+public abstract class AbstractVehicleFactoryMachine extends WorkableElectricMultiblockMachine implements ClearanceArea {
 
 
     /** Sentinel for {@link #spawnPosKey}: no spawn spot resolved yet (structure unformed / no bed found). */
@@ -186,6 +186,7 @@ public abstract class AbstractVehicleFactoryMachine extends WorkableElectricMult
      * overlay on deployer multiblocks. Defaults to the single spawn block; subclasses can widen it to the
      * vehicle's footprint.
      */
+    @Override
     public AABB getClearanceBox() {
         return new AABB(getSpawnPos());
     }

@@ -17,7 +17,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.norwood.wfcore.WFCore;
-import com.norwood.wfcore.common.machine.AbstractVehicleFactoryMachine;
+import com.norwood.wfcore.common.machine.ClearanceArea;
 import com.norwood.wfcore.common.machine.VehicleFactoryOverlayTracker;
 import org.joml.Matrix4f;
 
@@ -51,9 +51,12 @@ public final class VehicleFactoryOverlayRenderer {
         Matrix4f pose = poseStack.last().pose();
 
         for (BlockPos pos : positions) {
-            if (!(MetaMachine.getMachine(level, pos) instanceof AbstractVehicleFactoryMachine factory) ||
-                    !factory.isFormed()) {
+            if (!(MetaMachine.getMachine(level, pos) instanceof ClearanceArea factory)) {
                 VehicleFactoryOverlayTracker.remove(pos); // stale (broken / chunk unloaded) — self-heal
+                continue;
+            }
+            // Kept: added on load only, and players sneak while they build.
+            if (!factory.isFormed()) {
                 continue;
             }
             AABB box = factory.getClearanceBox();

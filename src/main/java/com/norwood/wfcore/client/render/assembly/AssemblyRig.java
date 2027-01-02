@@ -112,8 +112,8 @@ public final class AssemblyRig {
     static final float SHOULDER = 1.15F;
     /** Casing layer the feeders sit on, above the bed. */
     static final float FEEDER_FLOOR = 1;
-    private static final float UPPER = 3.0F;
-    private static final float FORE = 2.7F;
+    static final float UPPER = 3.0F;
+    static final float FORE = 2.7F;
     static final float REACH = UPPER + FORE - 0.02F;
     /** Between two tools on the head. */
     static final float TOOLS = Mth.HALF_PI;
