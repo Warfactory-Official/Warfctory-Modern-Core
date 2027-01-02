@@ -33,7 +33,7 @@ record MissileStand(boolean tall, float x, float z, float size, float saddle, fl
 
     /** Without a missile. */
     static List<MissileStand> waiting() {
-        float z = MissilePlan.PARK + 5;
+        float z = 13;
         return List.of(new MissileStand(true, MissilePlan.MID, z, SIZE, 2, 0.6F, LEAN), new MissileStand(true, MissilePlan.MID, z + 5, SIZE, 2, 0.6F, LEAN));
     }
 

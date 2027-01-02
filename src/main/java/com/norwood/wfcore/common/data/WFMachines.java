@@ -1229,8 +1229,8 @@ public class WFMachines {
                         pattern.slice(slice);
                     }
                     // No EXPORT_ITEMS ability: finished missiles complete into the controller's internal
-                    // core store (MissileFactoryMachine.missileStore) and can only leave via a linked
-                    // Missile Launch Silo — a player can never hold one.
+                    // core store (MissileFactoryMachine.missileStore) and can only leave on a missile
+                    // transporter in the track lane or via a linked Missile Launch Silo — a player can never hold one.
                     return pattern
                             .where(MissileBuildingStructure.CONTROLLER, controller(blocks(definition.getBlock())))
                             .where(MissileBuildingStructure.APRON, blocks(WFBlocks.CONCRETE_BASE.get())

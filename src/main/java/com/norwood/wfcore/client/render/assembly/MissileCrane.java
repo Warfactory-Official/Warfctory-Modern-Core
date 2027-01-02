@@ -11,16 +11,16 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-/** The missile hall's overhead crane and its stands. CA present only. */
+/** The missile hall's two cranes, one with arms and one with a magnet, and its stands. CA present only. */
 final class MissileCrane {
 
     private static final float HALF = MissileBuildingStructure.LENGTH / 2F;
     /** {@link AircraftHall}'s axes in the hall: its floor's middle. */
-    private static final Vector3f FLOOR = new Vector3f(MissilePlan.MID, 1, HALF);
+    private static final Vector3f FLOOR = new Vector3f(MissileBuildingStructure.WIDTH / 2F, 1, HALF);
     private static final AircraftHall MACHINERY = AircraftHall.light(MissilePlan.RAILS - FLOOR.y, HALF);
     /** Lengths of rail, and of one as modelled. */
     private static final int RAILS = 3;
-    private static final float RAIL = 11.8F;
+    private static final float RAIL = 9;
     /** TODO prototype: the gripper only. */
     private static final float[] GRIPPER = new float[2];
 
@@ -58,13 +58,17 @@ final class MissileCrane {
     }
 
     /** @param hall hall coordinates -> pass space */
-    static void draw(Matrix4f hall, AircraftAssembly.Bridge bridge, int light) {
+    static void draw(Matrix4f hall, AircraftAssembly.Bridge bridge, MissileHoist hoist, int light) {
         Matrix4f pose = new Matrix4f(hall).translate(FLOOR);
         float length = 2 * HALF / RAILS;
         for (int i = 0; i < RAILS; i++) {
             MACHINERY.rails(new Matrix4f(pose).translate(0, 0, (i - (RAILS - 1) / 2F) * length).scale(1, 1, length / RAIL), light);
         }
-        MACHINERY.crane(pose, bridge, GRIPPER, light);
+        MACHINERY.girder(pose, bridge.z(), light);
+        MACHINERY.arms(pose, bridge, GRIPPER, light);
+        Vector3f magnet = new Vector3f(hoist.magnet()).sub(FLOOR);
+        MACHINERY.girder(pose, magnet.z, light);
+        MACHINERY.hoist(pose, magnet.z, magnet, light);
         for (int side = 0; side < 2; side++) {
             float x = MissilePlan.CART_X[side], y = MissilePlan.CART_FLOOR[side];
             AssemblyRig.draw(MACHINERY.cart(), hall, light, (name, m) -> m.translation(x, y, bridge.cart() + FLOOR.z).scale(MissilePlan.CART));

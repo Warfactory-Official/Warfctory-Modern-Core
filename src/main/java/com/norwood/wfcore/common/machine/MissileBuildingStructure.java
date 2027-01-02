@@ -4,12 +4,16 @@ import java.util.Arrays;
 
 /**
  * Missile assembly hall: the Rocket Assembly Hall at half its size. Bays between portal frames, a wall on the
- * controller's side, the other side and both ends open.
+ * controller's side, the other side and both ends open. A track lane runs along the open side.
  */
 public final class MissileBuildingStructure {
 
     public static final int BAYS = 6, BAY = 5;
-    public static final int LENGTH = BAYS * BAY + 1, HEIGHT = 8, WIDTH = 9;
+    public static final int LENGTH = BAYS * BAY + 1, HEIGHT = 8, WIDTH = 14;
+
+    /** Columns and slices of the lane, ends excluded, and its height above the floor; the middle of a track in it. */
+    public static final int LANE = 2, LANE_END = 7, LANE_FROM = 3, LANE_TO = 28, LANE_TOP = 6;
+    public static final double TRACK = (LANE + LANE_END) / 2.0;
 
     /** Chars of {@link #SLICES}; {@link #CRANE_PATH} is kept clear, {@link #OPEN} is not checked. */
     public static final char OPEN = ' ', CRANE_PATH = '#', FLOOR = 'F', APRON = 'H', COLUMN = 'C', BEAM = 'B', PLINTH = 'P', WALL = 'W',

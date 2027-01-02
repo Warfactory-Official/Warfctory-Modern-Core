@@ -28,9 +28,11 @@ final class MissilePlan {
     private static final float ROUND = 48;
     /** Share of the build in which the body is whole, and all of it; then the crane goes home. */
     static final float BODY = 0.78F, WHOLE = 0.94F;
+    /** Share in which the crane comes. */
+    private static final float LEAD = 0.03F;
 
-    /** Middle between the rails, their height, the crane's place between two builds. */
-    static final float MID = MissileBuildingStructure.WIDTH / 2F, RAILS = 7, PARK = 8;
+    /** Column missiles lie along, height of the rails, the crane's place between two builds. */
+    static final float MID = MissileBuildingStructure.WIDTH - 4.5F, RAILS = 7, PARK = 3;
     /** Of the arms, 1 = as in {@link AssemblyRig}. */
     static final float SIZE = 0.55F;
     static final float UPPER = AssemblyRig.UPPER * SIZE, FORE = AssemblyRig.FORE * SIZE, TOOL = AssemblyRig.TOOL * SIZE;
@@ -49,10 +51,10 @@ final class MissilePlan {
 
     /** Parts carts: one on the walkway, one on the floor. */
     static final float CART = 0.6F;
-    static final float[] CART_X = {7.5F, 1.5F}, CART_FLOOR = {3, 1};
+    static final float[] CART_X = {MID + 3, MID - 3}, CART_FLOOR = {3, 1};
     private static final float CART_TOP = 1.3F * CART;
     /** Where loads are taken, on the carts' inner halves: a runway beam is above the one at the wall. */
-    private static final float[] TAKEN = {7.25F, 1.75F};
+    private static final float[] TAKEN = {MID + 2.75F, MID - 2.75F};
     /** Half the width of a load on a cart at most, and its height. */
     private static final float LOAD = 0.43F, DEEP = 0.45F;
 
@@ -181,7 +183,7 @@ final class MissilePlan {
                 nose = Math.max(nose, centres[i].z);
             }
         }
-        float ring = Math.max(RING, (nose - tail) / Math.max(1, Mth.floor(BODY * ticks / (2 * ROUND)) - 1));
+        float ring = Math.max(RING, (nose - tail) / Math.max(1, Mth.floor((BODY - LEAD) * ticks / (2 * ROUND)) - 1));
         TreeMap<Integer, Load> panels = new TreeMap<>();
         List<Load> hinged = new ArrayList<>();
         for (int i = 0; i < skin.length; i++) {
@@ -255,7 +257,7 @@ final class MissilePlan {
         }
         bridge.add(new float[]{0, PARK});
         float whole = last.isEmpty() ? WHOLE : BODY;
-        rounds(body, 0, whole, skin, rest, built);
+        rounds(body, LEAD, whole, skin, rest, built);
         rounds(last, whole, WHOLE, skin, rest, built);
         for (int side = 0; side < 2; side++) {
             arms.get(side).add(rest[side].until(WHOLE + (1 - WHOLE) / 3));
@@ -305,7 +307,9 @@ final class MissilePlan {
                 }
             }
             z = z / n + AHEAD;
-            bridge.add(new float[]{from, bridge.getLast()[1]});
+            if (from > LEAD) {
+                bridge.add(new float[]{from, bridge.getLast()[1]});
+            }
             Way way = way(round);
             float past = way.past;
             bridge.add(new float[]{from + FETCH * span, z + past});

@@ -33,6 +33,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import com.gregtechceu.gtceu.api.machine.trait.recipe.RecipeLogic;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
@@ -42,6 +44,8 @@ import com.norwood.wfcore.bombcore.BombLedger;
 import com.norwood.wfcore.common.data.WFDataComponents;
 import com.norwood.wfcore.common.data.WFMissiles;
 import com.norwood.wfcore.common.mui.WFMuiWidgets;
+import com.norwood.wfcore.integration.combinedassault.rail.MissileBerths;
+import com.norwood.wfcore.integration.combinedassault.rail.RailStations;
 import com.wf.wflib.compat.api.WarforgeCompat;
 import com.wf.wflib.missile.api.MissileItem;
 
@@ -59,12 +63,14 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Missile factory controller. Finished missiles are far too large for a player to carry, so recipes
- * complete into {@link #missileStore} — a controller-owned {@code IO.OUT} handler with no export bus, GUI
+ * complete into {@link #missileStore}; with CombinedAssault the first one in it lies on the hall's stands until the
+ * crane has put it on a missile transporter in the track lane ({@link #tickHandOff}), and nothing is built meanwhile.
+ * TODO silos do not unload transporters yet, so they still draw from here. The store is a controller-owned {@code IO.OUT} handler with no export bus, GUI
  * slot or player-reachable capability (the vehicle factory's {@code vehicleOutput} pattern) — and only a
  * linked Missile Launch Silo can draw them out ({@link #extractMissile}). Shift right-click with a GT Data
  * Stick copies this factory's position onto the stick; using that stick on a silo links the two.
  */
-public class MissileFactoryMachine extends WorkableElectricMultiblockMachine implements IDataStickInteractable {
+public class MissileFactoryMachine extends WorkableElectricMultiblockMachine implements IDataStickInteractable, ClearanceArea {
 
     // The position + dimension a data stick carries for launcher linking now lives in the
     // WFDataComponents.MISSILE_FACTORY_LINK component; 1.21 removed the free-form item NBT this used.
@@ -85,6 +91,25 @@ public class MissileFactoryMachine extends WorkableElectricMultiblockMachine imp
 
     @Nullable
     private TickableSubscription progressSub;
+
+    /** Ticks of a hand-off: until the missile is the car's, and until the crane is home. */
+    public static final int SET_DOWN = 200, HAND_OFF = 280;
+    /** A new missile lies there for this long first: clients finish its build. */
+    private static final int REST = 60;
+    private static final int LOOK = 20;
+    private static final String ID = "id", TICK = "tick", BACK = "back", TO = "to", WAIT = "wait";
+
+    /** For clients: what lies on the stands, and how far the crane is with it. */
+    @SyncToClient
+    private CompoundTag handOff = new CompoundTag();
+
+    /** -1 = the crane is home. */
+    private int handing = -1;
+    private boolean back;
+    private int rested;
+    private String waiting = "";
+    private boolean occupied;
+    private MissileBerths.@Nullable Berth berth;
 
     public MissileFactoryMachine(BlockEntityCreationInfo info) {
         super(info);
@@ -115,6 +140,135 @@ public class MissileFactoryMachine extends WorkableElectricMultiblockMachine imp
                 .relative(along().getClockWise(), MissileBuildingStructure.WIDTH - 1 - column);
     }
 
+    /** World -> column, row, slice of {@link MissileBuildingStructure#SLICES}, with fractions. */
+    public Vec3 inHall(Vec3 at) {
+        Vec3 off = at.subtract(Vec3.atBottomCenterOf(getBlockPos()));
+        return new Vec3(MissileBuildingStructure.WIDTH - 0.5 - off.dot(Vec3.atLowerCornerOf(along().getClockWise().getNormal())), off.y + 1,
+                off.dot(Vec3.atLowerCornerOf(along().getNormal())) + 0.5);
+    }
+
+    //////////////////// hand-off to a missile transporter ////////////////////
+
+    /** The track lane, up to the crane. */
+    @Override
+    public AABB getClearanceBox() {
+        return AABB.encapsulatingFullBlocks(cell(MissileBuildingStructure.LANE_FROM, 1, MissileBuildingStructure.LANE),
+                cell(MissileBuildingStructure.LANE_TO - 1, MissileBuildingStructure.LANE_TOP - 1, MissileBuildingStructure.LANE_END - 1));
+    }
+
+    /** Registry id of the missile on the stands; empty = none. Both sides. */
+    public String onStands() {
+        return handOff.getString(ID);
+    }
+
+    /** Ticks into the hand-off when this was sent, -1 = none. */
+    public int handOffTick() {
+        return handOff.contains(TICK) ? handOff.getInt(TICK) : -1;
+    }
+
+    /** Key of what the crane waits for; empty = nothing. Both sides. */
+    public String waitingFor() {
+        return handOff.getString(WAIT);
+    }
+
+    /** The transporter left: the missile goes back. */
+    public boolean handOffBack() {
+        return handOff.getBoolean(BACK);
+    }
+
+    /** Where its middle goes, as {@link #inHall}. */
+    public Vec3 handOffTo() {
+        CompoundTag to = handOff.getCompound(TO);
+        return new Vec3(to.getDouble("x"), to.getDouble("y"), to.getDouble("z"));
+    }
+
+    /** Changes with every message. */
+    public Object handOffMessage() {
+        return handOff;
+    }
+
+    private int carriedSlot() {
+        for (int slot = 0; RailStations.isLoaded() && slot < missileStore.getSlots(); slot++) {
+            if (MissileBerths.carried(missileStore.getStackInSlot(slot))) {
+                return slot;
+            }
+        }
+        return -1;
+    }
+
+    /** Every server tick while formed. */
+    private void tickHandOff() {
+        if (!RailStations.isLoaded() || !(getLevel() instanceof ServerLevel level)) {
+            return;
+        }
+        int slot = carriedSlot();
+        ItemStack round = slot < 0 ? ItemStack.EMPTY : missileStore.getStackInSlot(slot).copyWithCount(1);
+        if (handing < 0) {
+            rested = round.isEmpty() ? 0 : rested + 1;
+            if (round.isEmpty()) {
+                waiting = "";
+            } else if (rested >= REST && rested % LOOK == 0) {
+                MissileBerths.Found found = MissileBerths.find(level, this, round);
+                waiting = found.why() == null ? "" : found.why();
+                berth = found.berth();
+                back = false;
+                handing = berth == null ? -1 : 0;
+            }
+        } else if (handing >= SET_DOWN) {
+            if (++handing > HAND_OFF) {
+                handing = -1;
+                rested = 0;
+                berth = null;
+            }
+        } else {
+            if (round.isEmpty() || !MissileBerths.stays(level, berth, round)) {
+                back = true;
+            }
+            handing += back ? -1 : 1;
+            if (handing == SET_DOWN) {
+                MissileBerths.load(level, berth, missileStore.storage.extractItem(slot, 1, false));
+                reportSmallNukes(0);
+            }
+        }
+        tell(handing < SET_DOWN ? round : ItemStack.EMPTY);
+        // Loaded, or launched by a silo.
+        boolean now = occupied();
+        if (occupied && !now) {
+            getRecipeLogic().markLastRecipeDirty();
+            getRecipeLogic().updateTickSubscription();
+        }
+        occupied = now;
+    }
+
+    /** No room in the hall for another build. */
+    private boolean occupied() {
+        return handing >= 0 || carriedSlot() >= 0;
+    }
+
+    private void tell(ItemStack round) {
+        CompoundTag tag = new CompoundTag();
+        if (!round.isEmpty()) {
+            tag.putString(ID, BuiltInRegistries.ITEM.getKey(round.getItem()).toString());
+        }
+        if (!waiting.isEmpty()) {
+            tag.putString(WAIT, waiting);
+        }
+        if (handing >= 0 && berth != null) {
+            Vec3 at = inHall(berth.at());
+            CompoundTag to = new CompoundTag();
+            to.putDouble("x", at.x);
+            to.putDouble("y", at.y);
+            to.putDouble("z", at.z);
+            tag.put(TO, to);
+            tag.putBoolean(BACK, back);
+            tag.putInt(TICK, handing % PROGRESS_STEP == 0 || !handOff.contains(TICK) || handOff.getBoolean(BACK) != back ? handing : handOff.getInt(TICK));
+        }
+        if (!tag.equals(handOff)) {
+            handOff = tag;
+            syncDataHolder.markClientSyncFieldDirty("handOff");
+        }
+    }
+
     private void syncProgress() {
         int progress = getRecipeLogic().getProgress();
         if (progress != buildProgress && (progress < buildProgress || progress >= buildProgress + PROGRESS_STEP ||
@@ -132,7 +286,10 @@ public class MissileFactoryMachine extends WorkableElectricMultiblockMachine imp
     public void formStructure(String substructureName) {
         super.formStructure(substructureName);
         if (!isRemote()) {
-            progressSub = subscribeServerTick(progressSub, this::syncProgress);
+            progressSub = subscribeServerTick(progressSub, () -> {
+                syncProgress();
+                tickHandOff();
+            });
         }
     }
 
@@ -144,6 +301,13 @@ public class MissileFactoryMachine extends WorkableElectricMultiblockMachine imp
             progressSub = null;
         }
         setBuildProgress(0);
+        // What the crane held is still in the store.
+        handing = -1;
+        rested = 0;
+        berth = null;
+        waiting = "";
+        handOff = new CompoundTag();
+        syncDataHolder.markClientSyncFieldDirty("handOff");
     }
 
     @Override
@@ -151,6 +315,9 @@ public class MissileFactoryMachine extends WorkableElectricMultiblockMachine imp
         super.onLoad();
         if (isRemote()) {
             LOADED.add(getBlockPos().immutable());
+            if (RailStations.isLoaded()) {
+                VehicleFactoryOverlayTracker.add(getBlockPos());
+            }
         }
     }
 
@@ -159,6 +326,7 @@ public class MissileFactoryMachine extends WorkableElectricMultiblockMachine imp
         super.onUnload();
         if (isRemote()) {
             LOADED.remove(getBlockPos());
+            VehicleFactoryOverlayTracker.remove(getBlockPos());
         }
     }
 
@@ -207,6 +375,10 @@ public class MissileFactoryMachine extends WorkableElectricMultiblockMachine imp
     private ItemStack extract(String missileId, Predicate<ItemStack> filter) {
         for (int slot = 0; slot < missileStore.getSlots(); slot++) {
             ItemStack stack = missileStore.getStackInSlot(slot);
+            // In the air.
+            if (handing >= 0 && handing < SET_DOWN && slot == carriedSlot() && stack.getCount() == 1) {
+                continue;
+            }
             if (!stack.isEmpty() && filter.test(stack) &&
                     BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(missileId)) {
                 ItemStack taken = missileStore.storage.extractItem(slot, 1, false);
@@ -222,6 +394,10 @@ public class MissileFactoryMachine extends WorkableElectricMultiblockMachine imp
     @Override
     public boolean beforeWorking(@Nullable GTRecipe recipe) {
         if (!super.beforeWorking(recipe)) {
+            return false;
+        }
+        if (isFormed() && occupied()) {
+            RecipeLogic.putFailureReason(this, recipe, Component.translatable("wfcore.machine.missile_factory.occupied"));
             return false;
         }
         int making = recipe == null ? 0 : RecipeHelper.getOutputItems(recipe).stream()
@@ -313,6 +489,11 @@ public class MissileFactoryMachine extends WorkableElectricMultiblockMachine imp
         widgets.add(WFMuiWidgets.formedLine(isFormedSync::getBoolValue,
                 () -> Component.translatable("wfcore.machine.missile_factory.stored",
                         storedSync.getIntValue(), storageCapacity()).withStyle(ChatFormatting.GOLD)));
+        widgets.add(WFMuiWidgets.conditionalLine(() -> isFormedSync.getBoolValue() && !waitingFor().isEmpty(),
+                () -> Component.translatable("wfcore.machine.missile_factory.wait." + waitingFor()).withStyle(ChatFormatting.YELLOW)));
+        widgets.add(WFMuiWidgets.conditionalLine(() -> isFormedSync.getBoolValue() && handOffTick() >= 0,
+                () -> Component.translatable("wfcore.machine.missile_factory." + (handOffBack() ? "putting_back" : "loading"))
+                        .withStyle(ChatFormatting.GREEN)));
         for (int i = 0; i < MAX_STORED_LINES; i++) {
             final int index = i;
             widgets.add(WFMuiWidgets.conditionalLine(

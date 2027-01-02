@@ -13,6 +13,7 @@ import com.wf.gemrender.rig.RigBuilder;
 import com.wf.gemrender.rig.RigGeometry;
 import dev.engine_room.flywheel.lib.material.SimpleMaterial;
 import com.norwood.wfcore.common.machine.MissileBuildingStructure;
+import com.norwood.wfcore.common.machine.MissileFactoryMachine;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -101,6 +102,7 @@ class MissileBuildTest {
         for (float progress = 0.01F; progress <= 1; progress += 0.01F) {
             clear(cut, progress);
         }
+        swings(cut);
         if (System.getProperty("missile.sheets") != null) {
             sheet(id, cut);
         }
@@ -123,6 +125,70 @@ class MissileBuildTest {
                         "in '" + block + "' at " + p + ", progress " + progress);
             }
         }
+    }
+
+    /** Onto a car anywhere in the lane: clear of the hall, the arms at rest and the crane, and never sideways while in its stands. */
+    private static void swings(MissileBuild.Cut cut) {
+        Vector3f top = cut.top();
+        float half = 0;
+        List<Vector3f> skin = new ArrayList<>();
+        for (Vector3f[] part : cut.shards().touch.points) {
+            for (Vector3f p : part) {
+                skin.add(cut.lying().transformPosition(new Vector3f(p)));
+                half = Math.max(half, Math.abs(skin.getLast().z - MissileBuildingStructure.LENGTH / 2F));
+            }
+        }
+        float[] stations = half > 4.5F ? new float[]{0} : new float[]{-4.25F, 4.25F};
+        int hall = 0, arms = 0, stands = 0;
+        float roof = Float.MAX_VALUE, fast = 0;
+        String where = "";
+        for (float station : stations) {
+            for (float off = -3; off <= 3; off += 3) {
+                Vector3f to = new Vector3f((float) MissileBuildingStructure.TRACK, half > 4.5F ? 4.21F : 3.91F, MissileBuildingStructure.LENGTH / 2F + station + off);
+                Vector3f before = MissileHoist.at(0, top, to).magnet();
+                for (int tick = 0; tick <= MissileFactoryMachine.HAND_OFF; tick += 2) {
+                    MissileHoist hoist = MissileHoist.at(tick, top, to);
+                    fast = Math.max(fast, hoist.magnet().distance(before) / 2);
+                    before = hoist.magnet();
+                    Vector3f load = hoist.load();
+                    for (Vector3f point : skin) {
+                        Vector3f p = new Vector3f(point).add(load);
+                        roof = Math.min(roof, MissilePlan.RAILS - 0.98F - p.y);
+                        int column = Mth.floor(p.x), row = Mth.floor(p.y), slice = Mth.floor(p.z);
+                        char block = slice < 0 || slice >= MissileBuildingStructure.LENGTH ? '?' : MissileBuildingStructure.SLICES[slice][row].charAt(column);
+                        if (block != MissileBuildingStructure.OPEN && block != MissileBuildingStructure.CRANE_PATH) {
+                            hall++;
+                            where = "in '" + block + "' at " + p + ", tick " + tick + " to " + to;
+                        }
+                        for (int side = 0; side < 2; side++) {
+                            MissilePlan.Tool rest = MissilePlan.resting(side);
+                            if (Math.abs(p.z - MissilePlan.PARK) < 1 && Math.abs(p.x - rest.shoulder().x) < 1) {
+                                arms++;
+                                where = "in arm " + side + " at " + p + ", tick " + tick + " to " + to;
+                            }
+                        }
+                        for (MissileStand stand : cut.plan().stands) {
+                            if (stand.solid(p.x, p.y, p.z, -0.04F)) {
+                                stands++;
+                                where = "in a stand at " + p + ", tick " + tick + " to " + to;
+                            }
+                        }
+                    }
+                }
+                Vector3f down = MissileHoist.at(MissileFactoryMachine.SET_DOWN, top, to).load();
+                assertTrue(down.add(top.x, MissileBuild.HEIGHT, MissileBuildingStructure.LENGTH / 2F).equals(to, 1e-3F), "set down at " + down);
+            }
+        }
+        System.out.printf("HOIST half %.2f top %.2f | under the trolley %.2f, %.2f blocks a tick; hall %d, arms %d, stands %d %s%n", half, top.y, roof, fast, hall, arms, stands, where);
+        assertEquals(0, hall + arms + stands, where);
+        float body = 0;
+        for (Vector3f p : skin) {
+            if (Math.abs(p.x - top.x) < 0.3F && Math.abs(p.z - top.z) < 1.5F) {
+                body = Math.max(body, p.y);
+            }
+        }
+        assertEquals(body, top.y, 0.15F, "magnet in the missile, or over it");
+        assertTrue(roof > 0, "into the trolley by " + -roof);
     }
 
     /** {@code out}: a part's model coordinates -> hall coordinates; false = not there yet. */
@@ -279,14 +345,14 @@ class MissileBuildTest {
     private static void sheet(String id, MissileBuild.Cut cut) throws IOException {
         int scale = 40, wide = scale * (MissileBuildingStructure.LENGTH + 4), high = scale * (MissileBuildingStructure.HEIGHT + 2);
         BufferedImage out = new BufferedImage(wide, high * STAGES.length, BufferedImage.TYPE_INT_RGB);
-        Matrix4f eye = new Matrix4f().rotateX(0.2F).rotateY(Mth.HALF_PI - 0.15F).translate(-4.5F, -3, -MissileBuildingStructure.LENGTH / 2F);
+        Matrix4f eye = new Matrix4f().rotateX(0.2F).rotateY(Mth.HALF_PI - 0.15F).translate(-MissilePlan.MID, -3, -MissileBuildingStructure.LENGTH / 2F);
         for (int s = 0; s < STAGES.length; s++) {
             float[] depth = new float[wide * high];
             Arrays.fill(depth, -Float.MAX_VALUE);
             int top = s * high;
             for (int z = 0; z < MissileBuildingStructure.LENGTH; z++) {
                 for (int y = 0; y < MissileBuildingStructure.HEIGHT; y++) {
-                    for (int x = 1; x < MissileBuildingStructure.WIDTH; x++) {
+                    for (int x = 6; x < MissileBuildingStructure.WIDTH; x++) {
                         char block = MissileBuildingStructure.SLICES[z][y].charAt(x);
                         if (block != MissileBuildingStructure.OPEN && block != MissileBuildingStructure.CRANE_PATH) {
                             int grey = 50 + 8 * ("FHPWCDBRS".indexOf(block));

@@ -34,10 +34,15 @@ final class MissileBuild {
     /** Half an airframe's width from which on it lies clear of the walkway instead of in the middle. */
     private static final float WINGED = 2.4F;
     /** Its axis above the hall's bottom. */
-    private static final float HEIGHT = 3;
+    static final float HEIGHT = 3;
+    /** Half the crane's magnet. */
+    private static final float MAGNET = 0.3F;
 
-    /** What a cut comes to; {@code lying}: model -> hall coordinates, nose down the hall, -z up. */
-    record Cut(ShardCut shards, MissilePlan plan, Matrix4f lying) {}
+    /**
+     * What a cut comes to; {@code lying}: model -> hall coordinates, nose down the hall, -z up; {@code top}: of the skin over its
+     * middle, hall coordinates.
+     */
+    record Cut(ShardCut shards, MissilePlan plan, Matrix4f lying, Vector3f top) {}
 
     private final ResourceLocation airframe;
     private final int ticks;
@@ -101,7 +106,7 @@ final class MissileBuild {
         }
         Vector3f middle = lo.add(hi, new Vector3f()).div(2);
         float half = (hi.x - lo.x) / 2;
-        Vector3f axis = new Vector3f(half > WINGED ? 4 : MissilePlan.MID, HEIGHT, MissileBuildingStructure.LENGTH / 2F);
+        Vector3f axis = new Vector3f(half > WINGED ? MissilePlan.MID - 0.5F : MissilePlan.MID, HEIGHT, MissileBuildingStructure.LENGTH / 2F);
         Matrix4f lying = new Matrix4f().translation(axis).rotateX(Mth.HALF_PI).translate(-middle.x, -middle.y, -middle.z);
         int n = shards.shards.length;
         boolean[] fitted = new boolean[n];
@@ -110,12 +115,31 @@ final class MissileBuild {
             fitted[i] = shards.joints[i] != body;
             skin[i] = Arrays.stream(shards.touch.points[i]).map(p -> lying.transformPosition(new Vector3f(p))).toArray(Vector3f[]::new);
         }
-        return new Cut(shards, new MissilePlan(skin, fitted, axis, half, ticks), lying);
+        // May be under the axis: that is the middle of body and fins. Wider where the plates there are large and have no point under the magnet.
+        Vector3f top = new Vector3f(axis.x, 0, axis.z);
+        for (float reach = MAGNET; top.y == 0; reach += 0.1F) {
+            if (reach > HEIGHT) {
+                top.y = HEIGHT;
+            }
+            for (Vector3f[] part : skin) {
+                for (Vector3f p : part) {
+                    if (Math.abs(p.x - axis.x) < MAGNET && Math.abs(p.z - axis.z) < reach && p.y > axis.y - HEIGHT / 4) {
+                        top.y = Math.max(top.y, p.y);
+                    }
+                }
+            }
+        }
+        return new Cut(shards, new MissilePlan(skin, fitted, axis, half, ticks), lying, top);
     }
 
     /** Null = not {@link #ready} yet. */
     @Nullable MissilePlan plan() {
         return cloud == null ? null : cut.plan;
+    }
+
+    /** Where the magnet holds it; null = not {@link #ready} yet. */
+    @Nullable Vector3f top() {
+        return cloud == null ? null : cut.top;
     }
 
     /** @param hall hall coordinates -> pass space */
