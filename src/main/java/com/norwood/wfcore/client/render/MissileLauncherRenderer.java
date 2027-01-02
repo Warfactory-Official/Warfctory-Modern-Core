@@ -91,7 +91,7 @@ public class MissileLauncherRenderer implements BlockEntityRenderer<MissileLaunc
             }
             stack = machine.getLoadingStack();
         } else {
-            // At rest: the one in the silo, else the one selected from the linked factories.
+            // At rest: the one on the pad, or a creative operator's pick.
             stack = machine.getDisplayStack();
         }
         if (!(stack.getItem() instanceof MissileItem item)) {

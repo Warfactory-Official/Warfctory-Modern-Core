@@ -4,14 +4,15 @@ import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.api.blockentity.BlockEntityCreationInfo;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.api.machine.TickableSubscription;
-import com.gregtechceu.gtceu.api.machine.feature.IDataStickInteractable;
 import com.gregtechceu.gtceu.api.machine.multiblock.WorkableElectricMultiblockMachine;
 import com.gregtechceu.gtceu.api.machine.trait.notifiable.NotifiableItemStackHandler;
 
 import com.gregtechceu.gtceu.api.sync_system.annotations.SaveField;
 import com.gregtechceu.gtceu.api.sync_system.annotations.SyncToClient;
 
+import com.gregtechceu.gtceu.common.machine.owner.MachineOwner;
 import com.gregtechceu.gtceu.common.mui.GTByteBufAdapters;
+import com.gregtechceu.gtceu.utils.ExtendedUseOnContext;
 
 import brachy.modularui.utils.serialization.network.IByteBufAdapter;
 import brachy.modularui.api.widget.IWidget;
@@ -36,13 +37,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 import com.gregtechceu.gtceu.api.machine.trait.recipe.RecipeLogic;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gregtechceu.gtceu.api.recipe.RecipeHelper;
 import com.norwood.wfcore.bombcore.BombConfig;
 import com.norwood.wfcore.bombcore.BombLedger;
-import com.norwood.wfcore.common.data.WFDataComponents;
 import com.norwood.wfcore.common.data.WFMissiles;
 import com.norwood.wfcore.common.mui.WFMuiWidgets;
 import com.norwood.wfcore.integration.combinedassault.rail.MissileBerths;
@@ -63,18 +64,14 @@ import java.util.function.Predicate;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Missile factory controller. Finished missiles are far too large for a player to carry, so recipes
- * complete into {@link #missileStore}; with CombinedAssault the first one in it lies on the hall's stands until the
- * crane has put it on a missile transporter in the track lane ({@link #tickHandOff}), and nothing is built meanwhile.
- * Silos unload transporters ({@link MissileLauncherMachine#tickLoading}) but may still draw from here as well. The store is a controller-owned {@code IO.OUT} handler with no export bus, GUI
- * slot or player-reachable capability (the vehicle factory's {@code vehicleOutput} pattern) — and only a
- * linked Missile Launch Silo can draw them out ({@link #extractMissile}). Shift right-click with a GT Data
- * Stick copies this factory's position onto the stick; using that stick on a silo links the two.
+ * Missile factory controller. Recipes complete into {@link #missileStore}, a controller-owned {@code IO.OUT} handler with no
+ * export bus, GUI slot or capability. With CombinedAssault the first missile a train carries lies on the hall's stands until
+ * the crane has put it on a missile transporter in the track lane ({@link #tickHandOff}), and nothing is built meanwhile; silos
+ * unload transporters ({@link MissileLauncherMachine#tickLoading}). What no train carries, players take with a sneaking empty
+ * hand ({@link #takeByHand}).
  */
-public class MissileFactoryMachine extends WorkableElectricMultiblockMachine implements IDataStickInteractable, ClearanceArea {
+public class MissileFactoryMachine extends WorkableElectricMultiblockMachine implements ClearanceArea {
 
-    // The position + dimension a data stick carries for launcher linking now lives in the
-    // WFDataComponents.MISSILE_FACTORY_LINK component; 1.21 removed the free-form item NBT this used.
     /** Core storage slots; missiles stack to 16, so 4 slots = up to 64 stored missiles. */
     public static final int STORAGE_SLOTS = 4;
     /** Ticks between two syncs of {@link #buildProgress}. */
@@ -115,8 +112,8 @@ public class MissileFactoryMachine extends WorkableElectricMultiblockMachine imp
     public MissileFactoryMachine(BlockEntityCreationInfo info) {
         super(info);
         // handlerIO = OUT so recipes deposit finished missiles here; capabilityIO = NONE so the store is
-        // NOT exposed to the world — hoppers/pipes under the controller can't pull missiles out. Only a
-        // linked launcher reaches in via direct storage access (extractMissile / getStackInSlot).
+        // NOT exposed to the world — hoppers/pipes under the controller can't pull missiles out. Only the
+        // crane and takeByHand reach in, via direct storage access.
         this.missileStore = attachTrait(new NotifiableItemStackHandler(STORAGE_SLOTS, IO.OUT, IO.NONE));
     }
 
@@ -232,7 +229,7 @@ public class MissileFactoryMachine extends WorkableElectricMultiblockMachine imp
             }
         }
         tell(handing < SET_DOWN ? round : ItemStack.EMPTY);
-        // Loaded, or launched by a silo.
+        // Loaded.
         boolean now = occupied();
         if (occupied && !now) {
             getRecipeLogic().markLastRecipeDirty();
@@ -331,12 +328,7 @@ public class MissileFactoryMachine extends WorkableElectricMultiblockMachine imp
         }
     }
 
-    //////////////////// core storage (read by linked launchers) ////////////////////
-
-    /** Stored launchable (strike) missiles by item registry id — what a linked Missile Launch Silo may draw. */
-    public Map<String, Integer> storedMissiles() {
-        return stored(MissileLauncherMachine::isLaunchableMissile);
-    }
+    //////////////////// core storage ////////////////////
 
     /** Every stored missile (strike + interceptor) by item registry id, for the factory's own readout. */
     public Map<String, Integer> storedAll() {
@@ -368,26 +360,41 @@ public class MissileFactoryMachine extends WorkableElectricMultiblockMachine imp
         return STORAGE_SLOTS * 16; // missiles stack to 16
     }
 
-    /** Extracts one launchable missile of the given registry id from the core, or EMPTY if none is stored. */
-    public ItemStack extractMissile(String missileId) {
-        return extract(missileId, MissileLauncherMachine::isLaunchableMissile);
+    /** No train carries it, so players do. */
+    public static boolean byHand(ItemStack stack) {
+        return stack.getItem() instanceof MissileItem && !(RailStations.isLoaded() && MissileBerths.carried(stack));
     }
 
-    private ItemStack extract(String missileId, Predicate<ItemStack> filter) {
+    /** The first stack players may carry, out of the store; EMPTY = none. Server. */
+    ItemStack takeByHand() {
         for (int slot = 0; slot < missileStore.getSlots(); slot++) {
-            ItemStack stack = missileStore.getStackInSlot(slot);
-            // In the air.
-            if (handing >= 0 && handing < SET_DOWN && slot == carriedSlot() && stack.getCount() == 1) {
-                continue;
-            }
-            if (!stack.isEmpty() && filter.test(stack) &&
-                    BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(missileId)) {
-                ItemStack taken = missileStore.storage.extractItem(slot, 1, false);
-                reportSmallNukes(0);
+            if (byHand(missileStore.getStackInSlot(slot))) {
+                ItemStack taken = missileStore.storage.extractItem(slot, Integer.MAX_VALUE, false);
+                if (WFMissiles.MININUKE.isIn(taken)) {
+                    reportSmallNukes(0);
+                }
                 return taken;
             }
         }
         return ItemStack.EMPTY;
+    }
+
+    @Override
+    public InteractionResult onUse(ExtendedUseOnContext context) {
+        Player player = context.getPlayer();
+        if (player == null || !player.isShiftKeyDown() || !isFormed() || !context.getItemInHand().isEmpty() ||
+                !MachineOwner.canOpenOwnerMachine(player, this)) {
+            return super.onUse(context);
+        }
+        if (!isRemote()) {
+            ItemStack taken = takeByHand();
+            if (taken.isEmpty()) {
+                player.displayClientMessage(Component.translatable("wfcore.machine.missile_factory.none_by_hand"), true);
+            } else {
+                ItemHandlerHelper.giveItemToPlayer(player, taken);
+            }
+        }
+        return InteractionResult.SUCCESS;
     }
 
     //////////////////// small nuke limit ////////////////////
@@ -431,7 +438,7 @@ public class MissileFactoryMachine extends WorkableElectricMultiblockMachine imp
     }
 
     /** {@code making}: in production, counted as held. */
-    private void reportSmallNukes(int making) {
+    void reportSmallNukes(int making) {
         if (getLevel() instanceof ServerLevel level) {
             BombLedger.get(level).stock(GlobalPos.of(level.dimension(), getBlockPos()), nukeHolder(),
                     storedSmallNukes() + making);
@@ -526,24 +533,5 @@ public class MissileFactoryMachine extends WorkableElectricMultiblockMachine imp
         var item = BuiltInRegistries.ITEM.get(ResourceLocation.tryParse(id));
         return Component.literal(" - ").append(item.getDescription())
                 .append(Component.literal(" x" + stored.getInt(id)));
-    }
-
-    //////////////////// data stick linking (factory side: copy position) ////////////////////
-
-    @Override
-    public InteractionResult onDataStickShiftUse(Player player, ItemStack stick) {
-        if (isRemote() || getLevel() == null) {
-            return InteractionResult.SUCCESS;
-        }
-        stick.set(WFDataComponents.MISSILE_FACTORY_LINK,
-                GlobalPos.of(getLevel().dimension(), getBlockPos()));
-        player.sendSystemMessage(Component.translatable("wfcore.machine.missile_factory.link_copied",
-                getBlockPos().getX(), getBlockPos().getY(), getBlockPos().getZ()));
-        return InteractionResult.SUCCESS;
-    }
-
-    @Override
-    public InteractionResult onDataStickUse(Player player, ItemStack stick) {
-        return InteractionResult.PASS;
     }
 }

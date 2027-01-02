@@ -60,11 +60,7 @@ public final class WFDataComponents {
                             .persistent(BlockPos.CODEC.listOf())
                             .networkSynchronized(BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list())));
 
-    /**
-     * The missile factory a data stick has copied, for linking it to a launch silo. Replaces the
-     * {@code wfcore.missile_factory_link} compound, which held a {@code Pos} and a {@code Dim} string —
-     * exactly a {@link GlobalPos}, so vanilla's codec covers both halves.
-     */
+    /** Unused since silos no longer draw from factories; still registered so data sticks that carry it load. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<GlobalPos>> MISSILE_FACTORY_LINK =
             DATA_COMPONENTS.registerComponentType("missile_factory_link",
                     builder -> builder

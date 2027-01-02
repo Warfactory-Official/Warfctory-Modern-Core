@@ -32,9 +32,13 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -71,8 +75,10 @@ public class MissileFactoryGameTest {
         }
         helper.assertFalse(a.beforeWorking(nuke), "own factory went over the limit");
         helper.assertFalse(b.beforeWorking(nuke), "a second factory went over the limit");
-        helper.assertFalse(a.extractMissile("wfcore:missile_mininuke").isEmpty(), "nothing to launch");
-        helper.assertTrue(b.beforeWorking(nuke), "a launch freed no place");
+        helper.assertTrue(a.takeByHand().isEmpty(), "a small nuke by hand");
+        a.missileStore.storage.extractItem(0, 1, false);
+        a.reportSmallNukes(0);
+        helper.assertTrue(b.beforeWorking(nuke), "one carried off freed no place");
         helper.assertFalse(a.beforeWorking(nuke), "a nuke in production is not counted");
         b.onMachineDestroyed();
         helper.assertTrue(a.beforeWorking(nuke), "a lost factory kept its count");
@@ -221,7 +227,7 @@ public class MissileFactoryGameTest {
                 .thenExecute(() -> level.removeBlock(litter, false))
                 .thenWaitUntil(() -> helper.assertTrue(factory.handOffTick() >= 100, "at " + factory.handOffTick()))
                 .thenExecute(() -> {
-                    helper.assertTrue(factory.extractMissile(HE).isEmpty(), "launched off the crane");
+                    helper.assertTrue(factory.takeByHand().isEmpty(), "taken off the crane");
                     car[0].discard();
                 })
                 .thenWaitUntil(() -> helper.assertTrue(factory.handOffBack(), "goes on without a car"))
@@ -235,6 +241,28 @@ public class MissileFactoryGameTest {
                 .thenExecute(() -> car[0].discard())
                 .thenWaitUntil(() -> helper.assertTrue(rail.trains().of(car[0].getUUID()) == null, "left behind"))
                 .thenExecute(() -> helper.assertTrue(rail.remove(edge[0]), "track still held"))
+                .thenSucceed();
+    }
+
+    /** What no train carries comes out into a sneaking empty hand, the rest stays. */
+    @GameTest(template = "powerline_arena_wide", timeoutTicks = 400)
+    public static void smallMissilesComeOutByHand(GameTestHelper helper) {
+        BlockPos at = helper.absolutePos(CONTROLLER);
+        MissileFactoryMachine factory = build(helper.getLevel(), at, Direction.WEST);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setShiftKeyDown(true);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(factory.isFormed(), "not formed"))
+                .thenExecute(() -> {
+                    factory.missileStore.storage.insertItem(0, new ItemStack(he()), false);
+                    factory.missileStore.storage.insertItem(1, WFMissiles.ATGM.asStack(3), false);
+                    MissileLauncherGameTest.click(helper, at, player);
+                    helper.assertTrue(player.getInventory().countItem(WFMissiles.ATGM.get()) == 3, "in hand: " + player.getMainHandItem());
+                    helper.assertTrue(factory.storedCount() == 1, "left: " + factory.storedAll());
+                    player.getInventory().clearContent();
+                    MissileLauncherGameTest.click(helper, at, player);
+                    helper.assertTrue(player.getInventory().isEmpty() && factory.storedCount() == 1, "a train's missile by hand");
+                })
                 .thenSucceed();
     }
 

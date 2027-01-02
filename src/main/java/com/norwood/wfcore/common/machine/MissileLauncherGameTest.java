@@ -12,11 +12,16 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -109,6 +114,41 @@ public class MissileLauncherGameTest {
             count += car.getItem(slot).isEmpty() ? 0 : 1;
         }
         return count;
+    }
+
+    /** A click on the controller, as the game does it. */
+    static void click(GameTestHelper helper, BlockPos controller, Player player) {
+        ServerLevel level = helper.getLevel();
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(controller), Direction.NORTH, controller, true);
+        BlockState state = level.getBlockState(controller);
+        ItemInteractionResult with = state.useItemOn(player.getMainHandItem(), level, player, InteractionHand.MAIN_HAND, hit);
+        if (with == ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION) {
+            state.useWithoutItem(level, player, hit);
+        }
+    }
+
+    /** What no train carries goes in by hand, the rest does not. */
+    @GameTest(template = "powerline_arena_wide", timeoutTicks = 400, skyAccess = true)
+    public static void smallMissilesGoInByHand(GameTestHelper helper) {
+        BlockPos at = helper.absolutePos(CONTROLLER);
+        MissileLauncherMachine silo = build(helper.getLevel(), at);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(silo.isFormed(), "not formed"))
+                .thenExecute(() -> {
+                    helper.assertFalse(silo.loadByHand(WFMissiles.HE.asStack()), "a train's missile by hand");
+                    helper.assertTrue(silo.getSiloMissile().isEmpty() && silo.getAvailableMissiles().isEmpty(), "not empty");
+                    player.setItemInHand(InteractionHand.MAIN_HAND, WFMissiles.ATGM.asStack(2));
+                    click(helper, at, player);
+                    helper.assertTrue(silo.getSiloMissile().is(WFMissiles.ATGM.get()) && silo.getSiloMissile().getCount() == 1, "not on the pad");
+                    helper.assertTrue(player.getMainHandItem().getCount() == 1, "left in hand: " + player.getMainHandItem());
+                    helper.assertTrue(silo.getSelectedMissileId().equals("wfcore:missile_atgm"), "selected: " + silo.getSelectedMissileId());
+                    click(helper, at, player);
+                    helper.assertTrue(player.getMainHandItem().getCount() == 1, "a second one on a taken pad");
+                    helper.assertTrue(silo.extractSelected(false).is(WFMissiles.ATGM.get()) && silo.getSiloMissile().isEmpty(), "nothing to launch");
+                    helper.assertTrue(silo.extractSelected(false).isEmpty(), "a missile out of nothing");
+                })
+                .thenSucceed();
     }
 
     /** Also the way to see the crane: {@code /test run crane_loads_the_silo}. */

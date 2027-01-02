@@ -8,9 +8,9 @@ import com.gregtechceu.gtceu.api.blockentity.BlockEntityCreationInfo;
 import com.gregtechceu.gtceu.utils.ExtendedUseOnContext;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.api.machine.TickableSubscription;
-import com.gregtechceu.gtceu.api.machine.feature.IDataStickInteractable;
 import com.gregtechceu.gtceu.api.machine.trait.notifiable.NotifiableItemStackHandler;
 import com.gregtechceu.gtceu.common.machine.multiblock.part.MaintenanceHatchPartMachine;
+import com.gregtechceu.gtceu.common.machine.owner.MachineOwner;
 import com.gregtechceu.gtceu.api.machine.multiblock.part.MultiblockPartMachine;
 import com.gregtechceu.gtceu.api.machine.multiblock.MultiblockControllerMachine;
 import com.gregtechceu.gtceu.api.misc.EnergyContainerList;
@@ -46,7 +46,6 @@ import com.norwood.wfcore.bombcore.BombLedger;
 import com.norwood.wfcore.common.data.WFMissiles;
 import com.norwood.wfcore.integration.combinedassault.rail.RailStations;
 import com.norwood.wfcore.integration.combinedassault.rail.SiloBerths;
-import com.norwood.wfcore.common.data.WFDataComponents;
 import com.wf.wflib.missile.api.MissileEntity;
 import com.wf.wflib.missile.api.MissileData;
 import com.wf.wflib.missile.api.WFTelemetry;
@@ -76,23 +75,17 @@ import brachy.modularui.value.sync.PanelSyncManager;
 import com.norwood.wfcore.common.gui.MissileLauncherGui;
 
 /**
- * Missile launch silo controller. Missiles are far too large for players to carry, so the silo draws them
- * from {@link MissileFactoryMachine}s linked to it with a GT Data Stick (shift-click the factory to copy its
- * position, click the silo to link; shift-click the silo to clear links). The operator picks a missile from
- * the aggregated stock of all linked factories, dials in target coordinates (typed, or picked off the chunk
- * map when WarForge is present), and Launch consumes one from the first factory holding it for an EU cost.
+ * Missile launch silo controller. It launches the one missile on its pad: lowered in by the crane off a missile transporter
+ * ({@link #tickLoading}) or, if no train carries it, put in by a player ({@link #loadByHand}). The operator dials in target
+ * coordinates (typed, or picked off the chunk map when WarForge is present), and Launch consumes it for an EU cost.
  * The GUI is a ModularUI 3 screen built by this machine's own {@code buildUI}, opened from {@link #onUse}
  * like the research unit's.
  */
 public class MissileLauncherMachine extends MultiblockControllerMachine
-                                    implements IDataStickInteractable, IMuiMachine, IMissileListener, IWideRenderBoundsMachine {
+                                    implements IMuiMachine, IMissileListener, IWideRenderBoundsMachine {
 
     /** Lowest energy-hatch tier the silo will fire at. */
     public static final int MIN_TIER = GTValues.EV;
-    /** Maximum factory-to-silo link distance, blocks (checked at link time and re-checked on resolve). */
-    public static final int LINK_RANGE = 128;
-    /** Maximum number of factories linkable to one silo. */
-    public static final int MAX_LINKS = 8;
     // EU drained per launch (a burst, not per-tick). Must fit inside a single energy hatch's buffer or it
     // can never accumulate: a 1A EV hatch holds V[EV]*64 = 131,072 EU, so keep this well under that. At
     // 100k it's a meaningful cost that a lone 1A EV+ hatch can bank between the 5s launch cooldowns.
@@ -117,17 +110,11 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
     public static final int MAX_APPROACH_JOIN_CAP = 4000;
 
 
-    // Positions of the linked missile factories, server-authoritative. GregTech 8.0.0's sync system has a
-    // BlockPos transformer and a List transformer, so @SaveField persists this directly — LDLib could not,
-    // which is why this used to be written out by hand in saveCustomPersistedData. Resolved lazily each
-    // availability rebuild — unloaded factories are kept but contribute nothing, broken ones drop.
-    @SaveField
-    protected final List<BlockPos> linkedFactories = new ArrayList<>();
     // The operator's missile pick (item registry id); synced so the GUI highlight + pad model follow it.
     @SaveField
     @SyncToClient
     protected String selectedMissileId = "";
-    // Snapshot of the missiles available across all linked factories ({Id, Count} list + LinkCount),
+    // Snapshot of the missiles to choose from ({Id, Count} list): the one on the pad, all for a creative operator;
     // rebuilt server-side every AVAILABILITY_INTERVAL ticks and synced whole; both the GUI's pick-list and
     // the BER's pad model read it client-side (a panel-scoped sync could not reach the BER).
     @SaveField
@@ -217,16 +204,15 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
     protected TickableSubscription tickSub;
     protected int voltageTier = -1;
 
-    /** Ticks between availability snapshot rebuilds (walking linked factories is not free). */
+    /** Ticks between availability snapshot rebuilds. */
     private static final int AVAILABILITY_INTERVAL = 10;
     private int availabilityTimer;
     // Client-side lazily parsed view of the availability snapshot (identity-cached on the tag).
     private final Map<String, Integer> clientAvailable = new LinkedHashMap<>();
-    private int clientLinkCount;
     @Nullable
     private CompoundTag parsedFrom;
 
-    /** The missile lifted off a transporter: in the crane, then on the pad. One at most, nothing outside reaches it. */
+    /** The missile in the crane or on the pad. One at most, nothing outside reaches it. */
     @SaveField
     protected final NotifiableItemStackHandler silo;
 
@@ -498,79 +484,9 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
         markHasTarget();
     }
 
-    //////////////////// factory links ////////////////////
-
-    /**
-     * Links a factory (server-side, from a data stick written by
-     * {@link MissileFactoryMachine#onDataStickShiftUse}). Every failure tells the player why.
-     */
-    public void tryAddLink(BlockPos factoryPos, String dimId, Player player) {
-        if (getLevel() == null) {
-            return;
-        }
-        if (!getLevel().dimension().location().toString().equals(dimId)) {
-            player.sendSystemMessage(Component.translatable("wfcore.gui.launcher.link_wrong_dim"));
-            return;
-        }
-        if (factoryPos.distSqr(getBlockPos()) > (double) LINK_RANGE * LINK_RANGE) {
-            player.sendSystemMessage(Component.translatable("wfcore.gui.launcher.link_out_of_range", LINK_RANGE));
-            return;
-        }
-        if (linkedFactories.contains(factoryPos)) {
-            player.sendSystemMessage(Component.translatable("wfcore.gui.launcher.link_duplicate"));
-            return;
-        }
-        if (linkedFactories.size() >= MAX_LINKS) {
-            player.sendSystemMessage(Component.translatable("wfcore.gui.launcher.link_full", MAX_LINKS));
-            return;
-        }
-        // Type-check when the target is loaded (it virtually always is — the player just clicked it within
-        // range); an unloaded target is accepted and validated lazily on resolve.
-        MetaMachine target = MetaMachine.getMachine(getLevel(), factoryPos);
-        if (target != null && !(target instanceof MissileFactoryMachine)) {
-            player.sendSystemMessage(Component.translatable("wfcore.gui.launcher.link_invalid"));
-            return;
-        }
-        linkedFactories.add(factoryPos.immutable());
-        rebuildAvailability();
-        player.sendSystemMessage(Component.translatable("wfcore.gui.launcher.link_added",
-                linkedFactories.size(), MAX_LINKS));
-    }
-
-    public void clearLinks(Player player) {
-        linkedFactories.clear();
-        rebuildAvailability();
-        player.sendSystemMessage(Component.translatable("wfcore.gui.launcher.links_cleared"));
-    }
-
-    /**
-     * Live linked factories. Unloaded links are kept but skipped (never force-load); links whose block is
-     * loaded but no longer a factory (broken/replaced) are dropped, so the list self-heals lazily.
-     */
-    protected List<MissileFactoryMachine> resolveFactories() {
-        List<MissileFactoryMachine> out = new ArrayList<>();
-        if (getLevel() == null) {
-            return out;
-        }
-        Iterator<BlockPos> it = linkedFactories.iterator();
-        while (it.hasNext()) {
-            BlockPos pos = it.next();
-            if (!getLevel().isLoaded(pos)) {
-                continue; // temporarily unavailable; keep the link
-            }
-            if (MetaMachine.getMachine(getLevel(), pos) instanceof MissileFactoryMachine factory &&
-                    pos.distSqr(getBlockPos()) <= (double) LINK_RANGE * LINK_RANGE) {
-                out.add(factory);
-            } else {
-                it.remove(); // broken, replaced, or out of range: drop the stale link
-            }
-        }
-        return out;
-    }
-
     //////////////////// loading off a missile transporter ////////////////////
 
-    /** The missile lifted off a transporter, or EMPTY. Server. */
+    /** The missile on the pad or in the crane, or EMPTY. Server. */
     public ItemStack getSiloMissile() {
         return silo.getStackInSlot(0);
     }
@@ -606,6 +522,17 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
             }
         }
         tellLoading();
+    }
+
+    /** Puts one of {@code held} on the free pad. Server. */
+    boolean loadByHand(ItemStack held) {
+        if (!isFormed() || lifting >= 0 || cooldown > 0 || !getSiloMissile().isEmpty() || !isLaunchableMissile(held) ||
+                !MissileFactoryMachine.byHand(held)) {
+            return false;
+        }
+        silo.storage.setStackInSlot(0, held.copyWithCount(1));
+        siloChanged();
+        return true;
     }
 
     private void restCrane() {
@@ -704,7 +631,7 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
         }
     }
 
-    //////////////////// availability (missiles stored across linked factories) ////////////////////
+    //////////////////// availability ////////////////////
 
     /** Server: rebuild the synced snapshot; also auto-selects when the current pick vanished. */
     protected void rebuildAvailability() {
@@ -720,13 +647,7 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
                 }
             }
         } else if (!getSiloMissile().isEmpty()) {
-            // The pad is taken: nothing else gets into the silo.
             merged.put(BuiltInRegistries.ITEM.getKey(getSiloMissile().getItem()).toString(), 1);
-        } else {
-            List<MissileFactoryMachine> factories = resolveFactories();
-            for (MissileFactoryMachine factory : factories) {
-                factory.storedMissiles().forEach((id, count) -> merged.merge(id, count, Integer::sum));
-            }
         }
         // Auto-heal the selection: pick the first available type when none is selected or the selected
         // type ran out. Leave it empty only when nothing at all is available.
@@ -743,7 +664,6 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
             list.add(entry);
         });
         tag.put("Missiles", list);
-        tag.putInt("LinkCount", linkedFactories.size());
         if (!tag.equals(availability)) {
             setAvailability(tag); // only on change, so @SyncToClient traffic stays quiet
         }
@@ -761,19 +681,12 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
             CompoundTag entry = list.getCompound(i);
             clientAvailable.put(entry.getString("Id"), entry.getInt("Count"));
         }
-        clientLinkCount = availability.getInt("LinkCount");
     }
 
     /** Available missiles by registry id (synced snapshot; safe on both sides). */
     public Map<String, Integer> getAvailableMissiles() {
         ensureParsed();
         return clientAvailable;
-    }
-
-    /** Number of linked factories (synced snapshot; safe on both sides). */
-    public int getLinkCount() {
-        ensureParsed();
-        return clientLinkCount;
     }
 
     public String getSelectedMissileId() {
@@ -794,7 +707,7 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
         }
     }
 
-    /** Extracts one of the selected missile from the first linked factory holding it, or EMPTY. */
+    /** Takes the selected missile off the pad, or EMPTY. */
     protected ItemStack extractSelected(boolean creativeAccess) {
         if (selectedMissileId.isEmpty()) {
             return ItemStack.EMPTY;
@@ -804,26 +717,17 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
             ItemStack stack = new ItemStack(item);
             return isLaunchableMissile(stack) ? stack : ItemStack.EMPTY;
         }
-        if (!getSiloMissile().isEmpty()) {
-            if (!siloHolds(selectedMissileId)) {
-                return ItemStack.EMPTY;
-            }
-            ItemStack taken = silo.storage.extractItem(0, 1, false);
-            siloChanged();
-            return taken;
+        if (!siloHolds(selectedMissileId)) {
+            return ItemStack.EMPTY;
         }
-        for (MissileFactoryMachine factory : resolveFactories()) {
-            ItemStack taken = factory.extractMissile(selectedMissileId);
-            if (!taken.isEmpty()) {
-                return taken;
-            }
-        }
-        return ItemStack.EMPTY;
+        ItemStack taken = silo.storage.extractItem(0, 1, false);
+        siloChanged();
+        return taken;
     }
 
     /**
-     * The selected missile for the BER's at-rest pad model: shown while at least one is available across
-     * the linked factories. Client-safe (reads only synced state).
+     * The selected missile for the BER's at-rest pad model: shown while it is
+     * available. Client-safe (reads only synced state).
      */
     public ItemStack getDisplayStack() {
         if (selectedMissileId.isEmpty() || !getAvailableMissiles().containsKey(selectedMissileId)) {
@@ -894,7 +798,7 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
         if (!isFormed()) return LaunchState.UNFORMED;
         if (voltageTier < MIN_TIER) return LaunchState.LOW_TIER;
         if (hasMaintenanceProblems()) return LaunchState.MAINTENANCE;
-        if (!selectedMissileAvailableInFactories()) {
+        if (!siloHolds(selectedMissileId)) {
             return LaunchState.NO_MISSILE;
         }
         if (!hasTarget) return LaunchState.NO_TARGET;
@@ -905,15 +809,6 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
 
     private boolean siloHolds(String missileId) {
         return BuiltInRegistries.ITEM.getKey(getSiloMissile().getItem()).toString().equals(missileId);
-    }
-
-    private boolean selectedMissileAvailableInFactories() {
-        if (selectedMissileId.isEmpty()) return false;
-        if (!getSiloMissile().isEmpty()) return siloHolds(selectedMissileId);
-        for (MissileFactoryMachine factory : resolveFactories()) {
-            if (factory.storedMissiles().getOrDefault(selectedMissileId, 0) > 0) return true;
-        }
-        return false;
     }
 
     /** The synced launch state, safe to read on the client (drives the GUI button colour + status line). */
@@ -927,8 +822,8 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
     }
 
     /**
-     * Server-side (invoked from the GUI's launch button through an interaction sync handler): pulls one of
-     * the selected missile from the linked factories + {@link #EU_PER_LAUNCH} and starts the launch
+     * Server-side (invoked from the GUI's launch button through an interaction sync handler): takes
+     * the selected missile off the pad + {@link #EU_PER_LAUNCH} and starts the launch
      * sequence — the display missile streaks up the silo, then {@link #spawnLaunchedMissile()} releases the
      * real entity {@link #ANIM_TICKS} ticks later (see {@link #tickLauncher()}).
      */
@@ -1186,31 +1081,24 @@ public class MissileLauncherMachine extends MultiblockControllerMachine
         return controlId;
     }
 
-    //////////////////// data stick linking (launcher side: consume the copied position) ////////////////////
+    //////////////////// interaction (open the brachy launch GUI) ////////////////////
 
     @Override
-    public InteractionResult onDataStickUse(Player player, ItemStack stick) {
-        if (isRemote()) {
-            return InteractionResult.SUCCESS;
+    public InteractionResult onUseWithItem(ExtendedUseOnContext context) {
+        Player player = context.getPlayer();
+        ItemStack held = context.getItemInHand();
+        if (player == null || !isLaunchableMissile(held) || !MissileFactoryMachine.byHand(held) || !MachineOwner.canOpenOwnerMachine(player, this)) {
+            return super.onUseWithItem(context);
         }
-        GlobalPos link = stick.get(WFDataComponents.MISSILE_FACTORY_LINK);
-        if (link == null) {
-            player.sendSystemMessage(Component.translatable("wfcore.gui.launcher.link_no_data"));
-            return InteractionResult.SUCCESS;
-        }
-        tryAddLink(link.pos(), link.dimension().location().toString(), player);
-        return InteractionResult.SUCCESS; // consume the click either way so the GUI doesn't open over it
-    }
-
-    @Override
-    public InteractionResult onDataStickShiftUse(Player player, ItemStack stick) {
         if (!isRemote()) {
-            clearLinks(player);
+            if (loadByHand(held)) {
+                held.consume(1, player);
+            } else {
+                player.displayClientMessage(Component.translatable("wfcore.machine.missile_launcher.not_free"), true);
+            }
         }
         return InteractionResult.SUCCESS;
     }
-
-    //////////////////// interaction (open the brachy launch GUI) ////////////////////
 
     @Override
     public InteractionResult onUse(ExtendedUseOnContext context) {

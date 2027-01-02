@@ -36,8 +36,8 @@ import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
 
 /**
- * Launch-silo GUI on the ModularUI (brachy) fork. Left column: the missile pick-list (everything stored
- * across the factories linked to this silo, with counts), X/Y/Z target fields (Y defaults to "auto" =
+ * Launch-silo GUI on the ModularUI (brachy) fork. Left column: the missile on the pad (a pick-list of
+ * all of them for a creative operator), X/Y/Z target fields (Y defaults to "auto" =
  * surface height at launch), the Launch button and a status line. Right side: the pannable chunk map
  * (WarForge's async map-tile textures) where clicking a chunk sets the target. The map degrades to a hint
  * text when WarForge isn't installed; typed coordinates always work.
@@ -66,13 +66,12 @@ public final class MissileLauncherGui {
     private static final int TITLE_X = PANE_X;
     private static final int TITLE_Y = MARGIN;
 
-    // missiles pane: header + scrollable pick-list + linked-factory line
+    // missiles pane: header + scrollable pick-list
     private static final int MISS_Y = TITLE_Y + TITLE_H - TAB_INSET; // tab inset overlaps the pane top
     private static final int MISS_H = 100;
     private static final int PICKER_Y = MISS_Y + INSET;              // header row
-    private static final int PICKER_VISIBLE_H = 4 * GuiMissilePicker.ROW_H; // 4 rows visible, rest scrolls
+    private static final int PICKER_VISIBLE_H = MISS_H - 2 * INSET - 11; // the rest scrolls
     private static final int LIST_Y = PICKER_Y + 11;
-    private static final int LINKED_Y = LIST_Y + PICKER_VISIBLE_H + 4;
 
     // targeting pane: X / Y / Z rows (+ the auto-Y button beside Y)
     private static final int TGT_Y = MISS_Y + MISS_H + GAP;
@@ -177,7 +176,7 @@ public final class MissileLauncherGui {
         panel.child(tab("map_tab", MAP_PANE_X, MAP_TAB_W, new ItemStack(Items.FILLED_MAP),
                 Component.translatable("wfcore.gui.launcher.map_tab")));
 
-        // ---- missile pick-list (stock aggregated across linked factories) ----
+        // ---- missile pick-list ----
         // Selection travels through a StringSyncValue: the row click writes the missile's registry id
         // client-side, C2S sync runs the server-side selectMissile (allowC2S mandatory in this fork).
         StringSyncValue selSync = new StringSyncValue(mte::getSelectedMissileId, mte::selectMissile);
@@ -257,7 +256,7 @@ public final class MissileLauncherGui {
     //////////////////// missile pick-list ////////////////////
 
     /**
-     * Header, scrollable pick-list and linked-factory line. Rows are a fixed pool of {@link #MAX_ROWS}
+     * Header and scrollable pick-list. Rows are a fixed pool of {@link #MAX_ROWS}
      * widgets each bound to entry <i>i</i> of the synced availability snapshot (dynamic icon/label,
      * collapsed past the list size) — the fork's ListWidget isn't exercised with dynamic child add/remove
      * anywhere in this codebase, so the pool avoids that entirely.
@@ -266,17 +265,8 @@ public final class MissileLauncherGui {
                                            StringSyncValue selSync) {
         GuiMissilePicker.attach(panel, CONTENT_X, PICKER_Y, LIST_Y, CONTENT_W, PICKER_VISIBLE_H,
                 Component.translatable("wfcore.gui.launcher.missiles_header"),
-                mte::getAvailableMissiles, mte::getSelectedMissileId, selSync, () -> pickerHint(mte));
-
-        panel.child(new TextWidget<>(Text.dynamic(() -> Component.translatable(
-                "wfcore.gui.launcher.linked_count", mte.getLinkCount(), MissileLauncherMachine.MAX_LINKS)))
-                .pos(CONTENT_X, LINKED_Y).name("linked_count"));
-    }
-
-    private static Component pickerHint(MissileLauncherMachine mte) {
-        return mte.getLinkCount() == 0
-                ? Component.translatable("wfcore.gui.launcher.no_links")
-                : Component.translatable("wfcore.gui.launcher.no_missiles");
+                mte::getAvailableMissiles, mte::getSelectedMissileId, selSync,
+                () -> Component.translatable("wfcore.gui.launcher.no_missiles"));
     }
 
     private static TextWidget<?> coordLabel(String axis, int y) {
